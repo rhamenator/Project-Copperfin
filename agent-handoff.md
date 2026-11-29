@@ -1,55 +1,97 @@
 # Agent Handoff
 
-## Current active slice — #6334 SET ORDER designator validation
+## Last shipped slice
 
-Continue in the dedicated `cdx-directory-structural-5620/Project-Copperfin`
-worktree on branch `test/cdx-order-seek-6334`, based on `origin/main`
-`42eedd7a70e45aa2f14a5da565449990defc46e1`. Issue #6334 is open,
-owner-authored, and `agent-approved`; PR #7357 is open at pushed head
-`ed1abd4df7c3cfb5501ff938ea723327180cdfd1` at the last live check. The owner
-explicitly authorized continuation. This handoff-refresh commit follows the
-code commit; re-read the live branch/PR head before review or further code
-work. The old #5620 section below is archival and its NEXT instructions must
-not be followed.
+PR #7359 (`test: cover promo VFP9 index ordering`) merged to `origin/main` at
+`fb5f0b6365b4feb48a56d66013709637082b888d` on 2026-11-29. It adds real-fixture
+inspector and runtime regression coverage for VFP9 CDX tags, ordered scans and
+SEEK. It does not close #6334, #6413, or #7358.
 
-The 4,096-row, six-tag native VFP9 fixture and full scan/SEEK captures are in
-`tests/fixtures/vfp9-cdx-order-seek-6334/`, with version, methodology, and
-SHA-256 manifest. The first bounded #6334 slice makes Copperfin temporary order
-syntax explicit (`SET ORDER TO EXPRESSION ...`), rejects unresolved standard
-`SET ORDER` designators, and checks rollback and captured VFP9 navigation/SEEK
-behavior. The fixture retains native errors 12/1683; this slice verifies
-catchability/rollback but does not claim those native error identifiers/messages.
-`OF CDXFileName`, IDX/CDX precedence and numbering, independent-CDX support,
-callback failure atomicity, and remaining acceptance criteria stay open.
+## Current active slice — #7360 `ALIAS()` result casing
 
-Signed+DCO commit `ed1abd4df7c3cfb5501ff938ea723327180cdfd1` fixes findings
-from the exact Claude review of parent head `adcaed95...`: explicit command
-`SEEK ... TAG/ORDER` selectors are strict,
-ordinary misses after a handled order error remain nonfatal, and unsupported
-`SET ORDER TO EXPRESSION OF ...` fails closed instead of activating a bogus
-temporary expression. Regressions also cover missing-selector CATCH/order/
-RECNO rollback. GNU 15.2 Release focused plus related CTests pass 6/6 on the
-code in `ed1abd4...`; diff whitespace, 282-fragment changelog validation, and
-the complete fixture manifest pass. Exact commands/results are in
-`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/local-verification.txt`.
+Continue in `/home/rich/.codex/worktrees/alias-default-case-7360/Project-Copperfin`
+on `fix/alias-default-case-7360`, based on `origin/main`
+`fb5f0b6365b4feb48a56d66013709637082b888d`. The owner directly authorized
+video-related fixes in this session; #7360 is owner-authored and open. Do not
+expand into unrelated open issues.
 
-Local Claude reviewed pushed head `adcaed95...` and found a stale-error
-propagation defect, the explicit `SEEK ORDER` gap, `EXPRESSION OF` ambiguity,
-and documentation that overstated native error parity. Those are fixed or
-clarified in `ed1abd4...`; review evidence is
-`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/claude-review-adcaed95.txt`
-(SHA-256 `ed54e966f5a1d8f5850c4783cbf398c9d33228058bd5e3523bd29d2434e1efc6`).
-The Codex inline finding 4729452295 remains unresolved on obsolete head
-`dbb56325...`; reply/resolve only after verifying the fix on a new pushed head.
-The safety validator remains unavailable because Snap confines `/snap/bin/pwsh`
-(`cap_dac_override`); that is retained as unavailable, not a pass.
+Installed VFP9 9.0.00.7423 returns `INDEXED_DEMO` for default
+`ALIAS()` after `USE indexed_demo`, and returns `MIXED` after `USE indexed_demo
+ALIAS MiXeD` and for `ALIAS('mixed')`. The exact result, reproducible capture
+script, fixture, methodology, and hashes are in
+`tests/fixtures/vfp9-index-order-recovery/alias-case-observation.txt`,
+`alias-case-observation.ps1`, and `README.md`. Runtime changes only uppercase
+the `ALIAS()` function result; internal cursor alias spelling and selection
+stay on their existing paths.
 
-NEXT: verify the pushed head after this handoff-only commit, then request fresh
-local Claude review on that exact PR #7357 head. Refresh hosted checks, reply to
-and resolve Codex's old-head finding after verifying the repair, and merge only
-after clean exact-head review, all required checks green, and zero unresolved
-review conversations. Preserve this worktree and fixture; remaining #6334
-acceptance criteria are future slices.
+Focused GNU 15.2 Release build completed for `test_prg_engine_work_areas`,
+`test_prg_engine`, and `test_prg_engine_seek_index`. `test_prg_engine_work_areas`
+and `test_prg_engine_seek_index` pass 2/2 after updating all changed ALIAS
+expectations. `test_prg_engine` ran but its PowerShell-dependent corpus-export
+case failed because the host's Snap `/snap/bin/pwsh` lacks `cap_dac_override`;
+this is not a passing result and hosted CI must provide that platform check.
+Build and CTest evidence are under
+`/mnt/build-artifacts/copperfin/builds/alias-default-case-7360/`. `git diff
+--check` passes. Signed+DCO implementation commit
+`5abfd222c48ff0344c3ef68cca2c8cf67f9f230c` is pushed to PR #7361. Local Codex
+review found no actionable issues on that implementation commit; evidence is
+under
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/`.
+PR #7361 is open; verify its live head before acting. Its hosted Codex review
+found stale lowercase `ALIAS()` expectations in runtime-surface tests. The
+stress lane on exact head `4454ddf47284e246e984dc26d890b14b1ca4f83d` exposed
+eight more stale expectations in control-flow recovery and SELECT/query tests.
+The interop, XML failure-recovery, control-flow recovery, and SELECT/query
+checks now expect VFP9-uppercase results. The affected local CTest sets pass:
+`test_prg_engine_runtime_surface_functions`, `test_prg_engine_work_areas`, and
+`test_prg_engine_seek_index`, and `test_prg_engine_control_flow` (1/1).
+The first runtime-surface run exposed three more stale expectations; after
+correcting them the complete suite passes. The prior Snap PowerShell limitation
+in `test_prg_engine` remains accurately recorded above and hosted CI is still
+required. The stress failure artifact is retained under
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/stress-46247318919/`.
+
+Code commits include `5abfd222c48ff0344c3ef68cca2c8cf67f9f230c`,
+`4454ddf47284e246e984dc26d890b14b1ca4f83d`, and
+`b938afad7ec85228a0b573e8874d37c95ceb0c32`. The review finding was resolved;
+Codex then reported no major issues on `4454ddf`, before the stress lane
+exposed the remaining stale test expectations. A fresh Codex review of
+`b938afad7ec85228a0b573e8874d37c95ceb0c32` found one stale SQL cursor result
+expectation. It now expects `SQLCUST`; `test_prg_engine_sql_cursors_mutation`
+passes locally 1/1.
+
+The correction was pushed as `160a7089d704c1d8f39a94934d2506796184858b`.
+Codex review on exact head `160a7089d704c1d8f39a94934d2506796184858b` found
+additional lowercase `ALIAS()` expectations in
+`test_prg_engine_numeric_behavior`, including SQL cursor state, CALLFN work
+areas, TAG/KEY helpers, and financial/date/array cases. The current working
+tree updates only expected current-alias values to uppercase; names used as
+inputs and SQL `LastCursorAlias` fields retain their existing casing. The
+numeric target builds and passes 1/1 locally (14.93 seconds); evidence is in
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/verification-5abfd222.txt`.
+
+The signed+DCO numeric expectation correction is pushed at
+`e2a555202982cca83cdb958cd1b7894dc97bc5c9`. Fresh GitHub Codex review on that
+exact head found no major issues; its receipt is comment 7254042068 after
+trigger comment 7254027907. All three earlier inline review conversations are
+resolved.
+
+The exact-head macOS native-validation run 46249318437 failed
+`test_prg_engine_sql_cursors_seek_and_order` with
+`targeted SQL SET FILTER should preserve the selected work area`. Local
+reproduction confirmed the regression is a stale assertion: this PR changes
+`ALIAS()` to VFP9-uppercase results, while that assertion still expected
+`sqlother`. Updated it to `SQLOTHER`; rebuilding and rerunning that exact CTest
+passes 1/1. The code behavior is unchanged. `git diff --check` passes. The
+remaining hosted checks must run on the new head.
+
+NEXT: create a signed+DCO expectation-only correction, push, request fresh
+Codex review on its exact head, then require the complete hosted native matrix
+and all required checks green on that same head before merge. The local VFP9 VM
+is shut down and the shared VM slot is released to SoundCurrent. #6334 is now
+closed by the owner; do not reopen it without renewed direct instruction.
+#6413 remains open and owner-authorized; reassess it after this PR completes
+before considering promo work complete.
 
 
 ## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)

@@ -230,7 +230,7 @@ void test_set_filter_defers_local_cursor_evaluation_until_navigation() {
     expect_value("cvisiblename", "CHARLIE", "a current filter-visible row should retain field access");
     expect_value("lvisiblebof", "false", "a current filter-visible row should retain BOF()");
     expect_value("lvisibleeof", "false", "a current filter-visible row should retain EOF()");
-    expect_value("cselectedaftertarget", "Other", "targeted SET FILTER should preserve the selected work area");
+    expect_value("cselectedaftertarget", "OTHER", "targeted SET FILTER should preserve the selected work area and uppercase ALIAS() result");
     expect_value("nselectedrecaftertarget", "2", "targeted SET FILTER should preserve the selected cursor pointer");
     expect_value("ntargetrecafterfilter", "4", "targeted SET FILTER should preserve the non-selected target pointer");
     expect_value("ctargetnameafterfilter", "DELTA", "targeted SET FILTER should preserve immediate target field access");
@@ -389,7 +389,7 @@ void test_seek_respects_active_filter_visibility() {
     expect_value("nlazyfilterrec", "4", "lazy filter evaluation should preserve the visible exact-key position");
     expect_value("ltargetcontextfound", "true", "SEEK should evaluate an active filter in its non-selected target work area");
     expect_value("ntargetcontextrec", "3", "a targeted SEEK should use the target cursor's RECNO() and logical order in its filter");
-    expect_value("cselectedaftertarget", "Other", "a targeted SEEK should preserve the selected work area");
+    expect_value("cselectedaftertarget", "OTHER", "a targeted SEEK should preserve the selected work area and uppercase ALIAS() result");
     expect_value("nselectedrecaftertarget", "1", "a targeted SEEK should preserve the selected cursor position");
     expect_value("limplicitorderfound", "true", "bare SEEK should evaluate filters against the logical order before implicit index selection");
     expect_value("nimplicitorderrec", "3", "bare SEEK should find the first visible duplicate through an implicitly selected index");

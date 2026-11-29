@@ -1,0 +1,1 @@
+- 2026-11-29: Match installed VFP9's uppercase `ALIAS()` results for the observed ASCII implicit names, explicit aliases, and alias lookups while preserving internal work-area selection behavior (#7360).
