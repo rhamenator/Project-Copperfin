@@ -956,6 +956,102 @@ void test_set_order_missing_designator_is_rejected_and_expression_extension_is_e
     fs::remove_all(temp_root, ignored);
 }
 
+void test_set_order_tag_named_expression_accepts_standard_clauses() {
+    namespace fs = std::filesystem;
+    const fs::path temp_root = fs::temp_directory_path() /
+                               ("copperfin_prg_engine_expression_tag_" + std::to_string(_getpid()));
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    const fs::path table_path = temp_root / "people.dbf";
+    const fs::path cdx_path = temp_root / "people.cdx";
+    write_simple_dbf(table_path, {"ALPHA", "BRAVO", "CHARLIE"});
+    write_synthetic_cdx(cdx_path, "EXPRESSION", "UPPER(NAME)");
+
+    const fs::path main_path = temp_root / "expression_tag_order.prg";
+    write_text(
+        main_path,
+        "USE '" + table_path.string() + "' ALIAS People IN 0\n"
+        "SET ORDER TO EXPRESSION IN People DESCENDING\n"
+        "cDescendingTag = ORDER('People')\n"
+        "GO TOP IN People\n"
+        "cDescendingTop = NAME\n"
+        "SET ORDER TO EXPRESSION IN People\n"
+        "cAscendingTag = ORDER('People')\n"
+        "GO TOP IN People\n"
+        "cAscendingTop = NAME\n"
+        "RETURN\n");
+
+    copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path.string(), temp_root.string()));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed, "a real tag named EXPRESSION should accept standard SET ORDER clauses: " + state.message);
+
+    const auto expect_global = [&](const std::string& name, const std::string& expected) {
+        const auto found = state.globals.find(name);
+        expect(found != state.globals.end(), "the EXPRESSION tag probe should produce " + name);
+        if (found != state.globals.end()) {
+            expect(copperfin::runtime::format_value(found->second) == expected,
+                   name + " should be " + expected + ", got " + copperfin::runtime::format_value(found->second));
+        }
+    };
+    expect_global("cdescendingtag", "EXPRESSION");
+    expect_global("cdescendingtop", "CHARLIE");
+    expect_global("cascendingtag", "EXPRESSION");
+    expect_global("cascendingtop", "ALPHA");
+
+    fs::remove_all(temp_root, ignored);
+}
+
+void test_seek_explicit_missing_tag_does_not_fall_back_to_temporary_expression() {
+    namespace fs = std::filesystem;
+    const fs::path temp_root = fs::temp_directory_path() /
+                               ("copperfin_prg_engine_seek_missing_explicit_tag_" + std::to_string(_getpid()));
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    const fs::path table_path = temp_root / "people.dbf";
+    write_simple_dbf(table_path, {"ALPHA", "BRAVO", "CHARLIE"});
+
+    const fs::path main_path = temp_root / "seek_missing_explicit_tag.prg";
+    write_text(
+        main_path,
+        "USE '" + table_path.string() + "' ALIAS People IN 0\n"
+        "GO 2 IN People\n"
+        "nBefore = RECNO('People')\n"
+        "lCaught = .F.\n"
+        "TRY\n"
+        "    SEEK 'BRAVO' TAG NAME\n"
+        "CATCH\n"
+        "    lCaught = .T.\n"
+        "ENDTRY\n"
+        "nAfter = RECNO('People')\n"
+        "cOrderAfter = ORDER('People')\n"
+        "RETURN\n");
+
+    copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path.string(), temp_root.string()));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed, "SEEK with a missing explicit TAG should be catchable: " + state.message);
+
+    const auto expect_global = [&](const std::string& name, const std::string& expected) {
+        const auto found = state.globals.find(name);
+        expect(found != state.globals.end(), "the missing explicit TAG probe should produce " + name);
+        if (found != state.globals.end()) {
+            expect(copperfin::runtime::format_value(found->second) == expected,
+                   name + " should be " + expected + ", got " + copperfin::runtime::format_value(found->second));
+        }
+    };
+    expect_global("lcaught", "true");
+    expect_global("nbefore", "2");
+    expect_global("nafter", "2");
+    expect_global("corderafter", "");
+
+    fs::remove_all(temp_root, ignored);
+}
+
 void test_vfp9_cdx_order_fixture_navigation_and_seek_match_native_observations() {
     namespace fs = std::filesystem;
     const fs::path fixture_dir = fs::path(COPPERFIN_TEST_SOURCE_ROOT) /

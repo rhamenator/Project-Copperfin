@@ -1748,14 +1748,13 @@
                 cursor.active_order_descending = false;
                 return true;
             }
-            if (force_temporary_expression)
-            {
-                if (trimmed.empty())
+            const auto activate_temporary_order = [&](const std::string &expression) {
+                const TemporaryOrderExpressionState parsed = parse_temporary_order_expression_state(expression);
+                if (parsed.expression.empty())
                 {
                     last_error_message = runtime_text("Runtime.Prg.Cursor.Error.RequestedOrderMissing");
                     return false;
                 }
-                const TemporaryOrderExpressionState parsed = parse_temporary_order_expression_state(trimmed);
                 const std::string normalization_hint = derive_order_normalization_hint(parsed.expression);
                 cursor.active_order_name = uppercase_copy(parsed.expression);
                 cursor.active_order_expression = parsed.expression;
@@ -1766,6 +1765,10 @@
                 cursor.active_order_key_domain_hint = derive_order_key_domain_hint(cursor, parsed.expression);
                 cursor.active_order_descending = descending_override.value_or(false);
                 return true;
+            };
+            if (force_temporary_expression)
+            {
+                return activate_temporary_order(trimmed);
             }
 
             std::string target_name = trimmed;
@@ -1813,17 +1816,7 @@
             {
                 if (allow_temporary_expression)
                 {
-                    const TemporaryOrderExpressionState parsed = parse_temporary_order_expression_state(target_name);
-                    const std::string normalization_hint = derive_order_normalization_hint(parsed.expression);
-                    cursor.active_order_name = uppercase_copy(parsed.expression);
-                    cursor.active_order_expression = parsed.expression;
-                    cursor.active_order_for_expression = parsed.for_expression;
-                    cursor.active_order_path.clear();
-                    cursor.active_order_normalization_hint = normalization_hint;
-                    cursor.active_order_collation_hint = derive_order_collation_hint(parsed.expression, normalization_hint);
-                    cursor.active_order_key_domain_hint = derive_order_key_domain_hint(cursor, parsed.expression);
-                    cursor.active_order_descending = descending_override.value_or(false);
-                    return true;
+                    return activate_temporary_order(target_name);
                 }
                 last_error_message = runtime_text("Runtime.Prg.Cursor.Error.RequestedOrderMissing");
                 return false;

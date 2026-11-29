@@ -1115,7 +1115,14 @@
                 *cursor_lost = false;
             }
             const CursorPositionSnapshot original = capture_cursor_snapshot(cursor);
-            if (!trim_copy(order_designator).empty() && !activate_order(cursor, order_designator, descending_override))
+            // SEEK's optional one-off order argument intentionally retains the
+            // existing temporary-expression extension. An explicit TAG clause,
+            // however, must resolve to an already loaded tag rather than fall
+            // back to a temporary expression.
+            const std::string trimmed_order_designator = trim_copy(order_designator);
+            const bool explicit_tag = starts_with_insensitive(trimmed_order_designator, "TAG ");
+            if (!trim_copy(order_designator).empty() &&
+                !activate_order(cursor, order_designator, descending_override, !explicit_tag, false))
             {
                 if (error_message != nullptr)
                 {

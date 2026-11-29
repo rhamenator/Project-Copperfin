@@ -3331,14 +3331,17 @@ Program parse_program_impl(
         } else if (starts_with_insensitive(line, "SET ORDER TO ")) {
             statement.kind = StatementKind::set_order;
             std::string body = trim_copy(line.substr(13U));
-            // Copperfin's expression-order extension is opt-in so a misspelled
-            // VFP tag cannot silently become a synthetic runtime order.
-            if (starts_with_insensitive(body, "EXPRESSION ")) {
-                statement.quaternary_expression = "expression";
-                body = trim_copy(body.substr(11U));
-            }
             const std::size_t tail_start = find_first_keyword_top_level(body, {"IN", "ASCENDING", "DESCENDING"});
-            statement.expression = tail_start == std::string::npos ? body : trim_copy(body.substr(0U, tail_start));
+            const std::string order_designator =
+                tail_start == std::string::npos ? body : trim_copy(body.substr(0U, tail_start));
+            statement.expression = order_designator;
+            // Split standard SET ORDER clauses before the Copperfin extension
+            // marker so a real tag named EXPRESSION remains selectable with
+            // IN/ASCENDING/DESCENDING clauses.
+            if (starts_with_insensitive(order_designator, "EXPRESSION ")) {
+                statement.quaternary_expression = "expression";
+                statement.expression = trim_copy(order_designator.substr(11U));
+            }
             statement.secondary_expression = extract_command_clause(body, "IN", {"ASCENDING", "DESCENDING"});
             if (find_keyword_top_level(body, "DESCENDING") != std::string::npos) {
                 statement.tertiary_expression = "DESCENDING";
