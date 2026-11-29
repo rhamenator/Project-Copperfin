@@ -2715,6 +2715,9 @@ Program parse_program_impl(
             statement.expression = tail_start == std::string::npos ? body : trim_copy(body.substr(0U, tail_start));
             statement.secondary_expression = extract_command_clause(body, "IN", {"ORDER", "TAG", "ASCENDING", "DESCENDING"});
             statement.tertiary_expression = extract_command_clause(body, "ORDER", {"TAG", "IN", "ASCENDING", "DESCENDING"});
+            if (!statement.tertiary_expression.empty()) {
+                statement.tertiary_expression = "ORDER " + statement.tertiary_expression;
+            }
             if (statement.tertiary_expression.empty()) {
                 const std::string tag_name = extract_command_clause(body, "TAG", {"ORDER", "IN", "ASCENDING", "DESCENDING"});
                 if (!tag_name.empty()) {
@@ -3338,9 +3341,16 @@ Program parse_program_impl(
             // Split standard SET ORDER clauses before the Copperfin extension
             // marker so a real tag named EXPRESSION remains selectable with
             // IN/ASCENDING/DESCENDING clauses.
-            if (starts_with_insensitive(order_designator, "EXPRESSION ")) {
+            const std::string expression_extension_operand =
+                starts_with_insensitive(order_designator, "EXPRESSION ")
+                    ? trim_copy(order_designator.substr(11U))
+                    : std::string{};
+            const bool expression_extension_is_of_clause =
+                starts_with_insensitive(expression_extension_operand, "OF ") ||
+                expression_extension_operand == "OF";
+            if (!expression_extension_operand.empty() && !expression_extension_is_of_clause) {
                 statement.quaternary_expression = "expression";
-                statement.expression = trim_copy(order_designator.substr(11U));
+                statement.expression = expression_extension_operand;
             }
             statement.secondary_expression = extract_command_clause(body, "IN", {"ASCENDING", "DESCENDING"});
             if (find_keyword_top_level(body, "DESCENDING") != std::string::npos) {

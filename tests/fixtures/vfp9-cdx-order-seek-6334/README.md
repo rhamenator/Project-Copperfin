@@ -37,13 +37,17 @@ above the indexed range returned false and moved to EOF. The duplicate-group
 SEEK returned the first native tie at physical RECNO 12 (ID 1184). The full
 captures are preserved to compare every runtime row, not only the endpoints.
 
-`set-order.tsv` preserves the failure behavior that the runtime regression
-must match: a bare missing order and an explicit missing tag both raise
-catchable VFP error 12 and leave active `NAMEASC` and RECNO 1772 unchanged;
-numeric order 7 raises error 1683 and also preserves both values. The
+`set-order.tsv` preserves native VFP9 results as a frozen reference: a bare
+missing order and an explicit missing tag raise error 12, while numeric order
+7 raises error 1683; all three leave active `NAMEASC` and RECNO 1772 unchanged.
+This first Copperfin slice verifies that missing-designator diagnostics are
+catchable and preserve order/RECNO, but retains Copperfin's existing generic
+diagnostic and does not claim native error-number or message parity. The
+captured codes/messages remain acceptance evidence for later work. The
 documented `TAG NAMEDESC OF cdx6334.cdx IN Indexed` form succeeds and changes
 the active order to `NAMEDESC` without moving RECNO. This only probes `OF` on
-the table's own compound CDX; independent-CDX selection remains separate.
+the table's own compound CDX; implementation of `OF` and selection/precedence
+across independent CDXs remain separate.
 
 These are native reference observations, not claims that Copperfin passes the
 same behaviors. The fixture is a data-and-oracle baseline for bounded #6334

@@ -2,52 +2,52 @@
 
 ## Current active slice — #6334 SET ORDER designator validation
 
-Continue in `/home/rich/.codex/worktrees/cdx-directory-structural-5620/Project-Copperfin`
-on branch `test/cdx-order-seek-6334`, based on `origin/main`
+Continue in the dedicated `cdx-directory-structural-5620/Project-Copperfin`
+worktree on branch `test/cdx-order-seek-6334`, based on `origin/main`
 `42eedd7a70e45aa2f14a5da565449990defc46e1`. Issue #6334 is open,
 owner-authored, and `agent-approved`; PR #7357 is open at pushed head
-`dbb56325ab2de0bd0170f8e7e9d7f5b91dff5860`. The owner explicitly authorized
+`adcaed95c38dba1b072c207d304b60ed6680e812`. The owner explicitly authorized
 continuation. The old #5620 section below is archival and its NEXT instructions
 must not be followed.
 
 The 4,096-row, six-tag native VFP9 fixture and full scan/SEEK captures are in
-`tests/fixtures/vfp9-cdx-order-seek-6334/`, with VFP version, methodology, and
-SHA-256 manifest. The first bounded #6334 slice makes the Copperfin temporary
-order extension explicit (`SET ORDER TO EXPRESSION ...`), rejects unresolved
-standard `SET ORDER` designators, and checks rollback and captured VFP9 order
-navigation/SEEK behavior. It does not complete `OF CDXFileName`, open IDX/CDX
-precedence/numbering, independent CDX support, callback failure atomicity, or
-the remaining acceptance criteria.
+`tests/fixtures/vfp9-cdx-order-seek-6334/`, with version, methodology, and
+SHA-256 manifest. The first bounded #6334 slice makes Copperfin temporary order
+syntax explicit (`SET ORDER TO EXPRESSION ...`), rejects unresolved standard
+`SET ORDER` designators, and checks rollback and captured VFP9 navigation/SEEK
+behavior. The fixture retains native errors 12/1683; this slice verifies
+catchability/rollback but does not claim those native error identifiers/messages.
+`OF CDXFileName`, IDX/CDX precedence and numbering, independent-CDX support,
+callback failure atomicity, and remaining acceptance criteria stay open.
 
-Current uncommitted review fix: a real tag named `EXPRESSION` remains usable
-with standard `IN`/direction clauses; explicit `SEEK ... TAG <name>` no longer
-falls back to a field expression when the tag is missing, and its catchable
-activation error is preserved by command dispatch. A regression checks CATCH,
-order identity, and RECNO rollback. GNU 15.2 Release focused plus related CTest
-set passed 6/6 after that fix; `git diff --check`, changelog assembly (282
-fragments), and all fixture SHA-256 checks pass. An initial test run before the
-dispatcher error propagation fix failed its new CATCH expectation; the repaired
-run is the valid result. Exact commands/results and the implementation-diff
-hash are appended to
-`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/local-verification.txt`.
+There is an uncommitted, locally tested follow-up delta based on exact pushed
+head `adcaed95...`: explicit command `SEEK ... TAG/ORDER` selectors are strict,
+ordinary misses after a handled order error remain nonfatal, and unsupported
+`SET ORDER TO EXPRESSION OF ...` fails closed instead of activating a bogus
+temporary expression. Regressions also cover missing-selector CATCH/order/
+RECNO rollback. GNU 15.2 Release focused plus related CTests pass 6/6 after the
+current code changes; diff whitespace, 282-fragment changelog validation, and
+the complete fixture manifest pass. Exact commands, outputs, and diff hash are
+appended to `/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/local-verification.txt`.
 
-PR #7357's Codex finding on old head `dbb56325...` was actionable (comment
-4729452295): missing explicit SEEK tags could be fabricated from a field name.
-The fix and regression above address it. Local Claude review of the same old
-head also found the `EXPRESSION` tag/clause ambiguity, now covered by its own
-synthetic regression. Its recorded review is at
-`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/claude-review-dbb56325.txt`;
-it is not exact-head evidence for the new commit. The earlier safety
-traceability validator remains unavailable because Snap confines
-`/snap/bin/pwsh` (`cap_dac_override`); retained separately, not a pass.
+Local Claude reviewed pushed head `adcaed95...` and found a stale-error
+propagation defect, the explicit `SEEK ORDER` gap, `EXPRESSION OF` ambiguity,
+and documentation that overstated native error parity. Those are fixed or
+clarified in the current uncommitted delta; review evidence is
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/claude-review-adcaed95.txt`
+(SHA-256 `ed54e966f5a1d8f5850c4783cbf398c9d33228058bd5e3523bd29d2434e1efc6`).
+The Codex inline finding 4729452295 remains unresolved on obsolete head
+`dbb56325...`; reply/resolve only after verifying the fix on a new pushed head.
+The safety validator remains unavailable because Snap confines `/snap/bin/pwsh`
+(`cap_dac_override`); that is retained as unavailable, not a pass.
 
 NEXT: stage only the intended #6334 files, run staged diff/changelog/fixture
-checks, create a signed DCO review-fix commit, push, then request fresh local
-Claude review of exact PR #7357 head. Reply to and resolve Codex's finding only
-after confirming the pushed fix, then require exact-head clean review, all
-required hosted checks green, and no unresolved review conversations before
-merge. Preserve this worktree and fixture. The other #6334 acceptance criteria
-remain future slices.
+checks, create a signed DCO commit, push, then request fresh local Claude review
+of the exact PR #7357 head. Refresh hosted checks on that head, reply to and
+resolve Codex's old-head finding after verifying the repair, and merge only
+after clean exact-head review, all required checks green, and zero unresolved
+review conversations. Preserve this worktree and fixture; remaining #6334
+acceptance criteria are future slices.
 
 
 ## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)

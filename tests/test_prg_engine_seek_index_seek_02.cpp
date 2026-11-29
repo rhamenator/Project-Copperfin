@@ -981,6 +981,15 @@ void test_set_order_tag_named_expression_accepts_standard_clauses() {
         "cAscendingTag = ORDER('People')\n"
         "GO TOP IN People\n"
         "cAscendingTop = NAME\n"
+        "nBeforeUnsupportedOf = RECNO('People')\n"
+        "lUnsupportedOfCaught = .F.\n"
+        "TRY\n"
+        "    SET ORDER TO EXPRESSION OF People.cdx\n"
+        "CATCH\n"
+        "    lUnsupportedOfCaught = .T.\n"
+        "ENDTRY\n"
+        "nAfterUnsupportedOf = RECNO('People')\n"
+        "cOrderAfterUnsupportedOf = ORDER('People')\n"
         "RETURN\n");
 
     copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
@@ -1000,6 +1009,10 @@ void test_set_order_tag_named_expression_accepts_standard_clauses() {
     expect_global("cdescendingtop", "CHARLIE");
     expect_global("cascendingtag", "EXPRESSION");
     expect_global("cascendingtop", "ALPHA");
+    expect_global("lunsupportedofcaught", "true");
+    expect_global("nbeforeunsupportedof", "1");
+    expect_global("nafterunsupportedof", "1");
+    expect_global("corderafterunsupportedof", "EXPRESSION");
 
     fs::remove_all(temp_root, ignored);
 }
@@ -1013,7 +1026,9 @@ void test_seek_explicit_missing_tag_does_not_fall_back_to_temporary_expression()
     fs::create_directories(temp_root);
 
     const fs::path table_path = temp_root / "people.dbf";
+    const fs::path cdx_path = temp_root / "people.cdx";
     write_simple_dbf(table_path, {"ALPHA", "BRAVO", "CHARLIE"});
+    write_synthetic_cdx(cdx_path, "OTHER", "UPPER(NAME)");
 
     const fs::path main_path = temp_root / "seek_missing_explicit_tag.prg";
     write_text(
@@ -1027,8 +1042,16 @@ void test_seek_explicit_missing_tag_does_not_fall_back_to_temporary_expression()
         "CATCH\n"
         "    lCaught = .T.\n"
         "ENDTRY\n"
+        "lOrderCaught = .F.\n"
+        "TRY\n"
+        "    SEEK 'BRAVO' ORDER NAME\n"
+        "CATCH\n"
+        "    lOrderCaught = .T.\n"
+        "ENDTRY\n"
         "nAfter = RECNO('People')\n"
         "cOrderAfter = ORDER('People')\n"
+        "SEEK 'ZZZZ' ORDER OTHER\n"
+        "lFoundAfterPriorOrderError = FOUND()\n"
         "RETURN\n");
 
     copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
@@ -1045,9 +1068,11 @@ void test_seek_explicit_missing_tag_does_not_fall_back_to_temporary_expression()
         }
     };
     expect_global("lcaught", "true");
+    expect_global("lordercaught", "true");
     expect_global("nbefore", "2");
     expect_global("nafter", "2");
     expect_global("corderafter", "");
+    expect_global("lfoundafterpriorordererror", "false");
 
     fs::remove_all(temp_root, ignored);
 }
