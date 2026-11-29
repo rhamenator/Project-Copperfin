@@ -1,5 +1,16 @@
 # VFP Language Reference Coverage
 
+- PRG `?` / `??` print-expression slice (#6413, 2026-11-29): top-level
+  comma-separated expressions are retained as ordered output events; nested
+  calls and commas in quoted or bracket-delimited literals stay within their
+  expression, including when bracket literals contain quote or grouping
+  characters after comparison and containment operators. Events distinguish
+  `?` line starts from `??` continuation and
+  apply the documented `SET SPACE` ON default and ON/OFF separators. Focused
+  Linux control-flow and task-output tests pass. Output-sink routing, formatter
+  clauses, full SET scope/save-restore, and error-edge parity remain open; this
+  is not full #6413 closure.
+
 - RemoveListItem Numeric/exact stable-ID admission (#5611/#6776,2026-10-13):
   [Independent installed VFP9/help/parent map](../tests/fixtures/vfp9-removelistitem-numeric/README.md)
   preceded helper/assertions/configuration. Stable IDs, NOT display rows:

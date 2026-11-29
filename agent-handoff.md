@@ -55,6 +55,61 @@ after the selected fix lands on public main; build from a clean checkout and
 record the exact commit and outputs. The user will decide when the video is
 ready and when to resume the broader priority map.
 
+## In-progress #6413 bounded implementation
+
+Branch `fix/print-expression-list-6413`, based on `origin/main` at
+`7308f4ef40e4dd69520b034e3a7c874c43f159f8`. The working diff parses `?` and
+`??` as distinct output forms, evaluates top-level comma-separated expressions
+in order with resumable evaluation across user-function calls, and carries
+line/separator metadata on each output event;
+`SET SPACE` uses the existing per-session state map with VFP9's documented ON
+default and ON/OFF behavior; VFP9 cross-session scope is not asserted. Focused
+tests cover expression order, nested/literal commas, task output reconstruction,
+line continuation, SPACE delimiters, and partial-error handling. This is not
+evidence of full #6413 completion; sink routing, untested output/formatting
+cases, and VFP9 SET scope/save-restore semantics remain outside this slice.
+Completed expression events remain when a later expression fails, while the
+faulting and subsequent expressions are not emitted; VFP9 parity for that
+error edge is not claimed.
+
+PR #7364 was opened at `5f1734381d749a6ac316a2651ab2637b42a86dbd`; the prior
+checkpoint was `820ef93b7b5cf191c015bd7b89bc57ce94f80851`. GitHub Codex review
+comment `4731830745` on `b135cf983c7897854f5e9cfd31fffb0bd7ba9ca8` found that
+bracket literals could be misread as quote/grouping syntax, hiding later
+expressions. The first repair covered literals at operand starts. A second
+exact-head local review found the same issue after VFP comparison `#` and
+containment `$`; those operator positions are now covered too. A first test
+attempt caught incorrect `.T.` expectations; these were corrected to the
+runtime's established `true` spelling. The final focused Release test passed
+1/1 in 10.75 seconds. Exact log:
+`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/ctest-control-flow-codex-operators-fixed.log`
+(SHA-256 `8255cc0035324c140aa87b831d862f7cc1c20512f759df2d884ae6f8e4b5a05b`).
+The failed expectation-only run is also retained at
+`ctest-control-flow-codex-operators.log` (SHA-256
+`e41c10c6961d24e98bb0546a81ca01ad1208a5beb8c575a709987dde06ab82c7`).
+Exact-head local Codex review of code/test commit
+`8688b72b08f5161379a352dd1e6d9812a3c9167f` found no adjacent in-scope gap.
+That signed code/test commit is pushed to `origin/fix/print-expression-list-6413`;
+the subsequent signed handoff checkpoint was `1fcbaac956592a72bdd5f4a0dba48358d795b02f`.
+The GitHub review conversation `4731830745` was answered at
+`discussion_r4731896536` and is resolved. The initial hosted DCO check failed
+because it requires a `Signed-off-by` identity matching the commit author
+`rhamenator <rhamenator@gmail.com>`; the prior `Rich Hamilton` noreply trailer
+did not satisfy that exact check. All six PR commits were re-signed with the
+matching identity, preserving the commit trees. Local
+`scripts/check-contributor-signoffs.py` passed all six commits against base
+`7308f4ef40e4dd69520b034e3a7c874c43f159f8`. The fix was pushed at
+`9527781eb6e14749fe282aaf082514eced355c52`; retained evidence is
+`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/dco-signoff-remediation-2026-11-29.txt`
+(SHA-256 `e43e6bc85ff1cd4a14a2565b431111c60d8eabec50724d210c558c96ec817478`). Hosted checks restarted on that head and are pending.
+NEXT: at the 45-minute schedule, inspect the exact #7364 head, hosted checks,
+and review status once, without polling between turns. Merge only after an
+exact-head authorized review is clean, required checks are green, and all
+review conversations are resolved. Once video-blocking PRs merge, do the
+requested read-only deep dive of the preserved untracked files before telling
+the owner the video can be rebuilt. Do not start the broad issue-priority map
+before further owner steering.
+
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 
 This snapshot is retained for investigation history only. Its open-PR status and

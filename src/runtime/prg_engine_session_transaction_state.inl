@@ -1142,17 +1142,28 @@
             }
 
             std::string output;
+            bool first_print_event = true;
             for (const RuntimeEvent &event : task->result.events)
             {
                 if (event.category != "runtime.print")
                 {
                     continue;
                 }
-                if (!output.empty())
+                if (!first_print_event)
                 {
-                    output.push_back('\n');
+                    const auto starts_new_line = event.metadata.find("starts_new_line");
+                    if (starts_new_line == event.metadata.end() || starts_new_line->second == "true")
+                    {
+                        output.push_back('\n');
+                    }
+                    else if (const auto separator = event.metadata.find("separator_before");
+                             separator != event.metadata.end() && separator->second == "space")
+                    {
+                        output.push_back(' ');
+                    }
                 }
                 output += event.detail;
+                first_print_event = false;
             }
             return make_string_value(std::move(output));
         }
