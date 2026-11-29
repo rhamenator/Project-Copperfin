@@ -11,7 +11,7 @@ void test_sql_result_cursor_plain_string_collate_parity() {
         "nConn = SQLCONNECT('dsn=Northwind')\n"
         "nExec = SQLEXEC(nConn, 'select * from customers', 'sqlcust')\n"
         "SELECT sqlcust\n"
-        "SET ORDER TO NAME\n"
+        "SET ORDER TO EXPRESSION NAME\n"
         "lMachineMiss = SEEK('bravo')\n"
         "nMachineRec = RECNO()\n"
         "SET COLLATE TO GENERAL\n"

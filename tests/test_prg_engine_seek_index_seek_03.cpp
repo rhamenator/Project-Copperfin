@@ -24,7 +24,7 @@ void test_local_descending_temporary_order_expression_in_target_preserves_select
         "SELECT Other\n"
         "GO BOTTOM\n"
         "nOtherRecBefore = RECNO()\n"
-        "SET ORDER TO UPPER(NAME) IN People DESCENDING\n"
+        "SET ORDER TO EXPRESSION UPPER(NAME) IN People DESCENDING\n"
         "SET NEAR ON\n"
         "SEEK 'BETA' IN People\n"
         "cAliasAfterSeek = ALIAS()\n"
@@ -87,7 +87,7 @@ void test_local_plain_temporary_order_in_target_honors_collate_and_preserves_sel
         "SELECT Other\n"
         "GO BOTTOM\n"
         "nOtherRecBefore = RECNO()\n"
-        "SET ORDER TO NAME IN People\n"
+        "SET ORDER TO EXPRESSION NAME IN People\n"
         "lMachineMiss = SEEK('bravo', 'People', 'NAME')\n"
         "nPeopleRecAfterMachine = RECNO('People')\n"
         "SET COLLATE TO GENERAL\n"
@@ -660,7 +660,7 @@ void test_local_numeric_temporary_order_domain_guides_seek_near_ordering() {
     write_text(
         main_path,
         "USE '" + table_path.string() + "' ALIAS People IN 0\n"
-        "SET ORDER TO AGE\n"
+        "SET ORDER TO EXPRESSION AGE\n"
         "SEEK '1'\n"
         "lPrefixFound = FOUND()\n"
         "lPrefixEof = EOF()\n"

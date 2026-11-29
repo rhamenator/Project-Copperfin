@@ -624,7 +624,7 @@ void test_tagno_function() {
     write_text(main_path,
         "USE '" + table_path.string() + "' ALIAS People IN 0\n"
         "nNatural = TAGNO()\n"
-        "SET ORDER TO UPPER(NAME)\n"
+        "SET ORDER TO EXPRESSION UPPER(NAME)\n"
         "nTemporary = TAGNO()\n"
         "SET ORDER TO TAG NAME\n"
         "nActive = TAGNO()\n"
@@ -816,7 +816,7 @@ void test_local_table_temporary_order_expression_parity() {
         "lSeekFn = SEEK('bravo', 'People', 'UPPER(NAME)')\n"
         "nSeekFnRec = RECNO('People')\n"
         "GO TOP IN People\n"
-        "SET ORDER TO UPPER(NAME)\n"
+        "SET ORDER TO EXPRESSION UPPER(NAME)\n"
         "SEEK 'charlie'\n"
         "lFoundCmd = FOUND('People')\n"
         "nSeekCmdRec = RECNO('People')\n"
@@ -868,7 +868,7 @@ void test_local_table_temporary_order_expression_parity() {
         expect(copperfin::runtime::format_value(seek_near_desc_rec->second) == "1", "descending local SEEK() should near-position to the next row in descending order after case-folding");
     }
     if (order_after != state.globals.end()) {
-        expect(copperfin::runtime::format_value(order_after->second) == "UPPER(NAME)", "SET ORDER TO UPPER(NAME) should preserve the local temporary order expression as ORDER()");
+        expect(copperfin::runtime::format_value(order_after->second) == "UPPER(NAME)", "SET ORDER TO EXPRESSION UPPER(NAME) should preserve the local temporary order expression as ORDER()");
     }
 
     expect(
@@ -881,6 +881,326 @@ void test_local_table_temporary_order_expression_parity() {
                 event.detail.find("UPPER(NAME) [norm=upper, coll=case-folded]: charlie -> found") != std::string::npos;
         }),
         "local temporary-order normalization should emit runtime.order and runtime.seek metadata");
+
+    fs::remove_all(temp_root, ignored);
+}
+
+void test_set_order_missing_designator_is_rejected_and_expression_extension_is_explicit() {
+    namespace fs = std::filesystem;
+    const fs::path temp_root = fs::temp_directory_path() /
+                               ("copperfin_prg_engine_set_order_missing_designator_" + std::to_string(_getpid()));
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    const fs::path table_path = temp_root / "people.dbf";
+    const fs::path cdx_path = temp_root / "people.cdx";
+    write_simple_dbf(table_path, {"ALPHA", "BRAVO", "CHARLIE"});
+    write_synthetic_cdx(cdx_path, "NAME", "UPPER(NAME)");
+
+    const fs::path main_path = temp_root / "set_order_missing_designator.prg";
+    write_text(
+        main_path,
+        "USE '" + table_path.string() + "' ALIAS People IN 0\n"
+        "SET ORDER TO TAG NAME IN People\n"
+        "GO 2 IN People\n"
+        "cBeforeOrder = ORDER('People')\n"
+        "nBeforeRecno = RECNO('People')\n"
+        "TRY\n"
+        "  SET ORDER TO TotallyMissing IN People\n"
+        "CATCH TO oOrderError\n"
+        "  cOrderError = oOrderError.Message\n"
+        "ENDTRY\n"
+        "cAfterOrder = ORDER('People')\n"
+        "nAfterRecno = RECNO('People')\n"
+        "SET ORDER TO EXPRESSION UPPER(NAME) IN People DESCENDING\n"
+        "cExpressionOrder = ORDER('People')\n"
+        "RETURN\n");
+
+    copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path.string(), temp_root.string()));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed, "SET ORDER missing-designator recovery script should complete: " + state.message);
+
+    const auto before_order = state.globals.find("cbeforeorder");
+    const auto before_recno = state.globals.find("nbeforerecno");
+    const auto order_error = state.globals.find("cordererror");
+    const auto after_order = state.globals.find("cafterorder");
+    const auto after_recno = state.globals.find("nafterrecno");
+    const auto expression_order = state.globals.find("cexpressionorder");
+    expect(before_order != state.globals.end(), "the initial verified tag order should be observable");
+    expect(before_recno != state.globals.end(), "the cursor position before the missing order should be observable");
+    expect(order_error != state.globals.end(), "a missing VFP order designator should raise a catchable error");
+    expect(after_order != state.globals.end(), "the active order after catching a missing order should be observable");
+    expect(after_recno != state.globals.end(), "the cursor position after catching a missing order should be observable");
+    expect(expression_order != state.globals.end(), "the explicitly opted-in expression order should remain available");
+    if (before_order != state.globals.end() && after_order != state.globals.end()) {
+        expect(copperfin::runtime::format_value(before_order->second) == "NAME" &&
+                   copperfin::runtime::format_value(after_order->second) == "NAME",
+               "a missing bare designator must not replace the active verified tag");
+    }
+    if (before_recno != state.globals.end() && after_recno != state.globals.end()) {
+        expect(copperfin::runtime::format_value(before_recno->second) == "2" &&
+                   copperfin::runtime::format_value(after_recno->second) == "2",
+               "a missing bare designator must not reposition its target cursor");
+    }
+    if (order_error != state.globals.end()) {
+        expect(copperfin::runtime::format_value(order_error->second).find("order") != std::string::npos,
+               "the missing-order error should identify the invalid order selection");
+    }
+    if (expression_order != state.globals.end()) {
+        expect(copperfin::runtime::format_value(expression_order->second) == "UPPER(NAME)",
+               "the Copperfin-only expression-order extension should retain ORDER() metadata");
+    }
+
+    fs::remove_all(temp_root, ignored);
+}
+
+void test_set_order_tag_named_expression_accepts_standard_clauses() {
+    namespace fs = std::filesystem;
+    const fs::path temp_root = fs::temp_directory_path() /
+                               ("copperfin_prg_engine_expression_tag_" + std::to_string(_getpid()));
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    const fs::path table_path = temp_root / "people.dbf";
+    const fs::path cdx_path = temp_root / "people.cdx";
+    write_simple_dbf(table_path, {"ALPHA", "BRAVO", "CHARLIE"});
+    write_synthetic_cdx(cdx_path, "EXPRESSION", "UPPER(NAME)");
+
+    const fs::path main_path = temp_root / "expression_tag_order.prg";
+    write_text(
+        main_path,
+        "USE '" + table_path.string() + "' ALIAS People IN 0\n"
+        "SET ORDER TO EXPRESSION IN People DESCENDING\n"
+        "cDescendingTag = ORDER('People')\n"
+        "GO TOP IN People\n"
+        "cDescendingTop = NAME\n"
+        "SET ORDER TO EXPRESSION IN People\n"
+        "cAscendingTag = ORDER('People')\n"
+        "GO TOP IN People\n"
+        "cAscendingTop = NAME\n"
+        "nBeforeUnsupportedOf = RECNO('People')\n"
+        "lUnsupportedOfCaught = .F.\n"
+        "TRY\n"
+        "    SET ORDER TO EXPRESSION OF People.cdx\n"
+        "CATCH\n"
+        "    lUnsupportedOfCaught = .T.\n"
+        "ENDTRY\n"
+        "nAfterUnsupportedOf = RECNO('People')\n"
+        "cOrderAfterUnsupportedOf = ORDER('People')\n"
+        "RETURN\n");
+
+    copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path.string(), temp_root.string()));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed, "a real tag named EXPRESSION should accept standard SET ORDER clauses: " + state.message);
+
+    const auto expect_global = [&](const std::string& name, const std::string& expected) {
+        const auto found = state.globals.find(name);
+        expect(found != state.globals.end(), "the EXPRESSION tag probe should produce " + name);
+        if (found != state.globals.end()) {
+            expect(copperfin::runtime::format_value(found->second) == expected,
+                   name + " should be " + expected + ", got " + copperfin::runtime::format_value(found->second));
+        }
+    };
+    expect_global("cdescendingtag", "EXPRESSION");
+    expect_global("cdescendingtop", "CHARLIE");
+    expect_global("cascendingtag", "EXPRESSION");
+    expect_global("cascendingtop", "ALPHA");
+    expect_global("lunsupportedofcaught", "true");
+    expect_global("nbeforeunsupportedof", "1");
+    expect_global("nafterunsupportedof", "1");
+    expect_global("corderafterunsupportedof", "EXPRESSION");
+
+    fs::remove_all(temp_root, ignored);
+}
+
+void test_seek_explicit_missing_tag_does_not_fall_back_to_temporary_expression() {
+    namespace fs = std::filesystem;
+    const fs::path temp_root = fs::temp_directory_path() /
+                               ("copperfin_prg_engine_seek_missing_explicit_tag_" + std::to_string(_getpid()));
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    const fs::path table_path = temp_root / "people.dbf";
+    const fs::path cdx_path = temp_root / "people.cdx";
+    write_simple_dbf(table_path, {"ALPHA", "BRAVO", "CHARLIE"});
+    write_synthetic_cdx(cdx_path, "OTHER", "UPPER(NAME)");
+
+    const fs::path main_path = temp_root / "seek_missing_explicit_tag.prg";
+    write_text(
+        main_path,
+        "USE '" + table_path.string() + "' ALIAS People IN 0\n"
+        "GO 2 IN People\n"
+        "nBefore = RECNO('People')\n"
+        "lCaught = .F.\n"
+        "TRY\n"
+        "    SEEK 'BRAVO' TAG NAME\n"
+        "CATCH\n"
+        "    lCaught = .T.\n"
+        "ENDTRY\n"
+        "lOrderCaught = .F.\n"
+        "TRY\n"
+        "    SEEK 'BRAVO' ORDER NAME\n"
+        "CATCH\n"
+        "    lOrderCaught = .T.\n"
+        "ENDTRY\n"
+        "nAfter = RECNO('People')\n"
+        "cOrderAfter = ORDER('People')\n"
+        "SEEK 'ZZZZ' ORDER OTHER\n"
+        "lFoundAfterPriorOrderError = FOUND()\n"
+        "RETURN\n");
+
+    copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path.string(), temp_root.string()));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed, "SEEK with a missing explicit TAG should be catchable: " + state.message);
+
+    const auto expect_global = [&](const std::string& name, const std::string& expected) {
+        const auto found = state.globals.find(name);
+        expect(found != state.globals.end(), "the missing explicit TAG probe should produce " + name);
+        if (found != state.globals.end()) {
+            expect(copperfin::runtime::format_value(found->second) == expected,
+                   name + " should be " + expected + ", got " + copperfin::runtime::format_value(found->second));
+        }
+    };
+    expect_global("lcaught", "true");
+    expect_global("lordercaught", "true");
+    expect_global("nbefore", "2");
+    expect_global("nafter", "2");
+    expect_global("corderafter", "");
+    expect_global("lfoundafterpriorordererror", "false");
+
+    fs::remove_all(temp_root, ignored);
+}
+
+void test_vfp9_cdx_order_fixture_navigation_and_seek_match_native_observations() {
+    namespace fs = std::filesystem;
+    const fs::path fixture_dir = fs::path(COPPERFIN_TEST_SOURCE_ROOT) /
+                                 "tests/fixtures/vfp9-cdx-order-seek-6334";
+    const fs::path temp_root = fs::temp_directory_path() /
+                               ("copperfin_vfp9_cdx_order_fixture_6334_" + std::to_string(_getpid()));
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    const fs::path main_path = temp_root / "native_cdx_order_fixture.prg";
+    std::ostringstream script;
+    script << "USE '" << (fixture_dir / "cdx6334.dbf").string() << "' ALIAS Indexed IN 0\n";
+    struct NativeScanExpectation {
+        const char* tag;
+        int first_id;
+        int last_id;
+    };
+    const NativeScanExpectation scans[] = {
+        {"NAMEASC", 4, 4094},
+        {"NAMEDESC", 4094, 4},
+        {"GROUPDUP", 1184, 415},
+        {"IDASC", 1, 4096},
+        {"BALASC", 2250, 2277},
+        {"DATEASC", 3650, 3649},
+    };
+    for (const auto& scan : scans) {
+        std::string suffix = scan.tag;
+        std::transform(suffix.begin(), suffix.end(), suffix.begin(), [](unsigned char ch) {
+            return static_cast<char>(std::tolower(ch));
+        });
+        script << "SET ORDER TO TAG " << scan.tag << " IN Indexed\n"
+               << "GO TOP IN Indexed\n"
+               << "nFirst" << suffix << " = id\n"
+               << "nCount" << suffix << " = RECCOUNT('Indexed')\n"
+               << "GO BOTTOM IN Indexed\n"
+               << "nLast" << suffix << " = id\n";
+    }
+    script << "SET ORDER TO TAG NAMEASC IN Indexed\n"
+           << "lSeekName = SEEK('ACCOUNT-000001', 'Indexed')\n"
+           << "nSeekNameRecno = RECNO('Indexed')\n"
+           << "nSeekNameId = id\n"
+           << "SET ORDER TO TAG NAMEDESC IN Indexed\n"
+           << "lSeekDescending = SEEK('A-002048', 'Indexed')\n"
+           << "nSeekDescendingRecno = RECNO('Indexed')\n"
+           << "nSeekDescendingId = id\n"
+           << "SET ORDER TO TAG GROUPDUP IN Indexed\n"
+           << "lSeekDuplicate = SEEK('G00', 'Indexed')\n"
+           << "nSeekDuplicateRecno = RECNO('Indexed')\n"
+           << "nSeekDuplicateId = id\n"
+           << "SET ORDER TO TAG IDASC IN Indexed\n"
+           << "lSeekIDFirst = SEEK(1, 'Indexed')\n"
+           << "nSeekIDFirstRecno = RECNO('Indexed')\n"
+           << "nSeekIDFirstId = id\n"
+           << "lSeekIDPastEnd = SEEK(4097, 'Indexed')\n"
+           << "nSeekIDPastEndRecno = RECNO('Indexed')\n"
+           << "lSeekIDPastEndEOF = EOF('Indexed')\n"
+           << "SET ORDER TO TAG BALASC IN Indexed\n"
+           << "lSeekZeroBalance = SEEK(0, 'Indexed')\n"
+           << "nSeekZeroBalanceRecno = RECNO('Indexed')\n"
+           << "nSeekZeroBalanceId = id\n"
+           << "SET ORDER TO TAG NAMEASC IN Indexed\n"
+           << "GO 1772 IN Indexed\n"
+           << "cBeforeMissingOrder = ORDER('Indexed')\n"
+           << "nBeforeMissingOrder = RECNO('Indexed')\n"
+           << "TRY\n"
+           << "  SET ORDER TO TotallyMissing IN Indexed\n"
+           << "CATCH TO oMissingOrder\n"
+           << "  cMissingOrderError = oMissingOrder.Message\n"
+           << "ENDTRY\n"
+           << "cAfterMissingOrder = ORDER('Indexed')\n"
+           << "nAfterMissingOrder = RECNO('Indexed')\n"
+           << "RETURN\n";
+    write_text(main_path, script.str());
+
+    copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path.string(), temp_root.string()));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed, "the captured VFP9 4,096-row CDX order probe should complete: " + state.message);
+
+    const auto expect_global = [&](const std::string& name, const std::string& expected, const std::string& why) {
+        const auto found = state.globals.find(name);
+        expect(found != state.globals.end(), why + " (global missing: " + name + ")");
+        if (found != state.globals.end()) {
+            expect(copperfin::runtime::format_value(found->second) == expected,
+                   why + " (expected " + expected + ", got " + copperfin::runtime::format_value(found->second) + ")");
+        }
+    };
+    for (const auto& scan : scans) {
+        std::string suffix = scan.tag;
+        std::transform(suffix.begin(), suffix.end(), suffix.begin(), [](unsigned char ch) {
+            return static_cast<char>(std::tolower(ch));
+        });
+        expect_global("nfirst" + suffix, std::to_string(scan.first_id),
+                      std::string("the ") + scan.tag + " top row should match VFP9's captured first row");
+        expect_global("ncount" + suffix, "4096",
+                      std::string("the ") + scan.tag + " should be selected on the full native fixture");
+        expect_global("nlast" + suffix, std::to_string(scan.last_id),
+                      std::string("the ") + scan.tag + " final row should match VFP9's captured last row");
+    }
+    expect_global("lseekname", "true", "the native NAMEASC exact-key SEEK should succeed");
+    expect_global("nseeknamerecno", "1", "the native NAMEASC exact-key SEEK should land at RECNO 1");
+    expect_global("nseeknameid", "1", "the native NAMEASC exact-key SEEK should return ID 1");
+    expect_global("lseekdescending", "true", "the native NAMEDESC exact-key SEEK should succeed");
+    expect_global("nseekdescendingrecno", "1772", "the native NAMEDESC exact-key SEEK should land at RECNO 1772");
+    expect_global("nseekdescendingid", "2048", "the native NAMEDESC exact-key SEEK should return ID 2048");
+    expect_global("lseekduplicate", "true", "the native duplicate-key SEEK should succeed");
+    expect_global("nseekduplicaterecno", "12", "the duplicate-key SEEK should choose VFP9's first tied RECNO");
+    expect_global("nseekduplicateid", "1184", "the duplicate-key SEEK should choose VFP9's first tied row");
+    expect_global("lseekidfirst", "true", "the native numeric IDASC SEEK should find the first key");
+    expect_global("nseekidfirstrecno", "1", "the native numeric IDASC SEEK should land at RECNO 1");
+    expect_global("nseekidfirstid", "1", "the native numeric IDASC SEEK should return ID 1");
+    expect_global("lseekidpastend", "false", "the native IDASC SEEK above the key range should miss");
+    expect_global("nseekidpastendrecno", "4097", "the native out-of-range IDASC SEEK should move to EOF position");
+    expect_global("lseekidpastendeof", "true", "the native out-of-range IDASC SEEK should report EOF");
+    expect_global("lseekzerobalance", "true", "the native numeric BALASC SEEK should find the first balance key");
+    expect_global("nseekzerobalancerecno", "382", "the native numeric BALASC SEEK should land at RECNO 382");
+    expect_global("nseekzerobalanceid", "2250", "the native numeric BALASC SEEK should return ID 2250");
+    expect_global("cbeforemissingorder", "NAMEASC", "the known tag should be active before the missing-order probe");
+    expect_global("nbeforemissingorder", "1772", "the target cursor should be at RECNO 1772 before the missing-order probe");
+    expect_global("cmissingordererror", "Requested order does not exist",
+                  "a missing bare designator should raise the localized catchable order error");
+    expect_global("caftermissingorder", "NAMEASC", "failure should preserve the prior active order");
+    expect_global("naftermissingorder", "1772", "failure should preserve the target cursor position");
 
     fs::remove_all(temp_root, ignored);
 }
@@ -965,7 +1285,7 @@ void test_local_command_seek_in_target_with_temporary_order_expression() {
         "USE '" + table_path.string() + "' ALIAS Other AGAIN IN 0\n"
         "SELECT Other\n"
         "nOtherRecBefore = RECNO()\n"
-        "SET ORDER TO UPPER(NAME) IN People\n"
+        "SET ORDER TO EXPRESSION UPPER(NAME) IN People\n"
         "cPeopleOrder = ORDER('People')\n"
         "cOtherOrder = ORDER('Other')\n"
         "SEEK 'CHARLIE' IN People\n"
@@ -1002,7 +1322,7 @@ void test_local_command_seek_in_target_with_temporary_order_expression() {
         expect(copperfin::runtime::format_value(other_rec_before->second) == "1", "selected local cursor should begin at first record");
     }
     if (people_order != state.globals.end()) {
-        expect(copperfin::runtime::format_value(people_order->second) == "UPPER(NAME)", "SET ORDER TO UPPER(NAME) IN People should affect the targeted local cursor");
+        expect(copperfin::runtime::format_value(people_order->second) == "UPPER(NAME)", "SET ORDER TO EXPRESSION UPPER(NAME) IN People should affect the targeted local cursor");
     }
     if (other_order != state.globals.end()) {
         expect(copperfin::runtime::format_value(other_order->second).empty(), "SET ORDER TO ... IN People should not alter the selected non-target local cursor");

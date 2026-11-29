@@ -831,7 +831,7 @@ void test_sql_plain_temporary_order_in_target_honors_collate_and_preserves_selec
         "SELECT sqlother\n"
         "GO BOTTOM\n"
         "nOtherRecBefore = RECNO()\n"
-        "SET ORDER TO NAME IN sqlcust\n"
+        "SET ORDER TO EXPRESSION NAME IN sqlcust\n"
         "lMachineMiss = SEEK('bravo', 'sqlcust', 'NAME')\n"
         "nCustRecAfterMachine = RECNO('sqlcust')\n"
         "SET COLLATE TO GENERAL\n"

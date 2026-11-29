@@ -1945,8 +1945,8 @@ void test_locate_predicate_closing_cursor_fails_catchably() {
         {"locate_for_reopen", "LOCATE", "LOCATE FOR DropCursor()\n", 1, true},
         {"continue_for", "CONTINUE", "LOCATE FOR DropCursor()\nCONTINUE\n", 2, false, false, "runtime.locate", 1U},
         {"continue_for_reopen", "CONTINUE", "LOCATE FOR DropCursor()\nCONTINUE\n", 2, true, false, "runtime.locate", 1U},
-        {"locate_ordered", "LOCATE", "SET ORDER TO ID\nLOCATE FOR DropCursor()\n", 1, false, true},
-        {"locate_index_key", "LOCATE", "SET ORDER TO ID\nLOCATE FOR ID = DropKey()\n", 1, true, true},
+        {"locate_ordered", "LOCATE", "SET ORDER TO EXPRESSION ID\nLOCATE FOR DropCursor()\n", 1, false, true},
+        {"locate_index_key", "LOCATE", "SET ORDER TO EXPRESSION ID\nLOCATE FOR ID = DropKey()\n", 1, true, true},
         {"scan_evaluate", "SCAN",
             "SCAN FOR EVALUATE('DropCursor()')\n"
             "    nBody = nBody + 1\n"
@@ -1954,7 +1954,7 @@ void test_locate_predicate_closing_cursor_fails_catchably() {
         // #6529 review: an active SET FILTER that closes/replaces the cursor,
         // on the linear and indexed LOCATE paths and on GO/SKIP navigation.
         {"filter_locate", "LOCATE", "SET FILTER TO DropCursor()\nLOCATE FOR .T.\n", 1, true},
-        {"filter_locate_indexed", "LOCATE", "SET ORDER TO ID\nSET FILTER TO DropCursor()\nLOCATE FOR ID = 2\n", 1, true, true},
+        {"filter_locate_indexed", "LOCATE", "SET ORDER TO EXPRESSION ID\nSET FILTER TO DropCursor()\nLOCATE FOR ID = 2\n", 1, true, true},
         // The prologue GO TOP and DropCursor's own GO TOP IN Replacement are
         // the two expected runtime.go events; the failed GO TOP adds none.
         {"filter_go_top", "GO", "SET FILTER TO DropCursor()\nGO TOP\n", 1, true, false, "runtime.go", 2U},

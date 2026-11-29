@@ -4229,6 +4229,7 @@
                 std::string used_order_name;
                 std::string used_order_normalization_hint;
                 std::string used_order_collation_hint;
+                std::string seek_error;
                 bool used_order_descending = false;
                 bool found = false;
                 bool seek_cursor_lost = false;
@@ -4243,7 +4244,7 @@
                         false,
                         statement.tertiary_expression,
                         parse_order_direction_override(statement.quaternary_expression),
-                        nullptr,
+                        &seek_error,
                         &used_order_name,
                         &used_order_normalization_hint,
                         &used_order_collation_hint,
@@ -4264,6 +4265,13 @@
                     last_error_message = runtime_text(
                         "Runtime.Prg.Dispatch.Error.CommandTargetWorkAreaNotFound",
                         {{"command", "SEEK"}});
+                    last_fault_location = statement.location;
+                    last_fault_statement = statement.text;
+                    return {.ok = false, .message = last_error_message};
+                }
+                if (!seek_error.empty())
+                {
+                    last_error_message = seek_error;
                     last_fault_location = statement.location;
                     last_fault_statement = statement.text;
                     return {.ok = false, .message = last_error_message};
@@ -5309,7 +5317,12 @@
                     return {.ok = false, .message = last_error_message};
                 }
 
-                if (!activate_order(*cursor, statement.expression, parse_order_direction_override(statement.tertiary_expression)))
+                if (!activate_order(
+                        *cursor,
+                        statement.expression,
+                        parse_order_direction_override(statement.tertiary_expression),
+                        statement.quaternary_expression == "expression",
+                        statement.quaternary_expression == "expression"))
                 {
                     last_fault_location = statement.location;
                     last_fault_statement = statement.text;
