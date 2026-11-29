@@ -32,12 +32,17 @@ case failed because the host's Snap `/snap/bin/pwsh` lacks `cap_dac_override`;
 this is not a passing result and hosted CI must provide that platform check.
 Build and CTest evidence are under
 `/mnt/build-artifacts/copperfin/builds/alias-default-case-7360/`. `git diff
---check` passes. No PR is open yet.
+--check` passes. Signed+DCO implementation commit
+`5abfd222c48ff0344c3ef68cca2c8cf67f9f230c` is local and not yet pushed. Local
+Codex review found no actionable issues on that implementation commit; evidence
+is under
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/`.
+No PR is open yet.
 
-NEXT: complete the exact-patch Codex adversarial review, run the changelog
-validator, make a signed DCO commit, push and open the PR, then require clean
-exact-head authorized review and hosted required checks before merge. The local
-VFP9 VM has been shut down and the shared VM slot released to SoundCurrent.
+NEXT: finish the exact PR-diff review after this handoff refresh, push and open
+the PR, then require clean exact-head authorized review and hosted required
+checks before merge. The local VFP9 VM has been shut down and the shared VM
+slot released to SoundCurrent.
 
 
 ## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)
