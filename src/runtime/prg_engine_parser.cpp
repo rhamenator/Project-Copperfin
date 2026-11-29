@@ -1591,8 +1591,54 @@ bool parse_file_storage_statement(const std::string& line, Statement& statement)
             int bracket_depth = 0;
             int brace_depth = 0;
             char quote = '\0';
+            bool bracket_literal = false;
+            // A bracket literal starts where an operand is expected; after an
+            // identifier or completed operand, '[' opens a subscript instead.
+            const auto bracket_starts_literal = [&print_tail](const std::size_t opening_index) {
+                std::size_t previous_index = opening_index;
+                while (previous_index > 0U &&
+                       std::isspace(static_cast<unsigned char>(print_tail[previous_index - 1U])) != 0) {
+                    --previous_index;
+                }
+                if (previous_index == 0U) {
+                    return true;
+                }
+
+                const char previous = print_tail[previous_index - 1U];
+                if (previous == '(' || previous == '{' || previous == '[' || previous == ',' || previous == '+' ||
+                    previous == '-' || previous == '*' || previous == '/' || previous == '%' ||
+                    previous == '=' || previous == '<' || previous == '>' || previous == '!') {
+                    return true;
+                }
+
+                std::size_t token_start = previous_index;
+                while (token_start > 0U) {
+                    const unsigned char token_character =
+                        static_cast<unsigned char>(print_tail[token_start - 1U]);
+                    if (std::isalnum(token_character) == 0 && token_character != '_') {
+                        break;
+                    }
+                    --token_start;
+                }
+                const std::string preceding_word = uppercase_copy(
+                    print_tail.substr(token_start, previous_index - token_start));
+                return preceding_word == "AND" || preceding_word == "OR" ||
+                    preceding_word == "NOT" || preceding_word == "XOR" ||
+                    preceding_word == "MOD" || preceding_word == "IN";
+            };
             for (std::size_t index = 0U; index < print_tail.size(); ++index) {
                 const char ch = print_tail[index];
+                if (bracket_literal) {
+                    if (ch == ']') {
+                        if (index + 1U < print_tail.size() && print_tail[index + 1U] == ']') {
+                            ++index;
+                        } else {
+                            bracket_literal = false;
+                            --bracket_depth;
+                        }
+                    }
+                    continue;
+                }
                 if (quote != '\0') {
                     if (ch == quote) {
                         if (index + 1U < print_tail.size() && print_tail[index + 1U] == quote) {
@@ -1611,12 +1657,9 @@ bool parse_file_storage_statement(const std::string& line, Statement& statement)
                     --parenthesis_depth;
                 } else if (ch == '[') {
                     ++bracket_depth;
+                    bracket_literal = bracket_starts_literal(index);
                 } else if (ch == ']' && bracket_depth > 0) {
-                    if (index + 1U < print_tail.size() && print_tail[index + 1U] == ']') {
-                        ++index;
-                    } else {
-                        --bracket_depth;
-                    }
+                    --bracket_depth;
                 } else if (ch == '{') {
                     ++brace_depth;
                 } else if (ch == '}' && brace_depth > 0) {

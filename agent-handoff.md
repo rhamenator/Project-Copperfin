@@ -81,15 +81,21 @@ pins current partial-error handling: completed expression events remain,
 while the faulting and later expressions produce no event; VFP9 parity for
 that error edge is not claimed.
 
-PR #7364 opened at signed commit `5f1734381d749a6ac316a2651ab2637b42a86dbd`.
-The exact-head local Codex adversarial review found no actionable findings;
-the documentation-only follow-up was also checked against the test. At the
-initial hosted check snapshot, the two Socket checks passed and all native,
-installer, security, and other required checks were still running. No hosted
-reviewer was assigned. NEXT: on the next scheduled turn, inspect #7364's exact
-head, checks, and review conversations once; if required checks are green and
-there is no actionable feedback, merge under the owner's standing direction,
-then fast-forward the primary `~/dev/Project-Copperfin` checkout. After the
+PR #7364 opened at signed commit `5f1734381d749a6ac316a2651ab2637b42a86dbd`;
+the subsequent handoff-only checkpoint was `820ef93b7b5cf191c015bd7b89bc57ce94f80851`.
+Exact-head local Codex review found no actionable findings, but its final
+follow-up and GitHub review comment `4731830745` found a bracket-literal
+splitting defect: an apostrophe or grouping character inside `[ ... ]` could
+hide later print expressions. This was verified, fixed, and given focused
+regression cases for `[can't]` and `[(]`, each followed by a side-effecting
+expression. GNU 15.2 Release `test_prg_engine_control_flow` passed 1/1 after
+the fix in 10.75 seconds. Its exact output is retained at
+`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/ctest-control-flow-codex-bracket-literals.log`.
+SHA-256: `9851478d3609c4008515c8a86359ce5786b0853f253da858c6d725de7f825729`.
+NEXT: sign and push the review fix, perform exact-head local Codex review,
+respond to and resolve the verified GitHub review conversation, then leave
+hosted checks to the scheduled task rather than polling. Merge only after all
+required checks are green and all review conversations are resolved. Once the
 video-blocking PRs merge, perform the newly requested read-only deep dive of
 the preserved untracked files before telling the owner the video can be
 rebuilt. Do not start the broad issue-priority map before further owner
