@@ -45,13 +45,18 @@ uppercase. The full affected local CTest set now passes 3/3:
 `test_prg_engine_seek_index`. The first runtime-surface run exposed three more
 stale expectations; after correcting them the complete suite passes. The prior
 Snap PowerShell limitation in `test_prg_engine` remains accurately recorded
-above and hosted CI is still required.
+above and hosted CI is still required. After the review correction, the stress
+lane on exact head `4454ddf47284e246e984dc26d890b14b1ca4f83d` exposed eight
+more stale ALIAS result expectations in control-flow recovery and SELECT/query
+tests. They now expect VFP9-uppercase results, and
+`test_prg_engine_control_flow` passes locally. The stress artifact is retained
+under `/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/stress-46247318919/`.
 
-NEXT: commit the exact review correction signed+DCO and push to PR #7361. Verify
-that authorized Codex review covers the resulting exact head; address findings
-and resolve every conversation. Require all hosted required checks green before
-merge. The local VFP9 VM has been shut down and the shared VM slot released to
-SoundCurrent.
+NEXT: commit this stress-driven test correction signed+DCO and push to PR
+#7361. Verify that authorized Codex review covers the resulting exact head;
+address findings and resolve every conversation. Require all hosted required
+checks green before merge. The local VFP9 VM has been shut down and the shared
+VM slot released to SoundCurrent.
 
 
 ## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)
