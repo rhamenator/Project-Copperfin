@@ -1205,6 +1205,78 @@ void test_vfp9_cdx_order_fixture_navigation_and_seek_match_native_observations()
     fs::remove_all(temp_root, ignored);
 }
 
+void test_promo_vfp9_index_order_fixture_prints_native_order_and_seek_results() {
+    namespace fs = std::filesystem;
+    const fs::path fixture_dir = fs::path(COPPERFIN_TEST_SOURCE_ROOT) /
+                                 "tests/fixtures/vfp9-index-order-recovery";
+    const fs::path temp_root = fs::temp_directory_path() /
+                               ("copperfin_promo_index_order_" + std::to_string(_getpid()));
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    const fs::path table_path = temp_root / "indexed_demo.dbf";
+    const fs::path cdx_path = temp_root / "indexed_demo.cdx";
+    fs::copy_file(fixture_dir / "indexed_demo.dbf", table_path);
+    fs::copy_file(fixture_dir / "indexed_demo.cdx", cdx_path);
+
+    const fs::path main_path = temp_root / "promo_index_order.prg";
+    write_text(
+        main_path,
+        "USE 'indexed_demo.dbf'\n"
+        "? \"Table records: \" + LTRIM(STR(RECCOUNT()))\n"
+        "? \"Stored order:\"\n"
+        "SCAN\n"
+        "  ? \"  \" + ALLTRIM(name)\n"
+        "ENDSCAN\n"
+        "SET ORDER TO TAG DESCTAG\n"
+        "? \"Order \" + ORDER() + \":\"\n"
+        "GO TOP\n"
+        "SCAN\n"
+        "  ? \"  \" + ALLTRIM(name)\n"
+        "ENDSCAN\n"
+        "SET ORDER TO TAG ASCTAG\n"
+        "GO TOP\n"
+        "? \"Order \" + ORDER() + \", first: \" + ALLTRIM(name)\n"
+        "SEEK \"CHARLIE\"\n"
+        "? \"Seek CHARLIE: \" + IIF(FOUND(), \"found\", \"not found\") + \", record \" + LTRIM(STR(RECNO()))\n"
+        "USE\n");
+
+    copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path.string(), temp_root.string()));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed, "the promo fixture's native-order replay should complete: " + state.message);
+
+    std::vector<std::string> printed_lines;
+    for (const auto& event : state.events) {
+        if (event.category == "runtime.print") {
+            printed_lines.push_back(event.detail);
+        }
+    }
+    const std::vector<std::string> expected_lines = {
+        "Table records: 3",
+        "Stored order:",
+        "  ALPHA",
+        "  CHARLIE",
+        "  BRAVO",
+        "Order DESCTAG:",
+        "  CHARLIE",
+        "  BRAVO",
+        "  ALPHA",
+        "Order ASCTAG, first: ALPHA",
+        "Seek CHARLIE: found, record 2",
+    };
+    std::ostringstream printed_output;
+    for (const auto& line : printed_lines) {
+        printed_output << "\n  [" << line << "]";
+    }
+    expect(printed_lines == expected_lines,
+           "the copied real-VFP9 fixture must print its captured ordered-scan and SEEK results in order; got:" +
+               printed_output.str());
+
+    fs::remove_all(temp_root, ignored);
+}
+
 void test_order_and_tag_preserve_index_file_identity() {
     namespace fs = std::filesystem;
     const fs::path temp_root = fs::temp_directory_path() / "copperfin_prg_engine_idx_identity";

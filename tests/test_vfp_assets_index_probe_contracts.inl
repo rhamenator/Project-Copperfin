@@ -268,6 +268,39 @@ void test_parse_real_vfp9_compound_cdx_recovers_directory_metadata() {
            "table inspection must expose the structurally parsed real VFP9 CDX");
     expect(!has_validation_issue(table_result, "index.companion_parse_failed"),
            "table inspection must not qualify a successfully parsed real VFP9 CDX as failed");
+
+    const fs::path promo_fixture_root = fs::path(COPPERFIN_TEST_SOURCE_DIR) /
+        "tests/fixtures/vfp9-index-order-recovery";
+    const auto promo_table_result = copperfin::vfp::inspect_asset(
+        copperfin::platform::path_to_utf8_string(promo_fixture_root / "indexed_demo.dbf"));
+    expect(promo_table_result.ok && promo_table_result.header_available,
+           "the promo fixture's real VFP9 table must be inspectable");
+    if (promo_table_result.header_available) {
+        expect(promo_table_result.header.format_family() == copperfin::vfp::DbfFormatFamily::visual_foxpro,
+               "the promo fixture must be recognized as a Visual FoxPro table");
+        expect(promo_table_result.header.record_count == 3U,
+               "the promo fixture must retain its three captured records");
+        expect(promo_table_result.header.has_production_index(),
+               "the promo fixture must retain its production-index marker");
+    }
+    const auto promo_cdx = std::find_if(
+        promo_table_result.indexes.begin(), promo_table_result.indexes.end(),
+        [](const copperfin::vfp::AssetInspectionResult::IndexAsset& index) {
+            return index.probe.kind == copperfin::vfp::IndexKind::cdx;
+        });
+    expect(promo_cdx != promo_table_result.indexes.end() && promo_cdx->probe.multi_tag,
+           "table inspection must expose the promo fixture's multi-tag production CDX");
+    if (promo_cdx != promo_table_result.indexes.end()) {
+        expect(promo_cdx->probe.tags.size() == 2U,
+               "the promo fixture's production CDX must expose both captured tags");
+        if (promo_cdx->probe.tags.size() == 2U) {
+            expect(promo_cdx->probe.tags[0].name_hint == "ASCTAG" &&
+                       promo_cdx->probe.tags[0].key_expression_hint == "name" &&
+                       promo_cdx->probe.tags[1].name_hint == "DESCTAG" &&
+                       promo_cdx->probe.tags[1].key_expression_hint == "name",
+                   "table inspection must retain the real VFP9 tag names and key expressions");
+        }
+    }
 }
 
 void test_parse_cdx_compound_directory_with_unfit_entry_count_fails_closed() {

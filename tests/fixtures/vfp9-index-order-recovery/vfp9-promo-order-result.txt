@@ -1,0 +1,14 @@
+version=Visual FoxPro 09.00.0000.7423 for Windows
+alias=INDEXED_DEMO
+record_count=3
+stored_order=
+stored_scan=ALPHA
+stored_scan=CHARLIE
+stored_scan=BRAVO
+descending_order=DESCTAG
+descending_scan=CHARLIE
+descending_scan=BRAVO
+descending_scan=ALPHA
+ascending_order=ASCTAG
+ascending_first=ALPHA
+seek_charlie=found, record 2

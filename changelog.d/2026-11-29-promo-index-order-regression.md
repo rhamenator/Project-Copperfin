@@ -1,0 +1,1 @@
+- 2026-11-29: Add a copied-fixture end-to-end regression for the promo video's real VFP9 CDX tag inspection, ordered scan, and SEEK results.
