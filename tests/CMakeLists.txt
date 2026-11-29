@@ -5702,6 +5702,9 @@ copperfin_add_test(test_prg_engine_work_areas cf_xbase_runtime
     test_prg_engine_work_areas.cpp
     prg_engine_test_support.cpp
 )
+target_compile_definitions(test_prg_engine_work_areas PRIVATE
+    COPPERFIN_TEST_SOURCE_ROOT="${PROJECT_SOURCE_DIR}"
+)
 # Exceeds the default 180s Windows CI budget on a resource-constrained hosted
 # machine (observed 202.50s); same rationale as test_studio_host_json above.
 set_tests_properties(test_prg_engine_work_areas PROPERTIES TIMEOUT 300)

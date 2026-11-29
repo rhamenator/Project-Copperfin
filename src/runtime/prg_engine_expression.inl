@@ -1818,7 +1818,7 @@
                 if (function == "alias")
                 {
                     const std::string designator = arguments.empty() ? std::string{} : value_as_string(arguments[0]);
-                    return make_string_value(alias_lookup_callback_(designator));
+                    return make_string_value(uppercase_copy(alias_lookup_callback_(designator)));
                 }
                 if (function == "used")
                 {

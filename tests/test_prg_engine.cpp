@@ -703,7 +703,7 @@ void test_watch_expression_evaluates_locals_globals_and_cursor_fields() {
     const auto alias_watch = session.evaluate_watch_expression("ALIAS()");
     expect(alias_watch.ok, "watch-eval test should evaluate runtime-surface functions");
     if (alias_watch.ok) {
-        expect(copperfin::runtime::format_value(alias_watch.value) == "People",
+        expect(copperfin::runtime::format_value(alias_watch.value) == "PEOPLE",
                "watch-eval test should preserve selected work-area context during watch evaluation");
     }
 
@@ -1462,7 +1462,7 @@ void test_eval_macro_and_runtime_state_semantics() {
         expect(copperfin::runtime::format_value(deleted_after->second) == "ON", "SET('DELETED') should report ON after SET DELETED ON");
     }
     if (alias_from_eval_second_hop != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_from_eval_second_hop->second) == "People",
+        expect(copperfin::runtime::format_value(alias_from_eval_second_hop->second) == "PEOPLE",
                "EVAL(&deep-holder) should preserve runtime-state expression text through a second holder hop");
     }
     if (deleted_after_to_zero != state.globals.end()) {
@@ -1495,13 +1495,13 @@ void test_eval_macro_and_runtime_state_semantics() {
             "SET('DEFAULT') should expose the updated default directory");
     }
     if (alias_from_eval != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_from_eval->second) == "People", "EVAL('ALIAS()') should evaluate in the current runtime context");
+        expect(copperfin::runtime::format_value(alias_from_eval->second) == "PEOPLE", "EVAL('ALIAS()') should evaluate in the current runtime context using VFP9 casing");
     }
     if (alias_from_eval_macro != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_from_eval_macro->second) == "People", "EVAL(&cExpr) should evaluate the macro-expanded expression text in the current runtime context");
+        expect(copperfin::runtime::format_value(alias_from_eval_macro->second) == "PEOPLE", "EVAL(&cExpr) should evaluate ALIAS() text using VFP9 casing");
     }
     if (alias_from_eval_nested != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_from_eval_nested->second) == "People", "EVAL(&cHolder) should chase nested macro indirection before evaluating runtime-state expression text");
+        expect(copperfin::runtime::format_value(alias_from_eval_nested->second) == "PEOPLE", "EVAL(&cHolder) should chase nested macro indirection and return VFP9 ALIAS() casing");
     }
     if (name_from_macro != state.globals.end()) {
         expect(copperfin::runtime::format_value(name_from_macro->second) == "ALPHA", "&macro should substitute a stored field name inside expressions");

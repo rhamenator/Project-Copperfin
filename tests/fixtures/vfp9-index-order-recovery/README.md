@@ -28,3 +28,28 @@ SHA-256:
 | `vfp9-result.txt` | `cb63114b9d055d672245ab96fed973161dd148a184cde1ca352be1a35b5f5c67` |
 
 The fixture supports the existing owner-approved index issues [#5618](https://github.com/rhamenator/Project-Copperfin/issues/5618), [#5619](https://github.com/rhamenator/Project-Copperfin/issues/5619), and [#6334](https://github.com/rhamenator/Project-Copperfin/issues/6334). It should be used to add focused regression tests after the observed Copperfin failures are reproduced against the selected source revision.
+
+## `ALIAS()` result casing
+
+The same installed VFP9 9.0.00.7423 environment returned `INDEXED_DEMO` for
+`ALIAS()` after `USE indexed_demo`, and `MIXED` both after `USE indexed_demo
+ALIAS MiXeD` and for `ALIAS('mixed')`. The captured output is retained in
+`alias-case-observation.txt`; `alias-case-observation.ps1` reproduces it with
+the installed VFP9 COM automation server. Copperfin should match this function
+result casing without changing the case stored for internal work-area
+selection. This capture covers ASCII aliases only; it does not establish
+non-ASCII case mapping behavior.
+
+The DBF and CDX were copied to a scratch working directory on the Windows VM;
+the repository fixture was not opened in place. The focused regression copies
+both fixture files to its own temporary directory before running the program.
+To reproduce the supplemental result, place copies of `indexed_demo.dbf`,
+`indexed_demo.cdx`, and `alias-case-observation.ps1` in one scratch directory on
+the VFP9 VM and run `powershell -NoProfile -ExecutionPolicy Bypass -File
+alias-case-observation.ps1` there. The script writes the four output lines to
+`alias-case-observation.txt` in that scratch directory.
+
+| Supplemental file | SHA-256 |
+| --- | --- |
+| `alias-case-observation.txt` | `4b564efa0b823fe812b6c852ee06a5ce2023e78424836dc153123b709857a1bc` |
+| `alias-case-observation.ps1` | `fc052a102bfa311de15c0e17f3f74a03c7d26a6ed2716ac8b23cf13e5e138e55` |
