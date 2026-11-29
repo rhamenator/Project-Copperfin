@@ -1,0 +1,1 @@
+- 2026-11-29: Update the promo-video handoff with PR #7364's merge, current `main` head, and the reviewed disposition of local untracked evidence.
