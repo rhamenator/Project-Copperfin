@@ -1,6 +1,53 @@
 # Agent Handoff
 
-## Active slice — structural compound CDX tag metadata (#5620)
+## Current active slice — #6334 SET ORDER designator validation
+
+Continue in `/home/rich/.codex/worktrees/cdx-directory-structural-5620/Project-Copperfin`
+on branch `test/cdx-order-seek-6334`, based on `origin/main`
+`42eedd7a70e45aa2f14a5da565449990defc46e1`. PR #7356 merged at this
+main head; the old #5620 section below is archival and its NEXT instructions
+must not be followed. Issue #6334 is open and `agent-approved`.
+
+Owner asked for a large varied native VFP9 data set. The 4,096-row, six-tag
+fixture and full scan/SEEK captures are in
+`tests/fixtures/vfp9-cdx-order-seek-6334/`; VFP version, methodology, and
+SHA-256 manifest are recorded there. This slice makes the Copperfin
+temporary-order extension explicit (`SET ORDER TO EXPRESSION ...`), rejects
+unresolved standard designators, and tests rollback and native-fixture order
+navigation/SEEK behavior against synthetic and captured VFP9 data. This is
+only the first bounded #6334 slice. The `OF CDXFileName` parser/selection
+path, open IDX/CDX
+precedence/numbering, independent CDX support, callback failure atomicity, and
+remaining acceptance criteria are not claimed complete.
+
+Exact base head is `42eedd7a70e45aa2f14a5da565449990defc46e1`; the active
+branch is based on that origin/main commit and contains the bounded
+implementation and fixture.
+GNU 15.2 Release build in `/tmp/copperfin-6334-release` passed
+`test_prg_engine_seek_index` (1/1) and the related `test_prg_engine_relations`,
+`test_prg_engine_ordered_iteration`, `test_prg_engine_control_flow`,
+`test_prg_engine_sql_cursors_seek_and_order`, and
+`test_prg_engine_table_mutation` set (6/6). This includes native-fixture
+navigation and `SEEK(0)` equality for VFP9's `BALASC` key `0.00`. Changelog,
+diff-whitespace, and fixture SHA-256 checks passed. Exact captured output and
+frozen-input hashes are retained at
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/local-verification.txt`.
+The safety traceability validator did not execute: the installed `/snap/bin/pwsh`
+is blocked by snap confinement (`cap_dac_override`); this is not a validator
+pass. At the last resource check, no VM was running, available RAM was 43 GiB,
+swap had no continuing in/out, and I/O PSI was negligible. Preserve the current
+worktree and fixture; next push the signed DCO commit and open the bounded PR,
+then complete exact-head review, conversation, and CI gates. The other #6334
+acceptance criteria remain future slices. The final local-verification log
+SHA-256 is
+`a5d220d3e1a370b3b7eb1199b396ebbbfdd647f95b6cbc466fc8603dcc1b6686`; the safety
+validator launch failure is separately recorded in
+`safety-validator-attempt.txt` (SHA-256
+`1ff05848240f75496149659b37764a961b3addd3a8f3f2836d1bd7df850a0f7e`; Snap
+confinement, not a validation result).
+
+
+## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)
 
 Continue in `/home/rich/.codex/worktrees/cdx-directory-structural-5620/Project-Copperfin`
 on `fix/cdx-directory-structural-5620`, based on `origin/main`

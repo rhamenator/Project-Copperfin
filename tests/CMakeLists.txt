@@ -5738,6 +5738,9 @@ copperfin_add_test(test_prg_engine_seek_index cf_xbase_runtime
     test_prg_engine_seek_index_seek_03.cpp
     prg_engine_test_support.cpp
 )
+target_compile_definitions(test_prg_engine_seek_index PRIVATE
+    COPPERFIN_TEST_SOURCE_ROOT="${PROJECT_SOURCE_DIR}"
+)
 if(WIN32)
     add_library(copperfin_declared_dll_fixture SHARED
         fixtures/declared_dll_fixture.cpp

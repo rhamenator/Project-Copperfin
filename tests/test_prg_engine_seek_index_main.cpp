@@ -29,6 +29,8 @@ int main()
     test_key_and_tag_ordinal_order_across_companion_naming_styles();
     test_seek_function_accepts_direction_suffix_in_order_designator();
     test_local_table_temporary_order_expression_parity();
+    test_set_order_missing_designator_is_rejected_and_expression_extension_is_explicit();
+    test_vfp9_cdx_order_fixture_navigation_and_seek_match_native_observations();
     test_order_and_tag_preserve_index_file_identity();
     test_local_command_seek_in_target_with_temporary_order_expression();
     test_local_descending_temporary_order_expression_in_target_preserves_selection();

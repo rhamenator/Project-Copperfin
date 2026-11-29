@@ -1731,10 +1731,12 @@
         bool activate_order(
             CursorState &cursor,
             const std::string &order_designator,
-            std::optional<bool> descending_override = std::nullopt)
+            std::optional<bool> descending_override = std::nullopt,
+            bool allow_temporary_expression = true,
+            bool force_temporary_expression = false)
         {
             const std::string trimmed = trim_copy(order_designator);
-            if (trimmed.empty() || trimmed == "0")
+            if (!force_temporary_expression && (trimmed.empty() || trimmed == "0"))
             {
                 cursor.active_order_name.clear();
                 cursor.active_order_expression.clear();
@@ -1746,12 +1748,29 @@
                 cursor.active_order_descending = false;
                 return true;
             }
+            if (force_temporary_expression)
+            {
+                if (trimmed.empty())
+                {
+                    last_error_message = runtime_text("Runtime.Prg.Cursor.Error.RequestedOrderMissing");
+                    return false;
+                }
+                const TemporaryOrderExpressionState parsed = parse_temporary_order_expression_state(trimmed);
+                const std::string normalization_hint = derive_order_normalization_hint(parsed.expression);
+                cursor.active_order_name = uppercase_copy(parsed.expression);
+                cursor.active_order_expression = parsed.expression;
+                cursor.active_order_for_expression = parsed.for_expression;
+                cursor.active_order_path.clear();
+                cursor.active_order_normalization_hint = normalization_hint;
+                cursor.active_order_collation_hint = derive_order_collation_hint(parsed.expression, normalization_hint);
+                cursor.active_order_key_domain_hint = derive_order_key_domain_hint(cursor, parsed.expression);
+                cursor.active_order_descending = descending_override.value_or(false);
+                return true;
+            }
 
             std::string target_name = trimmed;
-            bool explicit_tag = false;
             if (starts_with_insensitive(target_name, "TAG "))
             {
-                explicit_tag = true;
                 target_name = trim_copy(target_name.substr(4U));
             }
             target_name = unquote_identifier(target_name);
@@ -1780,7 +1799,9 @@
                 cursor.active_order_path = cursor.orders[index].index_path;
                 cursor.active_order_normalization_hint = cursor.orders[index].normalization_hint;
                 cursor.active_order_collation_hint = cursor.orders[index].collation_hint;
-                cursor.active_order_key_domain_hint = cursor.orders[index].key_domain_hint;
+                cursor.active_order_key_domain_hint = cursor.orders[index].key_domain_hint.empty()
+                    ? derive_order_key_domain_hint(cursor, cursor.orders[index].expression)
+                    : cursor.orders[index].key_domain_hint;
                 cursor.active_order_descending = descending_override.value_or(cursor.orders[index].descending);
                 return true;
             }
@@ -1790,23 +1811,22 @@
                                             { return collapse_identifier(order.name) == normalized_target; });
             if (found == cursor.orders.end())
             {
-                if (explicit_tag)
+                if (allow_temporary_expression)
                 {
-                    last_error_message = runtime_text("Runtime.Prg.Cursor.Error.RequestedOrderMissing");
-                    return false;
+                    const TemporaryOrderExpressionState parsed = parse_temporary_order_expression_state(target_name);
+                    const std::string normalization_hint = derive_order_normalization_hint(parsed.expression);
+                    cursor.active_order_name = uppercase_copy(parsed.expression);
+                    cursor.active_order_expression = parsed.expression;
+                    cursor.active_order_for_expression = parsed.for_expression;
+                    cursor.active_order_path.clear();
+                    cursor.active_order_normalization_hint = normalization_hint;
+                    cursor.active_order_collation_hint = derive_order_collation_hint(parsed.expression, normalization_hint);
+                    cursor.active_order_key_domain_hint = derive_order_key_domain_hint(cursor, parsed.expression);
+                    cursor.active_order_descending = descending_override.value_or(false);
+                    return true;
                 }
-
-                const TemporaryOrderExpressionState parsed = parse_temporary_order_expression_state(target_name);
-                const std::string normalization_hint = derive_order_normalization_hint(parsed.expression);
-                cursor.active_order_name = uppercase_copy(parsed.expression);
-                cursor.active_order_expression = parsed.expression;
-                cursor.active_order_for_expression = parsed.for_expression;
-                cursor.active_order_path.clear();
-                cursor.active_order_normalization_hint = normalization_hint;
-                cursor.active_order_collation_hint = derive_order_collation_hint(parsed.expression, normalization_hint);
-                cursor.active_order_key_domain_hint = derive_order_key_domain_hint(cursor, parsed.expression);
-                cursor.active_order_descending = descending_override.value_or(false);
-                return true;
+                last_error_message = runtime_text("Runtime.Prg.Cursor.Error.RequestedOrderMissing");
+                return false;
             }
 
             cursor.active_order_name = found->name;
@@ -1815,7 +1835,9 @@
             cursor.active_order_path = found->index_path;
             cursor.active_order_normalization_hint = found->normalization_hint;
             cursor.active_order_collation_hint = found->collation_hint;
-            cursor.active_order_key_domain_hint = found->key_domain_hint;
+            cursor.active_order_key_domain_hint = found->key_domain_hint.empty()
+                ? derive_order_key_domain_hint(cursor, found->expression)
+                : found->key_domain_hint;
             cursor.active_order_descending = descending_override.value_or(found->descending);
             return true;
         }
@@ -1937,7 +1959,10 @@
             const bool exact_match_required = is_set_enabled("exact");
             const auto is_match = [&](const std::string &candidate)
             {
-                if (candidate == normalized_target)
+                if (compare_index_keys(
+                        candidate,
+                        normalized_target,
+                        cursor.active_order_key_domain_hint) == 0)
                 {
                     return true;
                 }

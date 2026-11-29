@@ -362,7 +362,7 @@ void test_sql_result_cursor_mutation_parity() {
         "REPLACE NAME WITH 'DELTA', AMOUNT WITH 40\n"
         "cAppendedName = NAME\n"
         "nAppendedAmount = AMOUNT\n"
-        "SET ORDER TO NAME\n"
+        "SET ORDER TO EXPRESSION NAME\n"
         "lSeekDelta = SEEK('DELTA')\n"
         "nSeekRec = RECNO()\n"
         "cSeekName = NAME\n"

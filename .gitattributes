@@ -1,1 +1,3 @@
 resources/locales/inventory.txt text eol=lf
+tests/fixtures/vfp9-cdx-order-seek-6334/* whitespace=cr-at-eol
+tests/fixtures/vfp9-cdx-order-seek-6334/set-order.tsv whitespace=cr-at-eol,-blank-at-eol

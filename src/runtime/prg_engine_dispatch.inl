@@ -5309,7 +5309,12 @@
                     return {.ok = false, .message = last_error_message};
                 }
 
-                if (!activate_order(*cursor, statement.expression, parse_order_direction_override(statement.tertiary_expression)))
+                if (!activate_order(
+                        *cursor,
+                        statement.expression,
+                        parse_order_direction_override(statement.tertiary_expression),
+                        statement.quaternary_expression == "expression",
+                        statement.quaternary_expression == "expression"))
                 {
                     last_fault_location = statement.location;
                     last_fault_statement = statement.text;

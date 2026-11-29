@@ -3330,7 +3330,13 @@ Program parse_program_impl(
             statement.expression = trim_copy(line.substr(15U));
         } else if (starts_with_insensitive(line, "SET ORDER TO ")) {
             statement.kind = StatementKind::set_order;
-            const std::string body = trim_copy(line.substr(13U));
+            std::string body = trim_copy(line.substr(13U));
+            // Copperfin's expression-order extension is opt-in so a misspelled
+            // VFP tag cannot silently become a synthetic runtime order.
+            if (starts_with_insensitive(body, "EXPRESSION ")) {
+                statement.quaternary_expression = "expression";
+                body = trim_copy(body.substr(11U));
+            }
             const std::size_t tail_start = find_first_keyword_top_level(body, {"IN", "ASCENDING", "DESCENDING"});
             statement.expression = tail_start == std::string::npos ? body : trim_copy(body.substr(0U, tail_start));
             statement.secondary_expression = extract_command_clause(body, "IN", {"ASCENDING", "DESCENDING"});
