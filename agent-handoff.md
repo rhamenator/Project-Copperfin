@@ -37,26 +37,32 @@ Build and CTest evidence are under
 Codex review found no actionable issues on that implementation commit; evidence
 is under
 `/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/`.
-PR #7361 is open at `66846621b57fd34acb543b1eee89b31f39121857`. Its hosted
-Codex review found stale lowercase `ALIAS()` expectations in the runtime-surface
-tests. Updated the interop checks and XML failure-recovery checks to expect
-uppercase. The full affected local CTest set now passes 3/3:
+PR #7361 is open; verify its live head before acting. Its hosted Codex review
+found stale lowercase `ALIAS()` expectations in runtime-surface tests. The
+stress lane on exact head `4454ddf47284e246e984dc26d890b14b1ca4f83d` exposed
+eight more stale expectations in control-flow recovery and SELECT/query tests.
+The interop, XML failure-recovery, control-flow recovery, and SELECT/query
+checks now expect VFP9-uppercase results. The affected local CTest sets pass:
 `test_prg_engine_runtime_surface_functions`, `test_prg_engine_work_areas`, and
-`test_prg_engine_seek_index`. The first runtime-surface run exposed three more
-stale expectations; after correcting them the complete suite passes. The prior
-Snap PowerShell limitation in `test_prg_engine` remains accurately recorded
-above and hosted CI is still required. After the review correction, the stress
-lane on exact head `4454ddf47284e246e984dc26d890b14b1ca4f83d` exposed eight
-more stale ALIAS result expectations in control-flow recovery and SELECT/query
-tests. They now expect VFP9-uppercase results, and
-`test_prg_engine_control_flow` passes locally. The stress artifact is retained
-under `/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/stress-46247318919/`.
+`test_prg_engine_seek_index`, and `test_prg_engine_control_flow` (1/1).
+The first runtime-surface run exposed three more stale expectations; after
+correcting them the complete suite passes. The prior Snap PowerShell limitation
+in `test_prg_engine` remains accurately recorded above and hosted CI is still
+required. The stress failure artifact is retained under
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/stress-46247318919/`.
 
-NEXT: commit this stress-driven test correction signed+DCO and push to PR
-#7361. Verify that authorized Codex review covers the resulting exact head;
-address findings and resolve every conversation. Require all hosted required
-checks green before merge. The local VFP9 VM has been shut down and the shared
-VM slot released to SoundCurrent.
+Code commits include `5abfd222c48ff0344c3ef68cca2c8cf67f9f230c`,
+`4454ddf47284e246e984dc26d890b14b1ca4f83d`, and
+`b938afad7ec85228a0b573e8874d37c95ceb0c32`. The review finding was resolved;
+Codex then reported no major issues on `4454ddf`, before the stress lane
+exposed the remaining stale test expectations.
+
+NEXT: verify fresh Codex review and all hosted required checks on PR #7361's
+latest exact head; address findings and resolve every conversation, then merge
+only after all gates pass. The local VFP9 VM is shut down and the shared VM slot
+is released to SoundCurrent. #6334 is now closed by the owner; do not reopen it
+without renewed direct instruction. #6413 remains open and owner-authorized;
+reassess it after this PR completes before considering promo work complete.
 
 
 ## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)
