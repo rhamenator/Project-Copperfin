@@ -1,11 +1,65 @@
 # Agent Handoff
 
-## Last shipped slice
+## Last shipped slice — PR #7361 (`ALIAS()` result casing)
 
-PR #7359 (`test: cover promo VFP9 index ordering`) merged to `origin/main` at
-`fb5f0b6365b4feb48a56d66013709637082b888d` on 2026-11-29. It adds real-fixture
-inspector and runtime regression coverage for VFP9 CDX tags, ordered scans and
-SEEK. It does not close #6334, #6413, or #7358.
+Public `origin/main` is `8bfb6984306f059e7fc3075525f813344889d99f` (2026-11-29).
+PR #7361 merged at that commit from reviewed head
+`6c5c6f9e2b8745d9c85bac1801f2a8c4c46bcb47`; it matches VFP9's uppercase
+`ALIAS()` result while preserving input and internal cursor spelling. All
+required checks passed, including Linux, macOS, and Windows native validation;
+the exact-head Codex review reported no major issues. Its retained focused
+local evidence is
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/verification-5abfd222.txt`
+(SHA-256 `398d5ff1ad0ab7a168a994a604a044de3653844776ad9792607ca343164eaa16`).
+
+PR #7359 merged at `fb5f0b6365b4feb48a56d66013709637082b888d` and adds the
+real VFP9 index fixture regression for inspector metadata, `ASCTAG`/`DESCTAG`,
+descending and ascending scans, and SEEK. Its required hosted checks passed;
+its PR records GNU 15.2 Release CTest 2/2. The retained VFP9 expected output is
+`tests/fixtures/vfp9-index-order-recovery/vfp9-result.txt`.
+
+PR #7357 merged at `30ba85d39d19a08233c388990301ef05dc20b6c8` as the first
+#6334 `SET ORDER` validation slice. The owner has since closed #6334; do not
+reopen or continue that issue without renewed direct instruction.
+
+## Current objective — promo-video readiness
+
+Keep work limited to video-relevant fixes and evidence until the owner resumes
+the broader issue-priority task. The latest supplied promo re-record used
+`30ba85d39d19a08233c388990301ef05dc20b6c8`, before PR #7361. Its report
+confirmed the real-fixture index results match VFP9, but it is not evidence for
+the newer `ALIAS()` result casing in current public main. Do not say the video
+has been rebuilt from current main or that its capture reflects #7361.
+
+## Next slice — #6413 multi-expression output
+
+Issue #6413 is owner-authored, open, and carries `agent-approved`. It remains a
+known video-related defect: a multi-value `?`/`??` expression can lose values
+(and `SET SPACE` behavior remains in scope). The supplied video report says its
+program uses one string per print line as a workaround; do not claim #6413 is
+fixed. Begin by inspecting the current implementation, recovered requirements,
+and tests on current main, then reproduce the VFP9 behavior before selecting a
+prompt-sized fix. Check whether the owner-approved output-routing issue #6311
+is a necessary implementation dependency; keep #6384 (`NULLDISPLAY`) adjacent
+only where the traceable print behavior requires it. Do not broaden a PR merely
+because the issues are related.
+
+The supplied report also raised repeat-`SCAN` without `GO TOP` and `TAG(n)`
+observations that it explicitly marked unverified. They are not acceptance
+criteria and must not be presented as VFP9 defects without a direct VFP9 replay.
+
+The fresh promo regression test requested in Claude's draft already overlaps
+PR #7359: its fixture, traceability, inspector checks, ordered runtime scan,
+and SEEK assertions are merged. Do not duplicate that test. Re-record only
+after the selected fix lands on public main; build from a clean checkout and
+record the exact commit and outputs. The user will decide when the video is
+ready and when to resume the broader priority map.
+
+## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
+
+This snapshot is retained for investigation history only. Its open-PR status and
+NEXT instructions below are stale; current status is in the compact sections
+above. Do not follow the historical NEXT instructions.
 
 ## Current active slice — #7360 `ALIAS()` result casing
 
@@ -92,6 +146,7 @@ is shut down and the shared VM slot is released to SoundCurrent. #6334 is now
 closed by the owner; do not reopen it without renewed direct instruction.
 #6413 remains open and owner-authorized; reassess it after this PR completes
 before considering promo work complete.
+
 
 
 ## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)
