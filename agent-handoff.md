@@ -1,114 +1,53 @@
 # Agent Handoff
 
-## Last shipped slice — PR #7361 (`ALIAS()` result casing)
+## Last shipped slice — PR #7364 (#6413 print-expression list)
 
-PR #7361 merged to `main` at `8bfb6984306f059e7fc3075525f813344889d99f` (2026-11-29).
-PR #7361 merged at that commit from reviewed head
-`6c5c6f9e2b8745d9c85bac1801f2a8c4c46bcb47`; it matches VFP9's uppercase
-`ALIAS()` result while preserving input and internal cursor spelling. All
-required checks passed, including Linux, macOS, and Windows native validation;
-the exact-head Codex review reported no major issues. Its retained focused
-local evidence is
-`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/verification-5abfd222.txt`
-(SHA-256 `398d5ff1ad0ab7a168a994a604a044de3653844776ad9792607ca343164eaa16`).
+PR #7364 merged to `main` as `93d01f88e78c89a9dca04bc0d9d99ca9c04de491` on
+2026-11-29. The exact reviewed head was
+`66054b706bd42c69ee7e30c2df768e99dc7d9e02`; required hosted checks passed,
+the exact-head Codex review found no major issues, and all review conversations
+were resolved. The change preserves multi-expression `?`/`??` output and the
+verified `SET SPACE` behavior in the bounded #6413 slice.
 
-PR #7359 merged at `fb5f0b6365b4feb48a56d66013709637082b888d` and adds the
-real VFP9 index fixture regression for inspector metadata, `ASCTAG`/`DESCTAG`,
-descending and ascending scans, and SEEK. Its required hosted checks passed;
-its PR records GNU 15.2 Release CTest 2/2. The retained VFP9 expected output is
-`tests/fixtures/vfp9-index-order-recovery/vfp9-result.txt`.
-
-PR #7357 merged at `30ba85d39d19a08233c388990301ef05dc20b6c8` as the first
-#6334 `SET ORDER` validation slice. The owner has since closed #6334; do not
-reopen or continue that issue without renewed direct instruction.
+PR #7359 provides the real VFP9 fixture regression for CDX metadata, tag names,
+ordered scans, and SEEK. PR #7361 provides the VFP9 `ALIAS()` result casing fix.
+The supplied promo re-record report was captured before #7361 and #7364, so it
+does not demonstrate the current main build.
 
 ## Current objective — promo-video readiness
 
-Keep work limited to video-relevant fixes and evidence until the owner resumes
-the broader issue-priority task. The latest supplied promo re-record used
-`30ba85d39d19a08233c388990301ef05dc20b6c8`, before PR #7361. Its report
-confirmed the real-fixture index results match VFP9, but it is not evidence for
-the newer `ALIAS()` result casing in current public main. Do not say the video
-has been rebuilt from current main or that its capture reflects #7361.
+Current public `main` and the primary checkout are synchronized at
+`93d01f88e78c89a9dca04bc0d9d99ca9c04de491`. The video can be rebuilt from a
+clean checkout of that exact commit. No new capture or video rebuild has been
+reported; do not imply that the new video exists or that its narration was
+revalidated.
 
-## Next slice — #6413 multi-expression output
+The read-only review of the primary checkout's preserved untracked files is
+complete. Its inventory and disposition are recorded outside the repository:
+`/mnt/build-artifacts/copperfin/untracked-assets-review-2026-11-29/assessment.md`
+(SHA-256 `89de8c798a3150b40ab02d079846e86031c7ba4b0b95386b4314f0bbe0c92e09`)
+and `inventory-sha256.tsv` (SHA-256
+`b32b87c17dbb696ccbf0498025adb5bcee2258c579c4bc53a6fb233a128c8ec8`). It
+records 71 untracked files (386,205 bytes). They remain untouched. Keep
+`AGENTS.md`, the scratch channel message, the host-specific VM guide, and raw
+corpus/probe material local; do not bulk-publish it. Most verified reproductions
+already map to approved issues, and several other files are controls, historical
+results, or unverified observations. Promote only relevant cases into focused
+maintained tests when their issue is selected.
 
-Issue #6413 is owner-authored, open, and carries `agent-approved`. It remains a
-known video-related defect: a multi-value `?`/`??` expression can lose values
-(and `SET SPACE` behavior remains in scope). The supplied video report says its
-program uses one string per print line as a workaround; do not claim #6413 is
-fixed. Begin by inspecting the current implementation, recovered requirements,
-and tests on current main, then reproduce the VFP9 behavior before selecting a
-prompt-sized fix. Check whether the owner-approved output-routing issue #6311
-is a necessary implementation dependency; keep #6384 (`NULLDISPLAY`) adjacent
-only where the traceable print behavior requires it. Do not broaden a PR merely
-because the issues are related.
+Owner-authored, approved #6311 and #6384 remain broader compatibility issues,
+but the described promo program does not use their output-routing or NULL display
+behavior. They do not block rebuilding the described video. This is a scoped
+readiness assessment, not a claim those issues are fixed.
 
-The supplied report also raised repeat-`SCAN` without `GO TOP` and `TAG(n)`
-observations that it explicitly marked unverified. They are not acceptance
-criteria and must not be presented as VFP9 defects without a direct VFP9 replay.
+## Next action
 
-The fresh promo regression test requested in Claude's draft already overlaps
-PR #7359: its fixture, traceability, inspector checks, ordered runtime scan,
-and SEEK assertions are merged. Do not duplicate that test. Re-record only
-after the selected fix lands on public main; build from a clean checkout and
-record the exact commit and outputs. The user will decide when the video is
-ready and when to resume the broader priority map.
-
-## In-progress #6413 bounded implementation
-
-Branch `fix/print-expression-list-6413`, based on `origin/main` at
-`7308f4ef40e4dd69520b034e3a7c874c43f159f8`. The working diff parses `?` and
-`??` as distinct output forms, evaluates top-level comma-separated expressions
-in order with resumable evaluation across user-function calls, and carries
-line/separator metadata on each output event;
-`SET SPACE` uses the existing per-session state map with VFP9's documented ON
-default and ON/OFF behavior; VFP9 cross-session scope is not asserted. Focused
-tests cover expression order, nested/literal commas, task output reconstruction,
-line continuation, SPACE delimiters, and partial-error handling. This is not
-evidence of full #6413 completion; sink routing, untested output/formatting
-cases, and VFP9 SET scope/save-restore semantics remain outside this slice.
-Completed expression events remain when a later expression fails, while the
-faulting and subsequent expressions are not emitted; VFP9 parity for that
-error edge is not claimed.
-
-PR #7364 was opened at `5f1734381d749a6ac316a2651ab2637b42a86dbd`; the prior
-checkpoint was `820ef93b7b5cf191c015bd7b89bc57ce94f80851`. GitHub Codex review
-comment `4731830745` on `b135cf983c7897854f5e9cfd31fffb0bd7ba9ca8` found that
-bracket literals could be misread as quote/grouping syntax, hiding later
-expressions. The first repair covered literals at operand starts. A second
-exact-head local review found the same issue after VFP comparison `#` and
-containment `$`; those operator positions are now covered too. A first test
-attempt caught incorrect `.T.` expectations; these were corrected to the
-runtime's established `true` spelling. The final focused Release test passed
-1/1 in 10.75 seconds. Exact log:
-`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/ctest-control-flow-codex-operators-fixed.log`
-(SHA-256 `8255cc0035324c140aa87b831d862f7cc1c20512f759df2d884ae6f8e4b5a05b`).
-The failed expectation-only run is also retained at
-`ctest-control-flow-codex-operators.log` (SHA-256
-`e41c10c6961d24e98bb0546a81ca01ad1208a5beb8c575a709987dde06ab82c7`).
-Exact-head local Codex review of code/test commit
-`8688b72b08f5161379a352dd1e6d9812a3c9167f` found no adjacent in-scope gap.
-That signed code/test commit is pushed to `origin/fix/print-expression-list-6413`;
-the subsequent signed handoff checkpoint was `1fcbaac956592a72bdd5f4a0dba48358d795b02f`.
-The GitHub review conversation `4731830745` was answered at
-`discussion_r4731896536` and is resolved. The initial hosted DCO check failed
-because it requires a `Signed-off-by` identity matching the commit author
-`rhamenator <rhamenator@gmail.com>`; the prior `Rich Hamilton` noreply trailer
-did not satisfy that exact check. All six PR commits were re-signed with the
-matching identity, preserving the commit trees. Local
-`scripts/check-contributor-signoffs.py` passed all six commits against base
-`7308f4ef40e4dd69520b034e3a7c874c43f159f8`. The fix was pushed at
-`9527781eb6e14749fe282aaf082514eced355c52`; retained evidence is
-`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/dco-signoff-remediation-2026-11-29.txt`
-(SHA-256 `e43e6bc85ff1cd4a14a2565b431111c60d8eabec50724d210c558c96ec817478`). Hosted checks restarted on that head and are pending.
-NEXT: at the 45-minute schedule, inspect the exact #7364 head, hosted checks,
-and review status once, without polling between turns. Merge only after an
-exact-head authorized review is clean, required checks are green, and all
-review conversations are resolved. Once video-blocking PRs merge, do the
-requested read-only deep dive of the preserved untracked files before telling
-the owner the video can be rebuilt. Do not start the broad issue-priority map
-before further owner steering.
+The owner may have Claude rebuild the promo from a clean checkout of
+`93d01f88e78c89a9dca04bc0d9d99ca9c04de491`, recording that exact commit and
+fresh command outputs. Recheck every narration claim against the new build, and
+include only behavior demonstrated there. Then pause this promo-readiness task;
+the owner will reactivate the separate issue-priority task after reviewing the
+video. Do not resume the broad priority map in this task.
 
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 
