@@ -504,7 +504,7 @@ namespace copperfin::runtime_surface_tests
         check("lmissingwidthused", "false");
         check("lpartialdecimalsused", "false");
         check("lmissingdecimalsused", "false");
-        check("caliasafterfailures", "ExistingXml");
+        check("caliasafterfailures", "EXISTINGXML");
         check("nrecnoafterfailures", "2");
         check("nexistingcount", "2");
         check("nexistingid", "2");
@@ -611,13 +611,13 @@ namespace copperfin::runtime_surface_tests
         check("linlinemissingused", "false");
         check("lfileextraused", "false");
         check("lexistingused", "true");
-        check("caliasafterfailures", "ExistingXml");
+        check("caliasafterfailures", "EXISTINGXML");
         check("nrecnoafterfailures", "2");
         check("nexistingcount", "2");
         check("nexistingrecno", "2");
         check("nexistingid", "2");
         check("cexistingname", "BETA");
-        check("cexistingalias", "ExistingXml");
+        check("cexistingalias", "EXISTINGXML");
 
         expect(read_text(existing_path) == original_bytes,
                "rejected XMLTOCURSOR cardinality mismatches should preserve destination bytes");

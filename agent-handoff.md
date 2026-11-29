@@ -37,12 +37,21 @@ Build and CTest evidence are under
 Codex review found no actionable issues on that implementation commit; evidence
 is under
 `/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/`.
-No PR is open yet.
+PR #7361 is open at `66846621b57fd34acb543b1eee89b31f39121857`. Its hosted
+Codex review found stale lowercase `ALIAS()` expectations in the runtime-surface
+tests. Updated the interop checks and XML failure-recovery checks to expect
+uppercase. The full affected local CTest set now passes 3/3:
+`test_prg_engine_runtime_surface_functions`, `test_prg_engine_work_areas`, and
+`test_prg_engine_seek_index`. The first runtime-surface run exposed three more
+stale expectations; after correcting them the complete suite passes. The prior
+Snap PowerShell limitation in `test_prg_engine` remains accurately recorded
+above and hosted CI is still required.
 
-NEXT: finish the exact PR-diff review after this handoff refresh, push and open
-the PR, then require clean exact-head authorized review and hosted required
-checks before merge. The local VFP9 VM has been shut down and the shared VM
-slot released to SoundCurrent.
+NEXT: commit the exact review correction signed+DCO and push to PR #7361. Verify
+that authorized Codex review covers the resulting exact head; address findings
+and resolve every conversation. Require all hosted required checks green before
+merge. The local VFP9 VM has been shut down and the shared VM slot released to
+SoundCurrent.
 
 
 ## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)
