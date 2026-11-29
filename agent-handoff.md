@@ -92,13 +92,23 @@ Exact-head local Codex review of code/test commit
 That signed code/test commit is pushed to `origin/fix/print-expression-list-6413`;
 the subsequent signed handoff checkpoint was `1fcbaac956592a72bdd5f4a0dba48358d795b02f`.
 The GitHub review conversation `4731830745` was answered at
-`discussion_r4731896536` and is resolved. NEXT: on the scheduled 45-minute
-turn, inspect the exact #7364 head and hosted checks once, without polling
-between turns. Merge only after required checks are green and all review
-conversations are resolved. Once video-blocking PRs merge, do the requested
-read-only deep dive of the preserved untracked files before telling the owner
-the video can be rebuilt. Do not start the broad issue-priority map before
-further owner steering.
+`discussion_r4731896536` and is resolved. The initial hosted DCO check failed
+because it requires a `Signed-off-by` identity matching the commit author
+`rhamenator <rhamenator@gmail.com>`; the prior `Rich Hamilton` noreply trailer
+did not satisfy that exact check. All six PR commits were re-signed with the
+matching identity, preserving the commit trees. Local
+`scripts/check-contributor-signoffs.py` passed all six commits against base
+`7308f4ef40e4dd69520b034e3a7c874c43f159f8`. The fix was pushed at
+`9527781eb6e14749fe282aaf082514eced355c52`; retained evidence is
+`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/dco-signoff-remediation-2026-11-29.txt`
+(SHA-256 `e43e6bc85ff1cd4a14a2565b431111c60d8eabec50724d210c558c96ec817478`). Hosted checks restarted on that head and are pending.
+NEXT: at the 45-minute schedule, inspect the exact #7364 head, hosted checks,
+and review status once, without polling between turns. Merge only after an
+exact-head authorized review is clean, required checks are green, and all
+review conversations are resolved. Once video-blocking PRs merge, do the
+requested read-only deep dive of the preserved untracked files before telling
+the owner the video can be rebuilt. Do not start the broad issue-priority map
+before further owner steering.
 
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 
