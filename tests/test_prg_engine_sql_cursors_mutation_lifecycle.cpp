@@ -301,7 +301,7 @@ void test_sql_result_cursors_and_ole_actions() {
     expect(book != state.globals.end(), "OLE method calls should return a placeholder value");
 
     if (alias != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias->second) == "sqlcust", "SQLEXEC cursor alias should be selectable like a normal work area");
+        expect(copperfin::runtime::format_value(alias->second) == "SQLCUST", "SQLEXEC cursor alias should be selectable like a normal work area");
     }
     if (count != state.globals.end()) {
         expect(copperfin::runtime::format_value(count->second) == "3", "synthetic SQL result cursors should expose row counts");

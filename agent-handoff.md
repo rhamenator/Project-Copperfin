@@ -33,9 +33,9 @@ this is not a passing result and hosted CI must provide that platform check.
 Build and CTest evidence are under
 `/mnt/build-artifacts/copperfin/builds/alias-default-case-7360/`. `git diff
 --check` passes. Signed+DCO implementation commit
-`5abfd222c48ff0344c3ef68cca2c8cf67f9f230c` is local and not yet pushed. Local
-Codex review found no actionable issues on that implementation commit; evidence
-is under
+`5abfd222c48ff0344c3ef68cca2c8cf67f9f230c` is pushed to PR #7361. Local Codex
+review found no actionable issues on that implementation commit; evidence is
+under
 `/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/`.
 PR #7361 is open; verify its live head before acting. Its hosted Codex review
 found stale lowercase `ALIAS()` expectations in runtime-surface tests. The
@@ -55,11 +55,14 @@ Code commits include `5abfd222c48ff0344c3ef68cca2c8cf67f9f230c`,
 `4454ddf47284e246e984dc26d890b14b1ca4f83d`, and
 `b938afad7ec85228a0b573e8874d37c95ceb0c32`. The review finding was resolved;
 Codex then reported no major issues on `4454ddf`, before the stress lane
-exposed the remaining stale test expectations.
+exposed the remaining stale test expectations. A fresh Codex review of
+`b938afad7ec85228a0b573e8874d37c95ceb0c32` found one stale SQL cursor result
+expectation. It now expects `SQLCUST`; `test_prg_engine_sql_cursors_mutation`
+passes locally 1/1.
 
-NEXT: verify fresh Codex review and all hosted required checks on PR #7361's
-latest exact head; address findings and resolve every conversation, then merge
-only after all gates pass. The local VFP9 VM is shut down and the shared VM slot
+NEXT: push the signed SQL cursor test correction, then verify fresh Codex review
+and all hosted required checks on PR #7361's latest exact head. Address findings
+and resolve every conversation, then merge only after all gates pass. The local VFP9 VM is shut down and the shared VM slot
 is released to SoundCurrent. #6334 is now closed by the owner; do not reopen it
 without renewed direct instruction. #6413 remains open and owner-authorized;
 reassess it after this PR completes before considering promo work complete.
