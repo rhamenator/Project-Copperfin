@@ -4,7 +4,8 @@
   comma-separated expressions are retained as ordered output events; nested
   calls and commas in quoted or bracket-delimited literals stay within their
   expression, including when bracket literals contain quote or grouping
-  characters. Events distinguish `?` line starts from `??` continuation and
+  characters after comparison and containment operators. Events distinguish
+  `?` line starts from `??` continuation and
   apply the documented `SET SPACE` ON default and ON/OFF separators. Focused
   Linux control-flow and task-output tests pass. Output-sink routing, formatter
   clauses, full SET scope/save-restore, and error-edge parity remain open; this

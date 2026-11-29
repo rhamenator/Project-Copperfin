@@ -63,43 +63,38 @@ Branch `fix/print-expression-list-6413`, based on `origin/main` at
 in order with resumable evaluation across user-function calls, and carries
 line/separator metadata on each output event;
 `SET SPACE` uses the existing per-session state map with VFP9's documented ON
-default and ON/OFF behavior; VFP9 cross-session scope is not asserted. Added
-focused tests for expression order, nested/literal
-commas, task output reconstruction, line continuation and SPACE delimiters.
-GNU 15.2 Release build `test_prg_engine_control_flow` succeeded, then focused
-CTest passed 1/1 in 11.14s with all isolation labels. Exact CTest log:
-`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/ctest-control-flow.log`
-(SHA-256 `2524e493eb6ba94e30190eb6c71c5fa542844f0269f1b0935d6ce5b0385a81eb`).
-The latest focused test run took 11.16 seconds; the earlier configure/build
-stage took about 10 minutes. `git diff --check` and the changelog-fragment
-check passed. NEXT: finish an exact-diff review, sign the
-DCO commit, push, open a PR as a partial #6413 slice, then obtain authorized
-Codex review and hosted Linux/macOS/Windows checks. This is not evidence of
-full #6413 completion; sink routing, untested output/formatting cases, and
-VFP9 SET scope/save-restore semantics remain outside this slice. The test also
-pins current partial-error handling: completed expression events remain,
-while the faulting and later expressions produce no event; VFP9 parity for
-that error edge is not claimed.
+default and ON/OFF behavior; VFP9 cross-session scope is not asserted. Focused
+tests cover expression order, nested/literal commas, task output reconstruction,
+line continuation, SPACE delimiters, and partial-error handling. This is not
+evidence of full #6413 completion; sink routing, untested output/formatting
+cases, and VFP9 SET scope/save-restore semantics remain outside this slice.
+Completed expression events remain when a later expression fails, while the
+faulting and subsequent expressions are not emitted; VFP9 parity for that
+error edge is not claimed.
 
-PR #7364 opened at signed commit `5f1734381d749a6ac316a2651ab2637b42a86dbd`;
-the subsequent handoff-only checkpoint was `820ef93b7b5cf191c015bd7b89bc57ce94f80851`.
-Exact-head local Codex review found no actionable findings, but its final
-follow-up and GitHub review comment `4731830745` found a bracket-literal
-splitting defect: an apostrophe or grouping character inside `[ ... ]` could
-hide later print expressions. This was verified, fixed, and given focused
-regression cases for `[can't]` and `[(]`, each followed by a side-effecting
-expression. GNU 15.2 Release `test_prg_engine_control_flow` passed 1/1 after
-the fix in 10.75 seconds. Its exact output is retained at
-`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/ctest-control-flow-codex-bracket-literals.log`.
-SHA-256: `9851478d3609c4008515c8a86359ce5786b0853f253da858c6d725de7f825729`.
-NEXT: sign and push the review fix, perform exact-head local Codex review,
-respond to and resolve the verified GitHub review conversation, then leave
-hosted checks to the scheduled task rather than polling. Merge only after all
-required checks are green and all review conversations are resolved. Once the
-video-blocking PRs merge, perform the newly requested read-only deep dive of
-the preserved untracked files before telling the owner the video can be
-rebuilt. Do not start the broad issue-priority map before further owner
-steering.
+PR #7364 was opened at `5f1734381d749a6ac316a2651ab2637b42a86dbd`; the prior
+checkpoint was `820ef93b7b5cf191c015bd7b89bc57ce94f80851`. GitHub Codex review
+comment `4731830745` on `b135cf983c7897854f5e9cfd31fffb0bd7ba9ca8` found that
+bracket literals could be misread as quote/grouping syntax, hiding later
+expressions. The first repair covered literals at operand starts. A second
+exact-head local review found the same issue after VFP comparison `#` and
+containment `$`; those operator positions are now covered too. A first test
+attempt caught incorrect `.T.` expectations; these were corrected to the
+runtime's established `true` spelling. The final focused Release test passed
+1/1 in 10.75 seconds. Exact log:
+`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/ctest-control-flow-codex-operators-fixed.log`
+(SHA-256 `8255cc0035324c140aa87b831d862f7cc1c20512f759df2d884ae6f8e4b5a05b`).
+The failed expectation-only run is also retained at
+`ctest-control-flow-codex-operators.log` (SHA-256
+`e41c10c6961d24e98bb0546a81ca01ad1208a5beb8c575a709987dde06ab82c7`).
+NEXT: sign and push the latest scanner/tests/docs changes, obtain a clean
+exact-head local Codex review, respond to and resolve the GitHub conversation
+only after confirming the defect is fixed, then leave hosted checks to the
+45-minute scheduled task rather than polling. Merge only after required checks
+are green and all review conversations are resolved. Once video-blocking PRs
+merge, do the requested read-only deep dive of the preserved untracked files
+before telling the owner the video can be rebuilt. Do not start the broad
+issue-priority map before further owner steering.
 
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 

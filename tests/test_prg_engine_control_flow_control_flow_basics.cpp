@@ -1320,6 +1320,8 @@ void test_print_command_emits_all_top_level_expressions_in_order() {
         "? next_label('A'), next_label('B'), next_label('C')\n"
         "? [can't], next_label('D')\n"
         "? [(], next_label('E')\n"
+        "? 'x' $ [x,(], next_label('F')\n"
+        "? 'a' # [can't], next_label('G')\n"
         "? cPrintOrder\n"
         "TRY\n"
         "? 'prefix', LOG(-1), 'suffix'\n"
@@ -1342,7 +1344,7 @@ void test_print_command_emits_all_top_level_expressions_in_order() {
     const std::vector<std::string> expected{
         "ON", "A", "B", "1", "2", "A", "B", "1", "2", "A,B", "C,D", "A,B", "C],D",
         "D", "E", "L", "MIDDLE", "R", "A", "B", "C", "can't", "D", "(", "E",
-        "ABCDE", "prefix", "caught"};
+        "true", "F", "true", "G", "ABCDEFG", "prefix", "caught"};
     expect(prints.size() == expected.size(), "all print expressions should emit one ordered output event");
     if (prints.size() == expected.size()) {
         for (std::size_t index = 0U; index < expected.size(); ++index) {

@@ -1607,7 +1607,8 @@ bool parse_file_storage_statement(const std::string& line, Statement& statement)
                 const char previous = print_tail[previous_index - 1U];
                 if (previous == '(' || previous == '{' || previous == '[' || previous == ',' || previous == '+' ||
                     previous == '-' || previous == '*' || previous == '/' || previous == '%' ||
-                    previous == '=' || previous == '<' || previous == '>' || previous == '!') {
+                    previous == '=' || previous == '<' || previous == '>' || previous == '!' ||
+                    previous == '$' || previous == '#' || previous == '^') {
                     return true;
                 }
 
