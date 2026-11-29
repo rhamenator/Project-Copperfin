@@ -87,14 +87,17 @@ runtime's established `true` spelling. The final focused Release test passed
 The failed expectation-only run is also retained at
 `ctest-control-flow-codex-operators.log` (SHA-256
 `e41c10c6961d24e98bb0546a81ca01ad1208a5beb8c575a709987dde06ab82c7`).
-NEXT: sign and push the latest scanner/tests/docs changes, obtain a clean
-exact-head local Codex review, respond to and resolve the GitHub conversation
-only after confirming the defect is fixed, then leave hosted checks to the
-45-minute scheduled task rather than polling. Merge only after required checks
-are green and all review conversations are resolved. Once video-blocking PRs
-merge, do the requested read-only deep dive of the preserved untracked files
-before telling the owner the video can be rebuilt. Do not start the broad
-issue-priority map before further owner steering.
+Exact-head local Codex review of code/test commit
+`8688b72b08f5161379a352dd1e6d9812a3c9167f` found no adjacent in-scope gap.
+That signed code/test commit is pushed to `origin/fix/print-expression-list-6413`.
+The GitHub review conversation `4731830745` is still open. NEXT: reply with
+the verified fix and test, resolve that conversation, and leave hosted checks
+to the owner-configured 45-minute scheduled task rather than polling. Merge
+only after required checks are green and all review conversations are
+resolved. Once video-blocking PRs merge, do the requested read-only deep dive
+of the preserved untracked files before telling the owner the video can be
+rebuilt. Do not start the broad issue-priority map before further owner
+steering.
 
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 
