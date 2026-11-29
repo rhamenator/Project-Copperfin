@@ -1620,6 +1620,7 @@
                 // independent display; fresh private sessions do not inherit it.
                 iterator->second["epoch"] = std::to_string(default_set_century_epoch());
                 iterator->second["century"] = current_data_session == 1 ? "on" : "off";
+                iterator->second["space"] = "on";
             }
             return iterator->second;
         }

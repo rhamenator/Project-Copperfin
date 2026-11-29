@@ -1288,6 +1288,75 @@ void test_print_command_emits_event() {
     fs::remove_all(temp_root, ignored);
 }
 
+void test_print_command_emits_all_top_level_expressions_in_order() {
+    namespace fs = std::filesystem;
+    const fs::path temp_root = fs::temp_directory_path() / "copperfin_prg_engine_print_list_6413";
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    const fs::path main_path = temp_root / "print_list.prg";
+    const std::string function_source =
+        "FUNCTION middlevalue\n"
+        "RETURN 'MIDDLE'\n"
+        "ENDFUNC\n"
+        "FUNCTION next_label\n"
+        "LPARAMETERS tcLabel\n"
+        "cPrintOrder = cPrintOrder + tcLabel\n"
+        "RETURN tcLabel\n"
+        "ENDFUNC\n";
+    write_text(main_path, "? SET('SPACE')\n"
+        "SET SPACE ON\n"
+        "? 'A','B',1,2\n"
+        "SET SPACE OFF\n"
+        "? 'A','B',1,2\n"
+        "? LEFT('A,B',3), IIF(.T., 'C,D', 'E')\n"
+        "? [A,B], [C]],D]\n"
+        "?? 'D','E'\n"
+        "SET SPACE ON\n"
+        "PUBLIC cPrintOrder\n"
+        "cPrintOrder = ''\n"
+        "? 'L', middlevalue(), 'R'\n"
+        "? next_label('A'), next_label('B'), next_label('C')\n"
+        "? cPrintOrder\n"
+        "TRY\n"
+        "? 'prefix', LOG(-1), 'suffix'\n"
+        "CATCH TO oPrintError\n"
+        "? 'caught'\n"
+        "ENDTRY\n"
+        "RETURN\n" + function_source);
+
+    copperfin::runtime::PrgRuntimeSession session =
+        copperfin::runtime::PrgRuntimeSession::create(make_runtime_session_options(main_path.string(), temp_root.string(), false));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed, "multi-expression print script should complete");
+
+    std::vector<copperfin::runtime::RuntimeEvent> prints;
+    for (const auto &event : state.events) {
+        if (event.category == "runtime.print") {
+            prints.push_back(event);
+        }
+    }
+    const std::vector<std::string> expected{
+        "ON", "A", "B", "1", "2", "A", "B", "1", "2", "A,B", "C,D", "A,B", "C],D",
+        "D", "E", "L", "MIDDLE", "R", "A", "B", "C", "ABC", "prefix", "caught"};
+    expect(prints.size() == expected.size(), "all print expressions should emit one ordered output event");
+    if (prints.size() == expected.size()) {
+        for (std::size_t index = 0U; index < expected.size(); ++index) {
+            expect(prints[index].detail == expected[index], "print expression event should preserve source order and value");
+        }
+        const auto metadata_value = [](const copperfin::runtime::RuntimeEvent &event, const std::string &key) {
+            const auto found = event.metadata.find(key);
+            return found == event.metadata.end() ? std::string{} : found->second;
+        };
+        expect(metadata_value(prints[1], "starts_new_line") == "true", "? should mark the first expression as a new line");
+        expect(metadata_value(prints[2], "starts_new_line") == "false", "later expressions should remain on the same line");
+        expect(metadata_value(prints[2], "separator_before") == "space", "SET SPACE ON should delimit adjacent expressions");
+        expect(metadata_value(prints[6], "separator_before") == "none", "SET SPACE OFF should suppress expression separators");
+        expect(metadata_value(prints[13], "starts_new_line") == "false", "?? should continue the existing output line");
+    }
+}
+
 void test_erase_copy_rename_file_commands() {
     namespace fs = std::filesystem;
     const fs::path temp_root = fs::temp_directory_path() / "copperfin_prg_engine_file_ops";

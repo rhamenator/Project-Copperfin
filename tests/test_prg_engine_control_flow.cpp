@@ -175,6 +175,7 @@ int main() {
     test_return_inside_catch_runs_all_enclosing_finally_before_return();
     test_do_with_by_reference_updates_caller_variable();
     test_print_command_emits_event();
+    test_print_command_emits_all_top_level_expressions_in_order();
     test_close_command_closes_all_work_areas();
     test_close_all_releases_runtime_handles();
     test_close_all_preserves_live_form_lifetime();

@@ -1,0 +1,1 @@
+- 2026-11-29: PRG `?` and `??` commands retain comma-separated top-level expressions in source order as individual output events, with line-continuation metadata and VFP9's default `SET SPACE ON` separators.

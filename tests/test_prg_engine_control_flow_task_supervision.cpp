@@ -313,9 +313,10 @@ void test_spawn_task_supervision_observes_status_result_and_output_without_consu
     write_text(
         main_path,
         "PROCEDURE worker\n"
-        "    ? 'alpha'\n"
+        "    ? 'alpha','item'\n"
         "    SLEEP 25\n"
-        "    ? 'beta'\n"
+        "    ?? 'beta','tail'\n"
+        "    ? 'gamma','end'\n"
         "    RETURN 42\n"
         "ENDPROC\n"
         "SPAWN worker TO nTask\n"
@@ -361,8 +362,9 @@ void test_spawn_task_supervision_observes_status_result_and_output_without_consu
     expect(task_result != state.globals.end() &&
                copperfin::runtime::format_value(task_result->second) == "42",
            "CFTASKRESULT should expose the retained PRG return value");
-    expect(task_output != state.globals.end() && task_output->second.string_value == "alpha\nbeta",
-           "CFTASKOUTPUT should expose retained print output in emission order");
+    expect(task_output != state.globals.end() &&
+               task_output->second.string_value == "alpha itembeta tail\ngamma end",
+           "CFTASKOUTPUT should reconstruct comma separators and ?/?? line boundaries in emission order");
     expect(cancel_finished != state.globals.end() && !cancel_finished->second.boolean_value,
            "CFTASKCANCEL should reject a terminal task");
     expect(await_done != state.globals.end() && await_done->second.boolean_value,

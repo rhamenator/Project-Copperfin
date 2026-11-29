@@ -1578,13 +1578,57 @@ bool parse_file_storage_statement(const std::string& line, Statement& statement)
         }
         return true;
     }
-    if (!line.empty() && (line[0] == '?' || (line.size() >= 2U && line[0] == '?' && line[1] == '?'))) {
+    if (!line.empty() && line[0] == '?') {
         statement.kind = StatementKind::print_command;
-        std::size_t start = 1U;
-        while (start < line.size() && line[start] == '?') {
-            ++start;
+        statement.print_starts_new_line = line.size() < 2U || line[1] != '?';
+        const std::size_t start = statement.print_starts_new_line ? 1U : 2U;
+        const std::string print_tail = trim_copy(line.substr(start));
+        if (print_tail.empty()) {
+            statement.print_expressions.emplace_back();
+        } else {
+            std::size_t expression_start = 0U;
+            int parenthesis_depth = 0;
+            int bracket_depth = 0;
+            int brace_depth = 0;
+            char quote = '\0';
+            for (std::size_t index = 0U; index < print_tail.size(); ++index) {
+                const char ch = print_tail[index];
+                if (quote != '\0') {
+                    if (ch == quote) {
+                        if (index + 1U < print_tail.size() && print_tail[index + 1U] == quote) {
+                            ++index;
+                        } else {
+                            quote = '\0';
+                        }
+                    }
+                    continue;
+                }
+                if (ch == '\'' || ch == '"') {
+                    quote = ch;
+                } else if (ch == '(') {
+                    ++parenthesis_depth;
+                } else if (ch == ')' && parenthesis_depth > 0) {
+                    --parenthesis_depth;
+                } else if (ch == '[') {
+                    ++bracket_depth;
+                } else if (ch == ']' && bracket_depth > 0) {
+                    if (index + 1U < print_tail.size() && print_tail[index + 1U] == ']') {
+                        ++index;
+                    } else {
+                        --bracket_depth;
+                    }
+                } else if (ch == '{') {
+                    ++brace_depth;
+                } else if (ch == '}' && brace_depth > 0) {
+                    --brace_depth;
+                } else if (ch == ',' && parenthesis_depth == 0 && bracket_depth == 0 && brace_depth == 0) {
+                    statement.print_expressions.push_back(trim_copy(print_tail.substr(expression_start, index - expression_start)));
+                    expression_start = index + 1U;
+                }
+            }
+            statement.print_expressions.push_back(trim_copy(print_tail.substr(expression_start)));
         }
-        statement.expression = trim_copy(line.substr(start));
+        statement.expression = statement.print_expressions.front();
         return true;
     }
     return false;

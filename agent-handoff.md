@@ -55,6 +55,31 @@ after the selected fix lands on public main; build from a clean checkout and
 record the exact commit and outputs. The user will decide when the video is
 ready and when to resume the broader priority map.
 
+## In-progress #6413 bounded implementation
+
+Branch `fix/print-expression-list-6413`, based on `origin/main` at
+`7308f4ef40e4dd69520b034e3a7c874c43f159f8`. The working diff parses `?` and
+`??` as distinct output forms, evaluates top-level comma-separated expressions
+resumably in order, and carries line/separator metadata on each output event;
+`SET SPACE` uses the existing per-session state map with VFP9's documented ON
+default and ON/OFF behavior; VFP9 cross-session scope is not asserted. Added
+focused tests for expression order, nested/literal
+commas, task output reconstruction, line continuation and SPACE delimiters.
+GNU 15.2 Release build `test_prg_engine_control_flow` succeeded, then focused
+CTest passed 1/1 in 11.14s with all isolation labels. Exact CTest log:
+`/mnt/build-artifacts/copperfin/builds/print-expression-list-6413/ctest-control-flow.log`
+(SHA-256 `2524e493eb6ba94e30190eb6c71c5fa542844f0269f1b0935d6ce5b0385a81eb`).
+The latest focused test run took 11.16 seconds; the earlier configure/build
+stage took about 10 minutes. `git diff --check` and the changelog-fragment
+check passed. NEXT: finish an exact-diff review, sign the
+DCO commit, push, open a PR as a partial #6413 slice, then obtain authorized
+Codex review and hosted Linux/macOS/Windows checks. This is not evidence of
+full #6413 completion; sink routing, untested output/formatting cases, and
+VFP9 SET scope/save-restore semantics remain outside this slice. The test also
+pins current partial-error handling: completed expression events remain,
+while the faulting and later expressions produce no event; VFP9 parity for
+that error edge is not claimed.
+
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 
 This snapshot is retained for investigation history only. Its open-PR status and
