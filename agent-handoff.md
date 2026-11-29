@@ -70,14 +70,28 @@ inputs and SQL `LastCursorAlias` fields retain their existing casing. The
 numeric target builds and passes 1/1 locally (14.93 seconds); evidence is in
 `/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/verification-5abfd222.txt`.
 
-NEXT: push the signed numeric expectation correction, request fresh Codex
-review on the resulting exact head, resolve the SQL and numeric review
-conversations after confirming the fixes, and require all hosted required
-checks green on that same head before merge. The local VFP9 VM is shut down and
-the shared VM slot is released to SoundCurrent. #6334 is now closed by the
-owner; do not reopen it without renewed direct instruction. #6413 remains open
-and owner-authorized; reassess it after this PR completes before considering
-promo work complete.
+The signed+DCO numeric expectation correction is pushed at
+`e2a555202982cca83cdb958cd1b7894dc97bc5c9`. Fresh GitHub Codex review on that
+exact head found no major issues; its receipt is comment 7254042068 after
+trigger comment 7254027907. All three earlier inline review conversations are
+resolved.
+
+The exact-head macOS native-validation run 46249318437 failed
+`test_prg_engine_sql_cursors_seek_and_order` with
+`targeted SQL SET FILTER should preserve the selected work area`. Local
+reproduction confirmed the regression is a stale assertion: this PR changes
+`ALIAS()` to VFP9-uppercase results, while that assertion still expected
+`sqlother`. Updated it to `SQLOTHER`; rebuilding and rerunning that exact CTest
+passes 1/1. The code behavior is unchanged. `git diff --check` passes. The
+remaining hosted checks must run on the new head.
+
+NEXT: create a signed+DCO expectation-only correction, push, request fresh
+Codex review on its exact head, then require the complete hosted native matrix
+and all required checks green on that same head before merge. The local VFP9 VM
+is shut down and the shared VM slot is released to SoundCurrent. #6334 is now
+closed by the owner; do not reopen it without renewed direct instruction.
+#6413 remains open and owner-authorized; reassess it after this PR completes
+before considering promo work complete.
 
 
 ## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)
