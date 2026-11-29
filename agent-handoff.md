@@ -2,7 +2,7 @@
 
 ## Last shipped slice — PR #7361 (`ALIAS()` result casing)
 
-Public `origin/main` is `8bfb6984306f059e7fc3075525f813344889d99f` (2026-11-29).
+PR #7361 merged to `main` at `8bfb6984306f059e7fc3075525f813344889d99f` (2026-11-29).
 PR #7361 merged at that commit from reviewed head
 `6c5c6f9e2b8745d9c85bac1801f2a8c4c46bcb47`; it matches VFP9's uppercase
 `ALIAS()` result while preserving input and internal cursor spelling. All
