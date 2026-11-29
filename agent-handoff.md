@@ -60,12 +60,24 @@ exposed the remaining stale test expectations. A fresh Codex review of
 expectation. It now expects `SQLCUST`; `test_prg_engine_sql_cursors_mutation`
 passes locally 1/1.
 
-NEXT: push the signed SQL cursor test correction, then verify fresh Codex review
-and all hosted required checks on PR #7361's latest exact head. Address findings
-and resolve every conversation, then merge only after all gates pass. The local VFP9 VM is shut down and the shared VM slot
-is released to SoundCurrent. #6334 is now closed by the owner; do not reopen it
-without renewed direct instruction. #6413 remains open and owner-authorized;
-reassess it after this PR completes before considering promo work complete.
+The correction was pushed as `160a7089d704c1d8f39a94934d2506796184858b`.
+Codex review on exact head `160a7089d704c1d8f39a94934d2506796184858b` found
+additional lowercase `ALIAS()` expectations in
+`test_prg_engine_numeric_behavior`, including SQL cursor state, CALLFN work
+areas, TAG/KEY helpers, and financial/date/array cases. The current working
+tree updates only expected current-alias values to uppercase; names used as
+inputs and SQL `LastCursorAlias` fields retain their existing casing. The
+numeric target builds and passes 1/1 locally (14.93 seconds); evidence is in
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-7360-alias-casing/verification-5abfd222.txt`.
+
+NEXT: push the signed numeric expectation correction, request fresh Codex
+review on the resulting exact head, resolve the SQL and numeric review
+conversations after confirming the fixes, and require all hosted required
+checks green on that same head before merge. The local VFP9 VM is shut down and
+the shared VM slot is released to SoundCurrent. #6334 is now closed by the
+owner; do not reopen it without renewed direct instruction. #6413 remains open
+and owner-authorized; reassess it after this PR completes before considering
+promo work complete.
 
 
 ## Historical handoff snapshot — structural compound CDX tag metadata (#5620; superseded)

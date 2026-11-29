@@ -2777,7 +2777,7 @@ void test_sqlrowcount_numeric_behavior_script_rows() {
             "ALLTRIM(STR(FCOUNT('row_guard'))) + ':' + ALLTRIM(row_guard.marker) + ':' + "
             "IIF(USED('row_result'), 'T', 'F')";
         const std::string expected_state = "1:" + count + ":cancel:T:T:" +
-            (selected ? "row_result" : "") + ":row_guard:1:1:unchanged:" + (selected ? "T" : "F");
+            (selected ? "row_result" : "") + ":ROW_GUARD:1:1:unchanged:" + (selected ? "T" : "F");
         const std::string call =
             "nRowsError = 0\nnRowsStatus = 0\ncRowsMessage = ''\n"
             "TRY\nnRowsStatus = SQLROWCOUNT(" + argument + ")\n"
@@ -2858,7 +2858,7 @@ void test_sqlprepare_numeric_behavior_script_rows() {
             "ALLTRIM(STR(FCOUNT('prepare_guard'))) + ':' + ALLTRIM(prepare_guard.marker) + ':' + "
             "IIF(USED('prepare_result'), 'T', 'F')";
         const std::string tail = ":" + (selected ? std::string("prepare_result") : "") +
-            ":prepare_guard:1:1:unchanged:" + (selected ? "T" : "F");
+            ":PREPARE_GUARD:1:1:unchanged:" + (selected ? "T" : "F");
         const std::string expected_state = "1:" + count + ":seed command:cancel:T:T" + tail;
         const std::string prepared_state = "1:" + count + ":" + command + ":prepare:T:F" + tail;
         const std::string call =
@@ -2950,12 +2950,12 @@ void test_sqlexec_numeric_behavior_script_rows() {
             "ALLTRIM(STR(FCOUNT('exec_guard'))) + ':' + ALLTRIM(exec_guard.marker) + ':' + "
             "IIF(USED('exec_prior'), 'T', 'F') + ':' + IIF(USED('exec_result'), 'T', 'F')";
         const std::string original = "1:3:" + seed +
-            ":cancel:T:T:exec_prior:exec_guard:1:1:unchanged:T:F";
+            ":cancel:T:T:exec_prior:EXEC_GUARD:1:1:unchanged:T:F";
         const std::string expected_state = !connected ? original : executed ?
             "1:" + std::string(selected ? "3" : "1") + ":" + seed +
-            ":exec:T:F:" + (selected ? "exec_result:exec_result" : ":exec_guard") +
+            ":exec:T:F:" + (selected ? "exec_result:EXEC_RESULT" : ":EXEC_GUARD") +
             ":1:1:unchanged:T:" + (selected ? "T" : "F") :
-            "1:0::cancel:T:F::exec_guard:1:1:unchanged:T:F";
+            "1:0::cancel:T:F::EXEC_GUARD:1:1:unchanged:T:F";
         const std::string call =
             "nExecError = 0\nnExecStatus = 0\ncExecMessage = ''\n"
             "TRY\nnExecStatus = SQLEXEC(" + argument + ", '" + command + "', 'exec_result')\n"
@@ -3084,7 +3084,7 @@ void test_callfn_numeric_behavior_script_rows() {
                 "\nSET LIBRARY TO 'Foxtools'\nCREATE CURSOR call_guard2 (marker C(12))\n"
                 "INSERT INTO call_guard2 VALUES ('unchanged')\n";
         }
-        const std::string alias = other_session ? "call_guard2" : "call_guard1";
+        const std::string alias = other_session ? "CALL_GUARD2" : "CALL_GUARD1";
         const std::string state = "ALLTRIM(STR(VAL(TRANSFORM(SET('DATASESSION'))))) + ':' + "
             "SET('NUMERICBEHAVIOR') + ':' + ALIAS() + ':' + ALLTRIM(STR(RECCOUNT())) + ':' + "
             "ALLTRIM(STR(FCOUNT())) + ':' + ALLTRIM(marker)";
@@ -3110,7 +3110,7 @@ void test_callfn_numeric_behavior_script_rows() {
             "nCallNext = CALLFN(hCallNext, 'AB')",
             "ALLTRIM(STR(nCallRetained)) + ':' + ALLTRIM(STR(hCallNext)) + ':' + "
             "ALLTRIM(STR(nCallNext)) + ':' + " + state,
-            "C:4:2:2:1:" + std::string(mode) + ":call_guard1:1:1:unchanged"});
+            "C:4:2:2:1:" + std::string(mode) + ":CALL_GUARD1:1:1:unchanged"});
         rows.push_back({"USE IN call_guard1\nSET LIBRARY TO\nSET NUMERICBEHAVIOR TO COPPERFIN",
             "SET('NUMERICBEHAVIOR') + ':' + IIF(USED('call_guard1'), 'T', 'F') + ':' + ALIAS()",
             "C:COPPERFIN:F:"});
@@ -3210,7 +3210,7 @@ void test_tag_ordinal_numeric_behavior_script_rows() {
             "ALLTRIM(STR(RECNO())) + ':' + ALLTRIM(name) + ':' + "
             "ALLTRIM(STR(VAL(TRANSFORM(SET('DATASESSION'))))) + ':' + SET('NUMERICBEHAVIOR')";
         const std::string unchanged = std::string(empty ? "" : "FIRST") +
-            ":tagguard:" + (empty ? "1" : "3") + ":1:ALPHA:1:" + mode;
+            ":TAGGUARD:" + (empty ? "1" : "3") + ":1:ALPHA:1:" + mode;
         const std::string expression = omitted ? (file_first ? "TAG('" + cdx.string() + "')" : "TAG()")
             : file_first ? "TAG('" + cdx.string() + "'," + arg + ",'tagguard')"
                          : "TAG(" + arg + ",'tagguard')";
@@ -3317,7 +3317,7 @@ void test_key_ordinal_numeric_behavior_script_rows() {
             "ALLTRIM(STR(RECNO())) + ':' + ALLTRIM(name) + ':' + "
             "ALLTRIM(STR(VAL(TRANSFORM(SET('DATASESSION'))))) + ':' + SET('NUMERICBEHAVIOR')";
         const std::string unchanged = std::string(empty ? "" : "FIRST") +
-            ":keyguard:" + (empty ? "1" : "3") + ":1:ALPHA:1:" + mode;
+            ":KEYGUARD:" + (empty ? "1" : "3") + ":1:ALPHA:1:" + mode;
         const std::string expression = omitted ? (file_first ? "KEY('" + cdx.string() + "')" : "KEY()")
             : file_first ? "KEY('" + cdx.string() + "'," + arg + ",'keyguard')"
                          : "KEY(" + arg + ",'keyguard')";
@@ -3487,7 +3487,7 @@ void test_financial_optional_arity_script_rows() {
             "\nCREATE CURSOR financialguard (marker C(12))\nINSERT INTO financialguard VALUES ('guard')";
         const std::string state = "ALIAS()+':'+ALLTRIM(STR(RECCOUNT()))+':'+ALLTRIM(STR(RECNO()))+':'+"
             "ALLTRIM(marker)+':'+ALLTRIM(STR(VAL(TRANSFORM(SET('DATASESSION')))))+':'+SET('NUMERICBEHAVIOR')";
-        const std::string unchanged = std::string("financialguard:1:1:guard:1:")+mode;
+        const std::string unchanged = std::string("FINANCIALGUARD:1:1:guard:1:")+mode;
         const std::string call = "nFinancialError=0\ncFinancialResult='unassigned'\ncFinancialMessage=''\n"
             "TRY\nuFinancialResult="+std::string(function)+"("+args+")\n"
             "cFinancialResult=VARTYPE(uFinancialResult)+':'+TRANSFORM(uFinancialResult)\n"
@@ -3766,7 +3766,7 @@ void test_julian_numeric_behavior_script_rows() {
         const std::string state = "ALIAS()+':'+ALLTRIM(STR(RECCOUNT()))+':'+ALLTRIM(STR(RECNO()))+':'+"
             "ALLTRIM(marker)+':'+ALLTRIM(STR(VAL(TRANSFORM(SET('DATASESSION')))))+':'+SET('NUMERICBEHAVIOR')+':'+"
             "SET('DATE')+':'+SET('CENTURY')+':'+SET('MARK')+':'+ALLTRIM(STR(VAL(TRANSFORM(SET('EPOCH')))))";
-        const std::string unchanged = std::string("julianguard:1:1:guard:1:")+mode+":YMD:OFF:-:1975";
+        const std::string unchanged = std::string("JULIANGUARD:1:1:guard:1:")+mode+":YMD:OFF:-:1975";
         const bool is_null = row.first == ".NULL.";
         const bool is_datetime = std::string(function) == "JTOT";
         const std::string call = std::string("nJulianError=0\ncJulianResult='unassigned'\ncJulianMessage=''\nTRY\n")+
@@ -3852,7 +3852,7 @@ void test_isleapyear_numeric_behavior_script_rows() {
         const std::string state = "ALIAS()+':'+ALLTRIM(STR(RECCOUNT()))+':'+ALLTRIM(STR(RECNO()))+':'+"
             "ALLTRIM(marker)+':'+ALLTRIM(STR(VAL(TRANSFORM(SET('DATASESSION')))))+':'+SET('NUMERICBEHAVIOR')+':'+"
             "SET('DATE')+':'+SET('CENTURY')+':'+SET('MARK')+':'+ALLTRIM(STR(VAL(TRANSFORM(SET('EPOCH')))))";
-        const std::string unchanged = std::string("leapguard:1:1:guard:1:")+mode+":YMD:OFF:-:1975";
+        const std::string unchanged = std::string("LEAPGUARD:1:1:guard:1:")+mode+":YMD:OFF:-:1975";
         const bool is_null = row.first == ".NULL.";
         const std::string call = "nLeapError=0\ncLeapResult='unassigned'\ncLeapMessage=''\nTRY\n"
             "uLeapResult=ISLEAPYEAR("+row.first+")\ncLeapResult=IIF(ISNULL(uLeapResult),'X',IIF(uLeapResult,'T','F'))\n"
@@ -3962,7 +3962,7 @@ void test_descending_ordinal_numeric_behavior_script_rows() {
         const std::string state = "ORDER() + ':' + IIF(DESCENDING(),'T','F') + ':' + ALIAS() + ':' + "
             "ALLTRIM(STR(RECCOUNT())) + ':' + ALLTRIM(STR(RECNO())) + ':' + ALLTRIM(name) + ':' + "
             "ALLTRIM(STR(VAL(TRANSFORM(SET('DATASESSION'))))) + ':' + SET('NUMERICBEHAVIOR')";
-        const std::string unchanged = std::string(empty ? ":F:descguard:1:1:ALPHA" : "ASCTAG:T:descguard:3:3:CHARLIE") +
+        const std::string unchanged = std::string(empty ? ":F:DESCGUARD:1:1:ALPHA" : "ASCTAG:T:DESCGUARD:3:3:CHARLIE") +
             ":1:" + mode;
         const std::string expression = omitted ? (explicit_alias ? "DESCENDING('descguard')" : "DESCENDING()")
             : "DESCENDING('" + cdx.string() + "'," + arg + (explicit_alias ? ",'descguard')" : ")");
@@ -4081,7 +4081,7 @@ void test_alen_dimension_numeric_behavior_script_rows() {
             "ALLTRIM(STR(aAlenTwo[2,3])) + ':' + ALLTRIM(STR(aAlenOne[5])) + ':' + "
             "ALLTRIM(STR(VAL(TRANSFORM(SET('DATASESSION'))))) + ':' + SET('NUMERICBEHAVIOR') + ':' + "
             "ALIAS() + ':' + ALLTRIM(STR(RECCOUNT())) + ':' + ALLTRIM(marker)";
-        const std::string unchanged = std::string("12:3:4:5:5:1:789:73:1:") + mode + ":alen_guard:1:unchanged";
+        const std::string unchanged = std::string("12:3:4:5:5:1:789:73:1:") + mode + ":ALEN_GUARD:1:unchanged";
         const std::string call = "nAlenError = 0\nnAlenResult = -77\ncAlenMessage = ''\nTRY\n"
             "nAlenResult = ALEN(" + std::string(two_dimensional ? "aAlenTwo" : "aAlenOne") +
             (omitted ? "" : ", " + argument) + ")\n"
