@@ -60,7 +60,8 @@ ready and when to resume the broader priority map.
 Branch `fix/print-expression-list-6413`, based on `origin/main` at
 `7308f4ef40e4dd69520b034e3a7c874c43f159f8`. The working diff parses `?` and
 `??` as distinct output forms, evaluates top-level comma-separated expressions
-resumably in order, and carries line/separator metadata on each output event;
+in order with resumable evaluation across user-function calls, and carries
+line/separator metadata on each output event;
 `SET SPACE` uses the existing per-session state map with VFP9's documented ON
 default and ON/OFF behavior; VFP9 cross-session scope is not asserted. Added
 focused tests for expression order, nested/literal
@@ -79,6 +80,20 @@ VFP9 SET scope/save-restore semantics remain outside this slice. The test also
 pins current partial-error handling: completed expression events remain,
 while the faulting and later expressions produce no event; VFP9 parity for
 that error edge is not claimed.
+
+PR #7364 opened at signed commit `5f1734381d749a6ac316a2651ab2637b42a86dbd`.
+The exact-head local Codex adversarial review found no actionable findings;
+the documentation-only follow-up was also checked against the test. At the
+initial hosted check snapshot, the two Socket checks passed and all native,
+installer, security, and other required checks were still running. No hosted
+reviewer was assigned. NEXT: on the next scheduled turn, inspect #7364's exact
+head, checks, and review conversations once; if required checks are green and
+there is no actionable feedback, merge under the owner's standing direction,
+then fast-forward the primary `~/dev/Project-Copperfin` checkout. After the
+video-blocking PRs merge, perform the newly requested read-only deep dive of
+the preserved untracked files before telling the owner the video can be
+rebuilt. Do not start the broad issue-priority map before further owner
+steering.
 
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 
