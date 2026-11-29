@@ -6,9 +6,11 @@ Continue in the dedicated `cdx-directory-structural-5620/Project-Copperfin`
 worktree on branch `test/cdx-order-seek-6334`, based on `origin/main`
 `42eedd7a70e45aa2f14a5da565449990defc46e1`. Issue #6334 is open,
 owner-authored, and `agent-approved`; PR #7357 is open at pushed head
-`adcaed95c38dba1b072c207d304b60ed6680e812`. The owner explicitly authorized
-continuation. The old #5620 section below is archival and its NEXT instructions
-must not be followed.
+`ed1abd4df7c3cfb5501ff938ea723327180cdfd1` at the last live check. The owner
+explicitly authorized continuation. This handoff-refresh commit follows the
+code commit; re-read the live branch/PR head before review or further code
+work. The old #5620 section below is archival and its NEXT instructions must
+not be followed.
 
 The 4,096-row, six-tag native VFP9 fixture and full scan/SEEK captures are in
 `tests/fixtures/vfp9-cdx-order-seek-6334/`, with version, methodology, and
@@ -20,20 +22,21 @@ catchability/rollback but does not claim those native error identifiers/messages
 `OF CDXFileName`, IDX/CDX precedence and numbering, independent-CDX support,
 callback failure atomicity, and remaining acceptance criteria stay open.
 
-There is an uncommitted, locally tested follow-up delta based on exact pushed
-head `adcaed95...`: explicit command `SEEK ... TAG/ORDER` selectors are strict,
+Signed+DCO commit `ed1abd4df7c3cfb5501ff938ea723327180cdfd1` fixes findings
+from the exact Claude review of parent head `adcaed95...`: explicit command
+`SEEK ... TAG/ORDER` selectors are strict,
 ordinary misses after a handled order error remain nonfatal, and unsupported
 `SET ORDER TO EXPRESSION OF ...` fails closed instead of activating a bogus
 temporary expression. Regressions also cover missing-selector CATCH/order/
-RECNO rollback. GNU 15.2 Release focused plus related CTests pass 6/6 after the
-current code changes; diff whitespace, 282-fragment changelog validation, and
-the complete fixture manifest pass. Exact commands, outputs, and diff hash are
-appended to `/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/local-verification.txt`.
+RECNO rollback. GNU 15.2 Release focused plus related CTests pass 6/6 on the
+code in `ed1abd4...`; diff whitespace, 282-fragment changelog validation, and
+the complete fixture manifest pass. Exact commands/results are in
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/local-verification.txt`.
 
 Local Claude reviewed pushed head `adcaed95...` and found a stale-error
 propagation defect, the explicit `SEEK ORDER` gap, `EXPRESSION OF` ambiguity,
 and documentation that overstated native error parity. Those are fixed or
-clarified in the current uncommitted delta; review evidence is
+clarified in `ed1abd4...`; review evidence is
 `/home/rich/.codex/defect-discovery/project-copperfin/probes/issue-6334-set-order/claude-review-adcaed95.txt`
 (SHA-256 `ed54e966f5a1d8f5850c4783cbf398c9d33228058bd5e3523bd29d2434e1efc6`).
 The Codex inline finding 4729452295 remains unresolved on obsolete head
@@ -41,10 +44,9 @@ The Codex inline finding 4729452295 remains unresolved on obsolete head
 The safety validator remains unavailable because Snap confines `/snap/bin/pwsh`
 (`cap_dac_override`); that is retained as unavailable, not a pass.
 
-NEXT: stage only the intended #6334 files, run staged diff/changelog/fixture
-checks, create a signed DCO commit, push, then request fresh local Claude review
-of the exact PR #7357 head. Refresh hosted checks on that head, reply to and
-resolve Codex's old-head finding after verifying the repair, and merge only
+NEXT: verify the pushed head after this handoff-only commit, then request fresh
+local Claude review on that exact PR #7357 head. Refresh hosted checks, reply to
+and resolve Codex's old-head finding after verifying the repair, and merge only
 after clean exact-head review, all required checks green, and zero unresolved
 review conversations. Preserve this worktree and fixture; remaining #6334
 acceptance criteria are future slices.
