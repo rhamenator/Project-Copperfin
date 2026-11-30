@@ -70,6 +70,152 @@ std::uint16_t le_u16(const std::string &bytes, std::size_t at) {
                                       (static_cast<unsigned char>(bytes[at + 1U]) << 8U));
 }
 
+std::uint32_t le_u32(const std::string &bytes, std::size_t at) {
+    return static_cast<std::uint32_t>(static_cast<unsigned char>(bytes[at])) |
+        (static_cast<std::uint32_t>(static_cast<unsigned char>(bytes[at + 1U])) << 8U) |
+        (static_cast<std::uint32_t>(static_cast<unsigned char>(bytes[at + 2U])) << 16U) |
+        (static_cast<std::uint32_t>(static_cast<unsigned char>(bytes[at + 3U])) << 24U);
+}
+
+void write_binary(const fs::path &path, const std::string &bytes) {
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+}
+
+std::string nullable_field_name(std::size_t index) {
+    std::string name = "F";
+    if (index < 10U) {
+        name += '0';
+    }
+    name += std::to_string(index);
+    return name;
+}
+
+bool create_nullable_bitmap_fixture(const fs::path &path, std::size_t nullable_count) {
+    std::vector<copperfin::vfp::DbfFieldDescriptor> fields;
+    std::vector<std::string> row;
+    for (std::size_t index = 0U; index < nullable_count; ++index) {
+        fields.push_back({.name = nullable_field_name(index), .type = 'C', .length = 1U, .nullable = true});
+        row.emplace_back();
+    }
+    const auto created = copperfin::vfp::create_dbf_table_file(path.string(), fields, {row});
+    return created.ok;
+}
+
+void test_nullflags_bitmap_width_and_record_bounds_fail_closed() {
+    // The writer supplies valid controls at byte boundaries 8/9 and 16/17.
+    // Every user field remains a non-NULL blank when its bit is clear.
+    for (const std::size_t count : {8U, 9U, 16U, 17U}) {
+        const fs::path dir = fresh_dir("nullflags_valid_" + std::to_string(count));
+        const fs::path path = dir / "valid.dbf";
+        const bool created = create_nullable_bitmap_fixture(path, count);
+        expect(created, "valid bitmap: fixture creation should succeed");
+        if (!created) {
+            std::error_code ignored;
+            fs::remove_all(dir, ignored);
+            continue;
+        }
+        const auto parsed = copperfin::vfp::parse_dbf_table_from_file(path.string());
+        const auto fields = copperfin::vfp::parse_dbf_fields_from_file(path.string());
+        const std::string label = "valid bitmap (" + std::to_string(count) + "): ";
+        const std::string bytes = slurp(path);
+        const std::size_t null_flags_descriptor = 32U + (count * 32U);
+        const std::size_t required_bytes = (count + 7U) / 8U;
+        expect(parsed.ok, label + "full table parser should accept the writer's complete bitmap: " + parsed.error);
+        expect(fields.ok, label + "fields-only parser should accept the writer's complete bitmap: " + fields.error);
+        expect(fields.fields.size() == count + 1U, label + "fields-only result should retain each user field and the bitmap descriptor");
+        expect(bytes.size() > null_flags_descriptor + 16U &&
+                static_cast<unsigned char>(bytes[null_flags_descriptor + 16U]) == required_bytes,
+            label + "the writer-generated bitmap should have one bit per nullable field");
+        if (parsed.ok && !parsed.table.records.empty()) {
+            expect(parsed.table.records.front().values.size() == count + 1U,
+                label + "the full result should contain each user field and the bitmap descriptor");
+            for (std::size_t index = 0U; index < count && index < parsed.table.records.front().values.size(); ++index) {
+                const auto &value = parsed.table.records.front().values[index];
+                expect(!value.is_null && value.display_value.empty(),
+                    label + "a cleared bitmap bit must preserve a non-NULL blank in " + nullable_field_name(index));
+            }
+        }
+        std::error_code ignored;
+        fs::remove_all(dir, ignored);
+    }
+
+    // Each malformed control shortens the bitmap by exactly one byte, including
+    // the one-byte boundary where the descriptor becomes length zero.
+    for (const std::size_t count : {8U, 9U, 16U, 17U}) {
+        const fs::path dir = fresh_dir("nullflags_short_" + std::to_string(count));
+        const fs::path path = dir / "short.dbf";
+        const bool created = create_nullable_bitmap_fixture(path, count);
+        expect(created, "short bitmap: fixture creation should succeed");
+        if (!created) {
+            std::error_code ignored;
+            fs::remove_all(dir, ignored);
+            continue;
+        }
+        std::string bytes = slurp(path);
+        const std::size_t null_flags_descriptor = 32U + (count * 32U);
+        if (bytes.size() < null_flags_descriptor + 20U) {
+            expect(false, "short bitmap: fixture must contain the complete _NullFlags descriptor");
+            std::error_code ignored;
+            fs::remove_all(dir, ignored);
+            continue;
+        }
+        const std::size_t required_bytes = (count + 7U) / 8U;
+        bytes[null_flags_descriptor + 16U] = static_cast<char>(required_bytes - 1U);
+        write_binary(path, bytes);
+
+        const auto parsed = copperfin::vfp::parse_dbf_table_from_file(path.string());
+        const auto fields = copperfin::vfp::parse_dbf_fields_from_file(path.string());
+        const std::string label = "short bitmap (" + std::to_string(count) + "): ";
+        expect(!parsed.ok, label + "full table parser must reject an undersized _NullFlags bitmap");
+        expect(!fields.ok, label + "fields-only parser must reject an undersized _NullFlags bitmap");
+        expect(!parsed.error.empty(), label + "full table parser should return a structured diagnostic");
+        expect(!fields.error.empty(), label + "fields-only parser should return a structured diagnostic");
+        expect(parsed.table.records.empty(), label + "full table parser must not expose partial records");
+        expect(fields.fields.empty(), label + "fields-only parser must not expose partial descriptors");
+        std::error_code ignored;
+        fs::remove_all(dir, ignored);
+    }
+
+    const fs::path dir = fresh_dir("nullflags_out_of_record");
+    const fs::path path = dir / "outside.dbf";
+    constexpr std::size_t nullable_count = 9U;
+    const bool created = create_nullable_bitmap_fixture(path, nullable_count);
+    expect(created, "out-of-record bitmap: fixture creation should succeed");
+    if (!created) {
+        std::error_code ignored;
+        fs::remove_all(dir, ignored);
+        return;
+    }
+    std::string bytes = slurp(path);
+    const std::size_t null_flags_descriptor = 32U + (nullable_count * 32U);
+    if (bytes.size() < null_flags_descriptor + 20U) {
+        expect(false, "out-of-record bitmap: fixture must contain the complete _NullFlags descriptor");
+        std::error_code ignored;
+        fs::remove_all(dir, ignored);
+        return;
+    }
+    const std::uint32_t record_length = le_u16(bytes, 10U);
+    const std::uint32_t outside_offset = record_length;
+    for (unsigned int byte = 0U; byte < 4U; ++byte) {
+        bytes[null_flags_descriptor + 12U + byte] =
+            static_cast<char>((outside_offset >> (byte * 8U)) & 0xFFU);
+    }
+    expect(le_u32(bytes, null_flags_descriptor + 12U) == outside_offset,
+        "out-of-record bitmap fixture should encode the intended offset");
+    write_binary(path, bytes);
+    const auto parsed = copperfin::vfp::parse_dbf_table_from_file(path.string());
+    const auto fields = copperfin::vfp::parse_dbf_fields_from_file(path.string());
+    expect(!parsed.ok, "full table parser must reject a _NullFlags span beyond the record");
+    expect(!fields.ok, "fields-only parser must reject a _NullFlags span beyond the record");
+    expect(!parsed.error.empty(), "out-of-record full table parse should return a structured diagnostic");
+    expect(!fields.error.empty(), "out-of-record fields-only parse should return a structured diagnostic");
+    expect(parsed.table.records.empty(), "out-of-record full table parse must not expose partial records");
+    expect(fields.fields.empty(), "out-of-record fields-only parse must not expose partial descriptors");
+    std::error_code ignored;
+    fs::remove_all(dir, ignored);
+}
+
 void test_null_blanks_the_dbf_slot_for_every_field_type() {
     const fs::path dir = fresh_dir("slots");
     std::string message;
@@ -599,6 +745,7 @@ int main() {
     // COPPERFIN_DBF_MEMO_SCRUB=off) must not change the default-behavior cases below. The variable is
     // cleared for the whole run and the caller's value is restored on exit.
     copperfin::test_support::ScopedEnvironmentValue isolated_scrub_setting("COPPERFIN_DBF_MEMO_SCRUB");
+    test_nullflags_bitmap_width_and_record_bounds_fail_closed();
     test_null_blanks_the_dbf_slot_for_every_field_type();
     test_assigning_a_value_after_null_clears_the_flag();
     test_null_memo_scrubs_the_superseded_block();

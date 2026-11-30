@@ -2134,6 +2134,38 @@ FieldDescriptorParseResult parse_dbf_field_descriptor_block(
             return result;
         }
     }
+
+    // #7226: a VFP nullable-field bitmap is an authoritative representation
+    // of every nullable column. Never accept a descriptor that cannot hold
+    // all of its nullable-field bits, or whose byte span reaches outside the
+    // declared record: the full parser and fields-only inspection both use
+    // this shared descriptor parser, so neither may reinterpret a missing
+    // bit as an ordinary value.
+    if (header.format_family() == DbfFormatFamily::visual_foxpro) {
+        std::size_t nullable_field_count = 0U;
+        const DbfFieldDescriptor* null_flags_field = nullptr;
+        for (const DbfFieldDescriptor& field : result.fields) {
+            const bool is_null_flags_field = field.type == dbf_null_flags_field_type &&
+                ascii_lowercase_copy(trim_both(field.name)) ==
+                    ascii_lowercase_copy(dbf_null_flags_field_name);
+            if (is_null_flags_field) {
+                null_flags_field = &field;
+            } else if (field.nullable) {
+                ++nullable_field_count;
+            }
+        }
+        if (null_flags_field != nullptr) {
+            const std::size_t required_bitmap_bytes = (nullable_field_count + 7U) / 8U;
+            const std::size_t bitmap_offset = null_flags_field->offset;
+            const std::size_t bitmap_length = null_flags_field->length;
+            const std::size_t record_size = header.record_length;
+            if (bitmap_length < required_bitmap_bytes || bitmap_offset > record_size ||
+                bitmap_length > record_size - bitmap_offset) {
+                result.error = dbf_table_text("Vfp.DbfTable.Error.NullFlagsBitmapInvalid");
+                return result;
+            }
+        }
+    }
     result.ok = true;
     return result;
 }
