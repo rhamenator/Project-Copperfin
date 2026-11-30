@@ -2904,9 +2904,21 @@ Program parse_program_impl(
             std::string remaining_scope_text;
             const AggregateScopeClause scope = parse_aggregate_scope_clause(scope_text, remaining_scope_text);
             if (remaining_scope_text != trim_copy(scope_text)) {
-                if (scope.kind == AggregateScopeKind::rest_records) {
+                switch (scope.kind) {
+                case AggregateScopeKind::all_records:
+                    statement.identifier = "all";
+                    break;
+                case AggregateScopeKind::rest_records:
                     statement.identifier = "rest";
+                    break;
+                case AggregateScopeKind::next_records:
+                    statement.identifier = "next";
+                    break;
+                case AggregateScopeKind::record:
+                    statement.identifier = "record";
+                    break;
                 }
+                statement.quaternary_expression = scope.raw_value;
             }
             statement.expression = extract_command_clause(body, "FOR", {"WHILE", "IN"});
             statement.tertiary_expression = extract_command_clause(body, "WHILE", {"IN"});

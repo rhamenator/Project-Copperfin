@@ -4403,7 +4403,15 @@
                     return {.ok = false, .message = last_error_message};
                 }
 
-                const std::size_t start_recno = cursor->recno == 0U ? 1U : cursor->recno;
+                // VFP9 starts an unbounded, unfiltered SCAN at the selected
+                // order's top when the current pointer is already at EOF,
+                // even without GO TOP. Keep other scopes on their existing
+                // start-position path until they have their own evidence.
+                const bool restart_unbounded_scan_from_order_top =
+                    cursor->eof && statement.expression.empty() && statement.tertiary_expression.empty() &&
+                    statement.identifier.empty() && cursor->filter_expression.empty();
+                const std::size_t start_recno =
+                    restart_unbounded_scan_from_order_top || cursor->recno == 0U ? 1U : cursor->recno;
                 const CursorGenerationReference scan_cursor_reference = capture_cursor_generation_reference(cursor);
                 if (scan_expression_requires_continuation(
                         frame,

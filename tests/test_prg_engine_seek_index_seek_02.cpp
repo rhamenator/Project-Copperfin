@@ -1277,6 +1277,109 @@ void test_promo_vfp9_index_order_fixture_prints_native_order_and_seek_results() 
     fs::remove_all(temp_root, ignored);
 }
 
+void test_vfp9_repeat_scan_after_eof_restarts_at_selected_order_top() {
+    namespace fs = std::filesystem;
+    const fs::path fixture_dir = fs::path(COPPERFIN_TEST_SOURCE_ROOT) /
+                                 "tests/fixtures/vfp9-index-order-recovery";
+    const fs::path temp_root = fs::temp_directory_path() /
+                               ("copperfin_vfp9_repeat_scan_7358_" + std::to_string(_getpid()));
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    for (const char* name : {"indexed_demo.dbf", "indexed_demo.cdx"}) {
+        std::error_code copy_error;
+        fs::copy_file(fixture_dir / name, temp_root / name,
+                      fs::copy_options::overwrite_existing, copy_error);
+        expect(!copy_error,
+               std::string("#7358: failed to copy isolated VFP9 fixture ") + name +
+                   (copy_error ? ": " + copy_error.message() : std::string{}));
+        if (copy_error) {
+            fs::remove_all(temp_root, ignored);
+            return;
+        }
+    }
+
+    const fs::path main_path = temp_root / "repeat_scan.prg";
+    write_text(
+        main_path,
+        "USE indexed_demo\n"
+        "SET ORDER TO TAG DESCTAG\n"
+        "GO TOP\n"
+        "cFirstDescending = ''\n"
+        "SCAN\n"
+        "  cFirstDescending = cFirstDescending + ALLTRIM(name) + ','\n"
+        "ENDSCAN\n"
+        "lEofAfterFirst = EOF()\n"
+        "cRepeatDescending = ''\n"
+        "SCAN\n"
+        "  cRepeatDescending = cRepeatDescending + ALLTRIM(name) + ','\n"
+        "ENDSCAN\n"
+        "lEofAfterRepeat = EOF()\n"
+        "SET ORDER TO TAG ASCTAG\n"
+        "lEofAfterOrderChange = EOF()\n"
+        "cRepeatAscending = ''\n"
+        "SCAN\n"
+        "  cRepeatAscending = cRepeatAscending + ALLTRIM(name) + ','\n"
+        "ENDSCAN\n"
+        "GO TOP\n"
+        "cAscendingGoTopControl = ''\n"
+        "SCAN\n"
+        "  cAscendingGoTopControl = cAscendingGoTopControl + ALLTRIM(name) + ','\n"
+        "ENDSCAN\n"
+        "lEofBeforeNextScope = EOF()\n"
+        "SCAN NEXT 1\n"
+        "  REPLACE name WITH 'MUTATED'\n"
+        "ENDSCAN\n"
+        "lEofAfterNextScope = EOF()\n"
+        "lEofBeforeRecordScope = EOF()\n"
+        "SCAN RECORD 1\n"
+        "  REPLACE name WITH 'MUTATED'\n"
+        "ENDSCAN\n"
+        "lEofAfterRecordScope = EOF()\n"
+        "GO TOP\n"
+        "cNamesAfterScope = ''\n"
+        "SCAN\n"
+        "  cNamesAfterScope = cNamesAfterScope + ALLTRIM(name) + ','\n"
+        "ENDSCAN\n"
+        "RETURN\n");
+
+    auto session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path.string(), temp_root.string()));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed,
+           "#7358: the isolated VFP9 repeat-SCAN fixture should complete: " + state.message);
+
+    const auto expect_global = [&](const char* name, const char* expected, const char* behavior) {
+        const auto found = state.globals.find(name);
+        expect(found != state.globals.end(), std::string("#7358: missing ") + name);
+        if (found != state.globals.end()) {
+            const std::string actual = copperfin::runtime::format_value(found->second);
+            expect(actual == expected,
+                   std::string("#7358: ") + behavior + " (expected '" + expected + "', got '" + actual + "')");
+        }
+    };
+    expect_global("cfirstdescending", "CHARLIE,BRAVO,ALPHA,",
+                  "the initial descending scan should match the retained VFP9 row sequence");
+    expect_global("leofafterfirst", "true", "the initial descending scan should leave EOF true");
+    expect_global("crepeatdescending", "CHARLIE,BRAVO,ALPHA,",
+                  "a same-order SCAN after ENDSCAN should restart at the top without GO TOP");
+    expect_global("leofafterrepeat", "true", "the repeated descending scan should leave EOF true");
+    expect_global("leofafterorderchange", "true", "changing order at EOF should preserve the pre-scan EOF state");
+    expect_global("crepeatascending", "ALPHA,BRAVO,CHARLIE,",
+                  "a SCAN after changing to ASCTAG should restart at its top without GO TOP");
+    expect_global("cascendinggotopcontrol", "ALPHA,BRAVO,CHARLIE,",
+                  "the explicit GO TOP control should still scan the ascending order");
+    expect_global("leofbeforenextscope", "true", "the NEXT scope control should begin at EOF");
+    expect_global("leofafternextscope", "true", "the EOF NEXT scope must not restart an unbounded scan");
+    expect_global("leofbeforerecordscope", "true", "the RECORD scope control should begin at EOF");
+    expect_global("leofafterrecordscope", "true", "the EOF RECORD scope must not restart an unbounded scan");
+    expect_global("cnamesafterscope", "ALPHA,BRAVO,CHARLIE,",
+                  "bounded scans at EOF must not replay a mutating body over the whole table");
+
+    fs::remove_all(temp_root, ignored);
+}
+
 void test_order_and_tag_preserve_index_file_identity() {
     namespace fs = std::filesystem;
     const fs::path temp_root = fs::temp_directory_path() / "copperfin_prg_engine_idx_identity";

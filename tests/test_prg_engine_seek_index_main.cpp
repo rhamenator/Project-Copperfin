@@ -34,6 +34,7 @@ int main()
     test_seek_explicit_missing_tag_does_not_fall_back_to_temporary_expression();
     test_vfp9_cdx_order_fixture_navigation_and_seek_match_native_observations();
     test_promo_vfp9_index_order_fixture_prints_native_order_and_seek_results();
+    test_vfp9_repeat_scan_after_eof_restarts_at_selected_order_top();
     test_order_and_tag_preserve_index_file_identity();
     test_local_command_seek_in_target_with_temporary_order_expression();
     test_local_descending_temporary_order_expression_in_target_preserves_selection();
