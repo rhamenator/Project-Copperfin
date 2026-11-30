@@ -51,19 +51,21 @@ patch, build log, and focused CTest output are retained in the evidence folder.
 
 ## Next action
 
-PR #7368 is open at exact head
-`4ea009cceb2d6d7d2522e589f8f1f88da4b6df7a`. Codex review was explicitly
-triggered by comment `7270471623`. At the checkpoint, required CI checks were
-running and no submitted review was visible. At the next scheduled turn, inspect
-that exact head's checks, actual review, and conversations. If a Windows
-failure recurs, preserve its operation and Win32 code and diagnose/fix the cause
-without relaxing the chain invariant. Do not close #7282 or claim reliability
-from Linux-only evidence. Merge only after a clean exact-head authorized review,
-all required checks green, and all review conversations resolved. Then
-rebase/update #7351/#7367 on `main`, rerun hosted validation and review, and
-continue the dependency-first roadmap. Do not use a VM unless hosted evidence
-cannot settle the Windows-specific behavior; coordinate the shared VM slot
-before any such step.
+PR #7368 is open on `fix/security-audit-concurrency-7282`; implementation is
+commit `4ea009cceb2d6d7d2522e589f8f1f88da4b6df7a`. A later DCO checkpoint
+commit updates only this handoff. The PR head, checks, review receipts, and
+conversations are live GitHub state and must be revalidated at the next
+scheduled turn; the earlier Codex trigger comment `7270471623` preceded the
+handoff-only update. At the next turn, inspect the latest exact head and trigger
+Codex review for it if no actual authorized review exists. If a Windows failure
+recurs, preserve its operation and Win32 code and diagnose/fix the cause without
+relaxing the chain invariant. Do not close #7282 or claim reliability from
+Linux-only evidence. Merge only after a clean exact-head authorized review, all
+required checks green, and all review conversations resolved. Then rebase/update
+#7351/#7367 on `main`, rerun hosted validation and review, and continue the
+dependency-first roadmap. Do not use a VM unless hosted evidence cannot settle
+the Windows-specific behavior; coordinate the shared VM slot before any such
+step.
 
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 
