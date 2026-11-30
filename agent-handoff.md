@@ -43,6 +43,16 @@ localization, and locale-ledger CTests pass. Changelog validation passes too.
 Exact commands, frozen input hashes, build output, and pass/fail logs are under
 `/mnt/build-artifacts/copperfin/evidence/issue-6094-nullflags-ownership/`.
 
+## Active pull request — #7373
+
+PR #7373 is open from `fix/dbf-nullflags-layout-6094`. Its initial head
+`bfda278126264ac39faed93d5ed179c27cbc7e65` has an `@codex review` request in
+progress and required hosted checks running. The next handoff-only commit will
+change the exact head, so re-request Codex review and use only checks/review
+evidence tied to the new head. Do not merge until the exact-head authorized
+review is clean, all required checks pass, and all review conversations are
+resolved. The PR intentionally does not close #6094.
+
 ## Deferred admitted issues
 
 - #7235: reject `_NullFlags` capacity overflow before any create/rewrite I/O;
@@ -56,8 +66,11 @@ Exact commands, frozen input hashes, build output, and pass/fail logs are under
 
 ## Next action
 
-Review the complete diff and requirements mapping, then commit with DCO
-sign-off, push, request exact-head Codex review, and wait for required hosted
-checks. Keep #6094 open for general field-overlap types and any remaining
+At the next scheduled check-in, inspect #7373's live exact head, required
+checks, authorized review, review comments and conversations. The handoff
+update changes the head, so require fresh review and CI evidence for that
+commit. Resolve any actionable feedback, then merge only after the exact-head
+review is clean, required checks are green, and all conversations are
+resolved. Keep #6094 open for general field-overlap types and any remaining
 mutation paths until those acceptance criteria have their own evidence.
 #7235 and #7372 remain separate.
