@@ -40,10 +40,9 @@ unless hosted verification cannot answer the question.
 
 ## Next action
 
-This refreshed handoff is in an open documentation PR from current `main`.
-At the next scheduled turn, derive its exact head, review, conversations, and
-checks from live GitHub state; do not poll between scheduled runs. After it
-merges, revalidate the Windows concurrency follow-up, inspect live admitted
-issues against the dependency roadmap, and select one highest-reach eligible
-slice from current `main`. Record that slice's exact issue, branch, requirements,
-evidence, and next concrete action here.
+At the next scheduled turn, read current main guidance and this handoff, derive
+any active PR head, review, conversation, and check state from live GitHub, then
+revalidate the Windows concurrency follow-up and inspect live admitted issues
+against the dependency roadmap. Select one highest-reach eligible slice from
+current `main`; record its exact issue, branch, requirements, evidence, and next
+concrete action here. Do not poll between scheduled runs.
