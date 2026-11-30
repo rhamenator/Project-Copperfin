@@ -35,9 +35,9 @@ PR #7368 is merged, and this branch has been rebased onto `origin/main`
 `e91706e383f2de258318318702829a87be4ebbd6`. The code commit is now
 `50a3f5d00`; focused validation ran at `da245c2e2`. The rebase had
 conflicts only in `agent-handoff.md` and the requirements traceability file;
-both are resolved, preserving the #7282 and #7351 records. The remote PR
-branch still has its pre-rebase head until verification and a lease-protected
-push. Retained #7351 evidence remains under
+both are resolved, preserving the #7282 and #7351 records. The rebase was pushed to PR #7367. Its new exact head is recorded in the
+retained evidence; the exact current review and CI state must be read live.
+Retained #7351 evidence remains under
 `/mnt/build-artifacts/copperfin/evidence/issue-7351-cdx-index-fifo/`; the
 configured focused build remains under
 `/mnt/build-artifacts/copperfin/builds/cdx-index-fifo-7351/`.
@@ -53,14 +53,17 @@ and the rebased patch are retained under
 `rebase-*.log`, `rebase-heads.txt`, and `rebased-implementation.patch`; their
 hashes are in `rebase-validation.sha256`.
 
-Next refresh the evidence head record to the signed DCO checkpoint and push the
-rebased PR branch with `--force-with-lease`. Request a
-fresh exact-head Codex review and hosted checks for PR #7367. If no GitHub
-reviewer responds, use another available Codex instance as the owner directed.
-Keep #7282 open until revalidation provides useful Windows diagnostic evidence
-or otherwise shows the intermittent failure is resolved. Merge only after a
-clean exact-head authorized review, all required checks green, and all review
-conversations resolved.
+PR #7367 review and hosted checks were requested for exact head
+`17597f967fd9d763e6094135de1ed75aad20fbf2`. Codex reported that review as
+running at that head while hosted checks were in progress; a handoff-only
+checkpoint now changes the head, so revalidate after the next lease-protected
+push and trigger review again for that new exact head. At the next scheduled
+turn, recheck the live head, review receipt, checks, and conversations without
+polling between runs. If GitHub review does not respond, use another available
+Codex instance as the owner directed. Keep #7282 open until revalidation
+provides useful Windows diagnostic evidence or otherwise shows the intermittent
+failure is resolved. Merge only after clean exact-head authorized review, all
+required checks green, and all review conversations resolved.
 
 
 This snapshot is retained for investigation history only. Its open-PR status and
