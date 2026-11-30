@@ -54,7 +54,6 @@ resolved. Merge only after clean exact-head authorized review, all required
 checks green, and all review conversations resolved.
 
 
-
 This snapshot is retained for investigation history only. Its open-PR status and
 NEXT instructions below are stale; current status is in the compact sections
 above. Do not follow the historical NEXT instructions.
