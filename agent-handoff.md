@@ -31,27 +31,36 @@ The CDX/index FIFO admission change is preserved in the dedicated worktree
 `/home/rich/.codex/worktrees/cdx-index-fifo-7351/Project-Copperfin` on
 `fix/cdx-index-fifo-7351`.
 
-The branch is being rebased onto new `origin/main` after PR #7368 merged. The
-first code commit applied, but Git reported documentation conflicts in
-`agent-handoff.md` and `docs/32-recovered-requirements-traceability.md`; the
-rebase is paused for resolution. Preserve both the #7282 diagnostic trace row
-and #7351 trace row. No production-source conflicts were reported. Retained
-#7351 evidence remains under
+PR #7368 is merged, and this branch has been rebased onto `origin/main`
+`e91706e383f2de258318318702829a87be4ebbd6`. The code commit is now
+`50a3f5d00`; focused validation ran at `da245c2e2`. The rebase had
+conflicts only in `agent-handoff.md` and the requirements traceability file;
+both are resolved, preserving the #7282 and #7351 records. The remote PR
+branch still has its pre-rebase head until verification and a lease-protected
+push. Retained #7351 evidence remains under
 `/mnt/build-artifacts/copperfin/evidence/issue-7351-cdx-index-fifo/`; the
-existing configured focused build remains under
+configured focused build remains under
 `/mnt/build-artifacts/copperfin/builds/cdx-index-fifo-7351/`.
 
 ## Next action
 
-Resolve the two documentation conflicts without dropping either requirement,
-finish the rebase, review the resulting diff, rerun focused Linux tests, and
-recheck changelog validation and `git diff --check`. Capture updated evidence,
-make a signed DCO commit if needed, push the exact new head, then request a
-fresh Codex review and hosted checks for PR #7367. Do not modify the PR until
-the conflicted rebase is complete. Keep #7282 open until a Windows rerun
-provides the operation/error details or otherwise demonstrates the failure is
-resolved. Merge only after clean exact-head authorized review, all required
-checks green, and all review conversations resolved.
+Rebase verification is complete on `da245c2e2b5cdd19b9d9060fecd3f489f87baae2`,
+based on `e91706e383f2de258318318702829a87be4ebbd6`. The six focused CTests
+pass, the native test-isolation contract passes, all 291 changelog fragments
+validate, and `git diff --check` is clean. Build and test logs, exact heads,
+and the rebased patch are retained under
+`/mnt/build-artifacts/copperfin/evidence/issue-7351-cdx-index-fifo/` in
+`rebase-*.log`, `rebase-heads.txt`, and `rebased-implementation.patch`; their
+hashes are in `rebase-validation.sha256`.
+
+Next refresh the evidence head record to the signed DCO checkpoint and push the
+rebased PR branch with `--force-with-lease`. Request a
+fresh exact-head Codex review and hosted checks for PR #7367. If no GitHub
+reviewer responds, use another available Codex instance as the owner directed.
+Keep #7282 open until revalidation provides useful Windows diagnostic evidence
+or otherwise shows the intermittent failure is resolved. Merge only after a
+clean exact-head authorized review, all required checks green, and all review
+conversations resolved.
 
 
 This snapshot is retained for investigation history only. Its open-PR status and
