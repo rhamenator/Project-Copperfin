@@ -1,73 +1,71 @@
 # Agent Handoff
 
-## Last shipped slice — PR #7366 (#7326 APPEND FROM regular-file admission)
+## Last shipped slice — PR #7368 (#7282 Windows audit diagnostics)
 
-PR #7366 merged to `main` as `34f50892b2f6ca725ce4fb928669fb6e7f1d89fe`.
-The primary checkout is clean in tracked files at that head; preserve its
-untracked local assets. #7326 is closed. The focused implementation, traceability,
-changelog, and hosted checks are in the merged PR.
+PR #7368 merged to `main` as `e91706e383f2de258318318702829a87be4ebbd6` at
+head `2f15c05cc6d5fca89a33dd1c9d4ef3a2581f60b5`. Exact-head Codex review
+reported no findings; required checks passed and there were no review threads.
+The change adds Windows append-operation/Win32-error diagnostics and richer
+worker/chain failure context. It does not claim the intermittent Windows
+failure's root cause is fixed. Issue #7282 remains OPEN pending revalidation
+with those diagnostics; preserve its `agent-approved` label.
 
-## Current issue priority and active slice — #7282 Windows audit concurrency
+The primary checkout and `origin/main` are synchronized at the merge commit.
+The primary checkout's untracked user assets remain preserved. The #7351 work
+is in `/home/rich/.codex/worktrees/cdx-index-fifo-7351/Project-Copperfin`.
 
-The owner resumed dependency-first issue work and directed that agent work be
-approved by label, with the Windows installer signing issue as the sole human
-approval exception if identified. The owner has now instructed that all five
-open issues previously found without `agent-approved` receive that label:
-#7231, #7210, #7208, #7206, and #7205. Live GitHub readback confirms all five
-labels are applied. The installer-signing exception has not been identified;
-no label was removed or inferred for any other issue.
+## Current objective — dependency-first issue work
 
-The next dependency is the Windows-specific audit append failure blocking the
-higher-reach #7351 file-admission PR #7367. #7282 is owner-authored, open, and
-`agent-approved`. The exact failed hosted head is #7367
-`4b64cfb7d1c6f221d85c0603b8fd0909ca68c09a`; its Windows shard failed
-`test_security_audit_concurrency` with only a generic localized append error,
-then the dependent inventory job failed because the shard omitted its after
-inventory. Other hosted checks passed. Preserve PR #7367 until #7282 is
-resolved; after #7282 merges, update #7367 from current `main` and rerun all
-required checks and exact-head review.
+Continue owner-authorized foundational issue work, prioritizing fixes by
+consumer reach and dependency. Keep unrelated pull requests and user-owned
+untracked assets untouched. The automation uses a 45-minute cadence; derive
+open issue and PR state from live GitHub rather than relying on remembered
+numbers.
 
-Continue #7282 in
-`/home/rich/.codex/worktrees/security-audit-concurrency-7282/Project-Copperfin`
-on `fix/security-audit-concurrency-7282`, based on `origin/main`
-`34f50892b2f6ca725ce4fb928669fb6e7f1d89fe`. The current working delta adds a
-separate diagnostic field to `AuditAppendResult`, captures Windows API operation
-and Win32-error detail without changing localized errors, and makes the
-concurrency test print worker/event and chain verification/count context. This
-is diagnostic instrumentation to find the exact Windows failure, not a claim
-that Windows append reliability has been fixed. GNU 15.2 Release builds the
-focused targets cleanly and `test_security_audit_concurrency`,
-`test_security_controls`, and `test_workspace_agent_audit_sink` pass 3/3.
-These Linux runs do not execute the changed Windows code path.
+## Active slice — #7351 CDX/index FIFO admission (PR #7367)
 
-Retained baseline evidence for #7367 is under
-`/mnt/build-artifacts/copperfin/evidence/issue-7351-cdx-index-fifo/`, including
-the exact hosted shard artifact and the Linux-only 20/20 repeat. Local Linux
-success does not clear the Windows failure. New #7282 build and CI evidence
-belongs under `/mnt/build-artifacts/copperfin/evidence/issue-7282-audit-concurrency/`.
-The traceability row and changelog fragment have been added in the #7282
-worktree. Diff check and all 290 changelog fragments validate. Exact inputs,
-patch, build log, and focused CTest output are retained in the evidence folder.
+Issue #7351 is owner-authored, OPEN, and `agent-approved`. PR #7367 was at
+head `4b64cfb7d1c6f221d85c0603b8fd0909ca68c09a` before the #7282 merge. Its
+Windows shard and dependent inventory coverage failed; other checks passed.
+The CDX/index FIFO admission change is preserved in the dedicated worktree
+`/home/rich/.codex/worktrees/cdx-index-fifo-7351/Project-Copperfin` on
+`fix/cdx-index-fifo-7351`.
+
+PR #7368 is merged, and this branch has been rebased onto `origin/main`
+`e91706e383f2de258318318702829a87be4ebbd6`. The code commit is now
+`50a3f5d00`; focused validation ran at `da245c2e2`. The rebase had
+conflicts only in `agent-handoff.md` and the requirements traceability file;
+both are resolved, preserving the #7282 and #7351 records. The rebase was pushed to PR #7367. Its new exact head is recorded in the
+retained evidence; the exact current review and CI state must be read live.
+Retained #7351 evidence remains under
+`/mnt/build-artifacts/copperfin/evidence/issue-7351-cdx-index-fifo/`; the
+configured focused build remains under
+`/mnt/build-artifacts/copperfin/builds/cdx-index-fifo-7351/`.
 
 ## Next action
 
-PR #7368 is open on `fix/security-audit-concurrency-7282`; implementation is
-commit `4ea009cceb2d6d7d2522e589f8f1f88da4b6df7a`. A later DCO checkpoint
-commit updates only this handoff. The PR head, checks, review receipts, and
-conversations are live GitHub state and must be revalidated at the next
-scheduled turn; the earlier Codex trigger comment `7270471623` preceded the
-handoff-only update. At the next turn, inspect the latest exact head and trigger
-Codex review for it if no actual authorized review exists. If a Windows failure
-recurs, preserve its operation and Win32 code and diagnose/fix the cause without
-relaxing the chain invariant. Do not close #7282 or claim reliability from
-Linux-only evidence. Merge only after a clean exact-head authorized review, all
-required checks green, and all review conversations resolved. Then rebase/update
-#7351/#7367 on `main`, rerun hosted validation and review, and continue the
-dependency-first roadmap. Do not use a VM unless hosted evidence cannot settle
-the Windows-specific behavior; coordinate the shared VM slot before any such
-step.
+Rebase verification is complete on `da245c2e2b5cdd19b9d9060fecd3f489f87baae2`,
+based on `e91706e383f2de258318318702829a87be4ebbd6`. The six focused CTests
+pass, the native test-isolation contract passes, all 291 changelog fragments
+validate, and `git diff --check` is clean. Build and test logs, exact heads,
+and the rebased patch are retained under
+`/mnt/build-artifacts/copperfin/evidence/issue-7351-cdx-index-fifo/` in
+`rebase-*.log`, `rebase-heads.txt`, and `rebased-implementation.patch`; their
+hashes are in `rebase-validation.sha256`.
 
-## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
+PR #7367 is open with the rebase and local verification published. A fresh
+Codex review trigger was posted after the push; exact current head, review
+receipt, checks, and conversations are live GitHub state. This handoff-only
+checkpoint changes the branch head again, so after pushing this checkpoint,
+request review for that resulting exact head. At the next scheduled turn,
+recheck the live head and its review/check state without polling between runs.
+If GitHub review does not respond on the current exact head, use another
+available Codex instance as the owner directed. Keep #7282 open until
+revalidation provides useful Windows diagnostic evidence or otherwise shows
+the intermittent failure is resolved. Merge only after clean exact-head
+authorized review, all required checks green, and all review conversations
+resolved.
+
 
 This snapshot is retained for investigation history only. Its open-PR status and
 NEXT instructions below are stale; current status is in the compact sections

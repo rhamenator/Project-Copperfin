@@ -4,6 +4,7 @@
 
 #include "copperfin/vfp/cdx_header.h"
 #include "copperfin/platform/path.h"
+#include "../platform/regular_file_reader.h"
 
 #include "copperfin/localization/localization.h"
 
@@ -11,7 +12,6 @@
 #include <array>
 #include <cctype>
 #include <filesystem>
-#include <fstream>
 #include <limits>
 #include <mutex>
 #include <set>
@@ -1319,28 +1319,24 @@ CdxParseResult parse_cdx_header(const std::vector<std::uint8_t>& bytes, std::uin
 
 CdxParseResult parse_cdx_header_from_file(const std::string& path) {
     const std::filesystem::path native_path = copperfin::platform::path_from_utf8_string(path);
-    std::ifstream input(native_path, std::ios::binary);
-    if (!input) {
+    const auto input = copperfin::platform::detail::read_regular_file(native_path);
+    if (!input.ok) {
+        const auto failure = input.failure;
+        const bool open_or_metadata_failure =
+            failure == copperfin::platform::detail::RegularFileReadResult::Failure::open_failed ||
+            failure == copperfin::platform::detail::RegularFileReadResult::Failure::metadata_failed;
+        const std::string_view error_key =
+            open_or_metadata_failure
+                ? "Vfp.CdxHeader.Error.OpenFileFailed"
+                : "Vfp.CdxHeader.Error.ReadProbeFailed";
         return {
             .ok = false,
             .header = {},
             .tags = {},
-            .error = cdx_header_text("Vfp.CdxHeader.Error.OpenFileFailed")
+            .error = cdx_header_text(error_key)
         };
     }
-
-    std::error_code file_size_error;
-    const std::uint64_t file_size = static_cast<std::uint64_t>(
-        std::filesystem::file_size(native_path, file_size_error));
-    if (file_size_error) {
-        return {
-            .ok = false,
-            .header = {},
-            .tags = {},
-            .error = cdx_header_text("Vfp.CdxHeader.Error.ReadProbeFailed")
-        };
-    }
-    if (file_size < 16U) {
+    if (input.file_size < 16U) {
         return {
             .ok = false,
             .header = {},
@@ -1349,10 +1345,7 @@ CdxParseResult parse_cdx_header_from_file(const std::string& path) {
         };
     }
 
-    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(file_size), 0U);
-    input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    bytes.resize(static_cast<std::size_t>(input.gcount()));
-    return parse_cdx_header(bytes, file_size);
+    return parse_cdx_header(input.bytes, input.file_size);
 }
 
 }  // namespace copperfin::vfp
