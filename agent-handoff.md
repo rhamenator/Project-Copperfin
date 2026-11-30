@@ -55,22 +55,20 @@ with two build jobs; local I/O pressure remained low and the build stayed on
 the Kingston artifact volume.
 
 PR #7370 carries this slice against `main`; the product implementation commit
-is `5f999e0ad1afdc8f1325ef6d4aa099613f7bc5d0`. Derive its current state, exact
-head, checks, review submissions, and unresolved conversations from live
-GitHub metadata every turn. A prior `@codex review` request (comment
-`7281042311`) was submitted at head
-`fae65996eb07b4d55e02d5ceae8a61ad798e0ebd`; this handoff refresh advances the
-branch again, so that review evidence is not final-head evidence. Do not claim
-#6334 or #6413 is closed by this work.
+is `5f999e0ad1afdc8f1325ef6d4aa099613f7bc5d0`. Derive its current state and
+exact head, checks, review submissions, and unresolved conversations from live
+GitHub metadata every turn. Review and check evidence is valid only for the
+exact current PR head. If no Codex review request/report is tied to that head,
+request `@codex review`; if no GitHub response arrives by a scheduled turn, use
+the owner-authorized local Codex fallback and tie its report to the same SHA.
+Do not claim #6334 or #6413 is closed by this work.
 
-Next: push this final handoff refresh and request `@codex review` on the new
-exact head. If checks/review remain pending, leave them until the next scheduled
-turn; do not poll between turns. If findings arrive, address them on the PR
-and re-evaluate exact-head evidence. If no GitHub reviewer responds, use the
-owner-authorized local Codex fallback and tie its report to the exact head. Merge
-only after a clean authorized exact-head review, all required checks pass, and
-all review conversations are resolved. Once merged, synchronize the primary
-checkout and select the next live admitted issue by dependency reach.
+Next: at the scheduled cadence, rederive PR #7370's live exact-head review and
+check state; do not poll between turns. Address actionable findings and recheck
+the resulting head. Merge only after a clean authorized exact-head review, all
+required checks pass, and all review conversations are resolved. Once merged,
+synchronize the primary checkout and select the next live admitted issue by
+dependency reach.
 
 ## Current objective — dependency-first issue work
 
