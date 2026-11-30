@@ -13,6 +13,9 @@ struct AuditAppendResult {
     bool ok = false;
     std::string error;
     std::string entry_hash;
+    // Nonlocalized platform-operation detail for diagnostics and tests. Empty
+    // on success and when the failure is not tied to a platform operation.
+    std::string diagnostic{};
 };
 
 struct AuditChainVerifyResult {

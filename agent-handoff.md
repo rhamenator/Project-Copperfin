@@ -1,82 +1,64 @@
 # Agent Handoff
 
-## Last shipped slice — PR #7364 (#6413 print-expression list)
+## Last shipped slice — PR #7366 (#7326 APPEND FROM regular-file admission)
 
-PR #7364 merged to `main` as
-`93d01f88e78c89a9dca04bc0d9d99ca9c04de491`; PR #7365 subsequently merged the
-promo-readiness handoff. Current `origin/main` and this slice worktree base are
-`a572c4d89b13718df1fa6c6b395241e15f0cf8de`. The promo video has since been
-uploaded per the owner, and issue work has resumed.
+PR #7366 merged to `main` as `34f50892b2f6ca725ce4fb928669fb6e7f1d89fe`.
+The primary checkout is clean in tracked files at that head; preserve its
+untracked local assets. #7326 is closed. The focused implementation, traceability,
+changelog, and hosted checks are in the merged PR.
 
-The primary checkout's 71 untracked files remain preserved and untouched. Their
-read-only disposition is recorded at
-`/mnt/build-artifacts/copperfin/untracked-assets-review-2026-11-29/assessment.md`
-(SHA-256 `89de8c798a3150b40ab02d079846e86031c7ba4b0b95386b4314f0bbe0c92e09`)
-and `inventory-sha256.tsv` (SHA-256
-`b32b87c17dbb696ccbf0498025adb5bcee2258c579c4bc53a6fb233a128c8ec8`). Keep
-`AGENTS.md`, the scratch channel message, the host-specific VM guide, and raw
-corpus/probe material local; promote only relevant evidence into focused tests.
+## Current issue priority and active slice — #7282 Windows audit concurrency
 
-## Current objective — dependency-first issue work
+The owner resumed dependency-first issue work and directed that agent work be
+approved by label, with the Windows installer signing issue as the sole human
+approval exception if identified. The owner has now instructed that all five
+open issues previously found without `agent-approved` receive that label:
+#7231, #7210, #7208, #7206, and #7205. Live GitHub readback confirms all five
+labels are applied. The installer-signing exception has not been identified;
+no label was removed or inferred for any other issue.
 
-The owner resumed open-issue work on 2026-11-29 and directed that foundational,
-wide-reach issues be prioritized by downstream consumers and dependencies. The
-live roadmap identifies cluster 34 (nonblocking regular-file admission),
-cluster 14 (path identity/TOCTOU), and cluster 15 (input bounds) as the first
-high-reach issue groups after the completed video baseline. The active scheduled
-task is attached to this chat at a 45-minute cadence.
+The next dependency is the Windows-specific audit append failure blocking the
+higher-reach #7351 file-admission PR #7367. #7282 is owner-authored, open, and
+`agent-approved`. The exact failed hosted head is #7367
+`4b64cfb7d1c6f221d85c0603b8fd0909ca68c09a`; its Windows shard failed
+`test_security_audit_concurrency` with only a generic localized append error,
+then the dependent inventory job failed because the shard omitted its after
+inventory. Other hosted checks passed. Preserve PR #7367 until #7282 is
+resolved; after #7282 merges, update #7367 from current `main` and rerun all
+required checks and exact-head review.
 
-## Active slice — #7326 shared APPEND FROM source admission
+Continue #7282 in
+`/home/rich/.codex/worktrees/security-audit-concurrency-7282/Project-Copperfin`
+on `fix/security-audit-concurrency-7282`, based on `origin/main`
+`34f50892b2f6ca725ce4fb928669fb6e7f1d89fe`. The current working delta adds a
+separate diagnostic field to `AuditAppendResult`, captures Windows API operation
+and Win32-error detail without changing localized errors, and makes the
+concurrency test print worker/event and chain verification/count context. This
+is diagnostic instrumentation to find the exact Windows failure, not a claim
+that Windows append reliability has been fixed. GNU 15.2 Release builds the
+focused targets cleanly and `test_security_audit_concurrency`,
+`test_security_controls`, and `test_workspace_agent_audit_sink` pass 3/3.
+These Linux runs do not execute the changed Windows code path.
 
-Issue #7326 was revalidated on 2026-11-29 as OPEN, owner-authored by
-`rhamenator`, and labeled `agent-approved`. Current `origin/main` is
-`a572c4d89b13718df1fa6c6b395241e15f0cf8de`. Continue in
-`/home/rich/.codex/worktrees/append-from-regular-file-7326/Project-Copperfin`
-on `fix/append-from-regular-file-7326`.
-
-This is selected first within cluster 34 because the one whole-file reader in
-`src/runtime/prg_engine_dispatch.inl` serves SDF, JSON, CSV, DELIMITED, TAB,
-DIF, SYLK, and XLS `APPEND FROM` paths. Reuse the existing descriptor/handle-
-bound nonblocking regular-file reader, promoting it from the VFP-only header
-location into a neutral platform helper so the runtime and existing VFP callers
-share the same primitive. Keep each caller's diagnostics and compatibility
-semantics local. Preserve `require_verified_file_byte_overrides`; do not broaden
-this slice into unrelated input-size bounds, `FOPEN`, memo/LVAL sidecars, CDX,
-audit logs, or TOCTOU publication work.
-
-The exact issue reproduction retained a 1.5-second public-session watchdog for
-an unpaired SDF FIFO. The acceptance boundary is prompt rejection of FIFO and
-other nonregular inputs after opening nonblocking and validating the opened
-object; ordinary regular imports and verified-byte overrides remain unchanged.
-The implementation and public-session regression are now in place. The
-existing reader is promoted to `src/platform/regular_file_reader.h`; APPEND
-FROM uses it after the verified-byte override branch. The test exercises the
-regular SDF control and all eight formats against direct and symlink-to-FIFO
-sources, verifies the type-specific open diagnostic within a 1.5-second
-watchdog, and confirms destination bytes and records remain unchanged.
-
-PR #7247 remains open, conflicting, and has failed native/sanitizer checks;
-stacked #7248 remains open with green checks on its current head. They remain
-preserved and outside this code slice; revisit their chain after the bounded
-cluster-34 slice. No VM is planned. Use `/mnt/build-artifacts` for generated
-build artifacts because the system filesystem has limited headroom.
+Retained baseline evidence for #7367 is under
+`/mnt/build-artifacts/copperfin/evidence/issue-7351-cdx-index-fifo/`, including
+the exact hosted shard artifact and the Linux-only 20/20 repeat. Local Linux
+success does not clear the Windows failure. New #7282 build and CI evidence
+belongs under `/mnt/build-artifacts/copperfin/evidence/issue-7282-audit-concurrency/`.
+The traceability row and changelog fragment have been added in the #7282
+worktree. Diff check and all 290 changelog fragments validate. Exact inputs,
+patch, build log, and focused CTest output are retained in the evidence folder.
 
 ## Next action
 
-The configured GNU 15.2 Debug build is at
-`/mnt/build-artifacts/copperfin/builds/append-from-regular-file-7326`. Focused
-CTest passed 5/5: `test_prg_engine_append_from_regular_file_admission`,
-`test_dbf_primary_regular_file_admission`,
-`test_dbc_catalog_regular_file_admission`,
-`test_access_saveastext_design_regular_file_admission`, and
-`test_prg_engine_data_io`. The APPEND FROM test is classified in
-`tests/CopperfinTestIsolation.cmake`; it passed again after asserting the
-existing type-specific diagnostic. `test_prg_engine_verified_dbf_security`
-passed, covering the verified-byte override path. All 289 changelog fragments
-validate and `git diff --check` is clean. Next finish staged-diff review and
-evidence capture, commit with DCO, push, open the PR, and request authorized
-Codex review. Hosted CI and exact-head review remain pending; do not merge
-before both pass and all conversations are resolved.
+Push a narrowly scoped #7282 PR so hosted Windows CI emits the operation
+and Win32 code on any recurrence. Diagnose and repair the cause if supported by
+that evidence, without relaxing the chain invariant or masking failure. Merge
+only after actual clean exact-head authorized review, all required checks green,
+and all review conversations resolved. Then rebase/update #7351/#7367 on
+`main`, rerun hosted validation and review, and continue the dependency-first
+roadmap. Do not use a VM unless hosted evidence cannot settle the Windows-specific
+behavior; coordinate the shared VM slot before any such step.
 
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 
