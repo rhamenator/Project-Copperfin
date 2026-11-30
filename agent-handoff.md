@@ -29,6 +29,38 @@ reliability are therefore not established. Keep owner-authored issue #7282
 OPEN and `agent-approved`; preserve evidence under
 `/mnt/build-artifacts/copperfin/evidence/issue-7282-audit-concurrency/`.
 
+## Active slice — VFP9 repeat SCAN after EOF (#7358)
+
+Implementing the owner-approved core-runtime issue #7358 from exact
+`origin/main` base `91f97a070808dce78e9502c12210321eed375d5d` in dedicated
+worktree `/home/rich/.codex/worktrees/prg-scan-reset-from-eof-7358/Project-Copperfin`,
+branch `fix/prg-scan-reset-from-eof-7358`. The regression copies the frozen
+VFP9 fixture to a temporary directory and asserts the native same-order
+repeat, order-switch repeat, EOF state, and `GO TOP` control. The public-main
+baseline emitted no rows for both repeat scans; the runtime now starts an
+unbounded, unfiltered EOF scan at the top of the active order. Explicit
+`FOR`/`WHILE` scopes and active filters retain their previous start behavior.
+
+Focused GNU 15.2 Release `test_prg_engine_seek_index` passed, as did related
+CTest coverage for ordered iteration, relations, control flow, SQL cursor
+seek/order, and table mutation (6/6 total). The test initially had an incorrect
+ascending expectation; it was corrected against the retained VFP9 capture
+before the fix was applied. Frozen input hashes, baseline failure, post-fix
+results, and commands are retained at
+`/mnt/build-artifacts/copperfin/evidence/issue-7358-repeat-scan/`. External
+Release build: `/mnt/build-artifacts/copperfin/builds/prg-scan-reset-7358`.
+No VM is required for this slice; the native VFP9 replay is already retained.
+The focused clean Release build/verification took about 32 minutes wall clock
+with two build jobs; local I/O pressure remained low and the build stayed on
+the Kingston artifact volume.
+
+Next: finish the diff/requirements review, verify the changelog and signed DCO
+commit, push this exact branch, open a PR, request exact-head Codex review
+through GitHub if an authorized reviewer is available (otherwise use the
+owner-authorized local Codex fallback), and wait for hosted checks and resolved
+review conversations before merge. Do not claim #6334 or #6413 is closed by
+this work.
+
 ## Current objective — dependency-first issue work
 
 Continue owner-authorized issues by downstream reach and dependency. Read the
@@ -40,9 +72,10 @@ unless hosted verification cannot answer the question.
 
 ## Next action
 
-At the next scheduled turn, read current main guidance and this handoff, derive
-any active PR head, review, conversation, and check state from live GitHub, then
-revalidate the Windows concurrency follow-up and inspect live admitted issues
-against the dependency roadmap. Select one highest-reach eligible slice from
-current `main`; record its exact issue, branch, requirements, evidence, and next
-concrete action here. Do not poll between scheduled runs.
+Continue the active #7358 slice above. Once its PR is merged and the primary
+checkout is synchronized, revalidate the Windows concurrency follow-up (#7282)
+and inspect live admitted issues against the dependency roadmap before
+selecting the next highest-reach eligible slice. Derive all PR, review,
+conversation, and check state from live GitHub data at each scheduled run; do
+not poll between scheduled runs. The scheduled automation remains at its
+45-minute cadence and its prompt contains no static issue or PR queue.
