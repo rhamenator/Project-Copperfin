@@ -4705,6 +4705,15 @@ copperfin_add_test(test_dbf_primary_regular_file_admission cf_xbase_runtime
     prg_engine_test_support.cpp
 )
 
+# RQ-CF-VFP-INDEX-REGULAR-FILE-001: index probes reject POSIX FIFOs without
+# blocking and bind regular-file admission to the opened object.
+copperfin_add_test(test_vfp_index_file_admission cf_vfp_assets
+    test_vfp_index_file_admission.cpp
+)
+target_compile_definitions(test_vfp_index_file_admission PRIVATE
+    COPPERFIN_TEST_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+)
+
 # RQ-CF-PRG-APPEND-FROM-REGULAR-FILE-001: text imports reject special files
 # before a blocking open and leave the destination unchanged.
 copperfin_add_test(test_prg_engine_append_from_regular_file_admission cf_xbase_runtime

@@ -26,10 +26,12 @@ namespace copperfin::platform::detail {
 struct RegularFileReadResult {
     bool ok = false;
     std::vector<std::uint8_t> bytes;
+    std::uint64_t file_size = 0U;
     enum class Failure {
         none,
         open_failed,
         not_regular,
+        metadata_failed,
         read_failed,
     } failure = Failure::open_failed;
 };
@@ -59,7 +61,7 @@ inline RegularFileReadResult read_regular_file(
     }
     BY_HANDLE_FILE_INFORMATION information{};
     if (::GetFileInformationByHandle(handle.get(), &information) == 0) {
-        result.failure = RegularFileReadResult::Failure::read_failed;
+        result.failure = RegularFileReadResult::Failure::metadata_failed;
         return result;
     }
     if ((information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0U) {
@@ -69,6 +71,7 @@ inline RegularFileReadResult read_regular_file(
     const std::uint64_t file_size =
         (static_cast<std::uint64_t>(information.nFileSizeHigh) << 32U) |
         information.nFileSizeLow;
+    result.file_size = file_size;
     if (file_size <= max_bytes && file_size <= result.bytes.max_size()) {
         result.bytes.reserve(static_cast<std::size_t>(file_size));
     }
@@ -96,13 +99,18 @@ inline RegularFileReadResult read_regular_file(
     }
     struct stat status {};
     if (::fstat(descriptor.get(), &status) != 0) {
-        result.failure = RegularFileReadResult::Failure::read_failed;
+        result.failure = RegularFileReadResult::Failure::metadata_failed;
         return result;
     }
     if (!S_ISREG(status.st_mode)) {
         result.failure = RegularFileReadResult::Failure::not_regular;
         return result;
     }
+    if (status.st_size < 0) {
+        result.failure = RegularFileReadResult::Failure::metadata_failed;
+        return result;
+    }
+    result.file_size = static_cast<std::uint64_t>(status.st_size);
     const int descriptor_flags = ::fcntl(descriptor.get(), F_GETFL);
     if (descriptor_flags < 0 ||
         ::fcntl(descriptor.get(), F_SETFL, descriptor_flags & ~O_NONBLOCK) != 0) {
