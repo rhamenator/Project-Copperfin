@@ -47,23 +47,24 @@ is claimed. Keep #7235 separate.
 
 ## Active PR — malformed VFP `_NullFlags` bitmap (#7226)
 
-PR #7371 is open against `main` and closes owner-approved issue #7226. The
-implementation commit is `dea02262566d0fdd8ad7a04b60d0e495370a329e`; retained
-baseline and post-fix evidence is at
+PR #7371 is open against `main` and closes owner-approved #7226. Implementation
+and focused/broader local evidence are retained at
 `/mnt/build-artifacts/copperfin/evidence/issue-7226-nullflags-short-bitmap/`.
-The prior exact PR head `4bc9ecde4ca10edc825e759fb299b64d8eb55582` received a
-read-only local Codex adversarial review with no actionable findings. GitHub
-checks on that prior head had passed initial gates and the native/platform
-matrix, installer, sanitizer and stress checks were still pending. Since this
-handoff refresh changes the PR head, review/check evidence must be revalidated
-on the resulting head.
+At PR head `1807c93eced3298e781a2d9b6a7eab62162510f2`, macOS Clang failed
+`test_locale_review_status`: the new diagnostic key had no per-locale review
+ledger record in either `es-419` or `pt-BR`. Updated each ledger with the
+checker’s generated candidate/unreviewed entry; the changed translations are
+not represented as reviewed. `test_locale_review_status` and `test_localization`
+now pass locally. This tracked ledger/handoff update changes the PR head, so
+prior review and CI evidence does not qualify the new head. The prior exact-head
+local Codex review found no actionable code defects. #7235 stays separate.
 
 ## Next action
 
-Commit and push this handoff refresh, request `@codex review` on the resulting
-exact PR head, and use a local Codex review on that exact head if GitHub does not
-respond by the next scheduled check. Do not poll between turns. At the next
-scheduled run, derive current review, conversations and checks from live GitHub
-state. Merge only with a clean authorized exact-head review, all required
-checks green and all review conversations resolved. Keep #7282 deferred until
-its stated re-entry condition is met.
+Commit and push this bounded ledger repair and handoff, then request
+`@codex review` on the resulting exact PR head. At the next scheduled check-in,
+inspect current hosted checks, review and conversations; if no authorized
+GitHub response is tied to that head, use a local Codex review tied to the same
+SHA. Do not poll between turns. Merge only with clean exact-head authorized
+review, green required checks and resolved conversations. Keep #7282 deferred
+until its stated re-entry condition is met.
