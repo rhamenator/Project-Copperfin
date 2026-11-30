@@ -53,17 +53,18 @@ and the rebased patch are retained under
 `rebase-*.log`, `rebase-heads.txt`, and `rebased-implementation.patch`; their
 hashes are in `rebase-validation.sha256`.
 
-PR #7367 review and hosted checks were requested for exact head
-`17597f967fd9d763e6094135de1ed75aad20fbf2`. Codex reported that review as
-running at that head while hosted checks were in progress; a handoff-only
-checkpoint now changes the head, so revalidate after the next lease-protected
-push and trigger review again for that new exact head. At the next scheduled
-turn, recheck the live head, review receipt, checks, and conversations without
-polling between runs. If GitHub review does not respond, use another available
-Codex instance as the owner directed. Keep #7282 open until revalidation
-provides useful Windows diagnostic evidence or otherwise shows the intermittent
-failure is resolved. Merge only after clean exact-head authorized review, all
-required checks green, and all review conversations resolved.
+PR #7367 is open with the rebase and local verification published. A fresh
+Codex review trigger was posted after the push; exact current head, review
+receipt, checks, and conversations are live GitHub state. This handoff-only
+checkpoint changes the branch head again, so after pushing this checkpoint,
+request review for that resulting exact head. At the next scheduled turn,
+recheck the live head and its review/check state without polling between runs.
+If GitHub review does not respond on the current exact head, use another
+available Codex instance as the owner directed. Keep #7282 open until
+revalidation provides useful Windows diagnostic evidence or otherwise shows
+the intermittent failure is resolved. Merge only after clean exact-head
+authorized review, all required checks green, and all review conversations
+resolved.
 
 
 This snapshot is retained for investigation history only. Its open-PR status and
