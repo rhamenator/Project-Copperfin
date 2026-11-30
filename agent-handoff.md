@@ -63,12 +63,21 @@ request `@codex review`; if no GitHub response arrives by a scheduled turn, use
 the owner-authorized local Codex fallback and tie its report to the same SHA.
 Do not claim #6334 or #6413 is closed by this work.
 
-Next: at the scheduled cadence, rederive PR #7370's live exact-head review and
-check state; do not poll between turns. Address actionable findings and recheck
-the resulting head. Merge only after a clean authorized exact-head review, all
-required checks pass, and all review conversations are resolved. Once merged,
-synchronize the primary checkout and select the next live admitted issue by
-dependency reach.
+At exact review head `8981a57f9028f344a4e273e50d916a1cdc1c20f5`, Codex found
+that `SCAN NEXT 1` and `SCAN RECORD 1` were also restarting at EOF because the
+parser preserved only REST scope metadata. The branch now preserves explicit
+scope kind/value, and regression coverage confirms EOF-bounded scans cannot
+replay a mutating body over the full table. The focused Release target passes
+with this correction. Check the current PR head to determine whether the fix is
+pushed, the exact-head review has been refreshed, and the review conversation
+is resolved; GitHub metadata is authoritative for those states.
+
+Next: at the scheduled cadence derive PR #7370's exact current head, review,
+conversation, and check state from GitHub. Do not poll between turns. Address
+any remaining actionable findings on the same slice. Merge only after clean
+authorized exact-head review, all required checks pass, and all review
+conversations are resolved. Once merged, synchronize the primary checkout and
+select the next live admitted issue by dependency reach.
 
 ## Current objective — dependency-first issue work
 

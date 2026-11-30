@@ -1327,6 +1327,21 @@ void test_vfp9_repeat_scan_after_eof_restarts_at_selected_order_top() {
         "SCAN\n"
         "  cAscendingGoTopControl = cAscendingGoTopControl + ALLTRIM(name) + ','\n"
         "ENDSCAN\n"
+        "lEofBeforeNextScope = EOF()\n"
+        "SCAN NEXT 1\n"
+        "  REPLACE name WITH 'MUTATED'\n"
+        "ENDSCAN\n"
+        "lEofAfterNextScope = EOF()\n"
+        "lEofBeforeRecordScope = EOF()\n"
+        "SCAN RECORD 1\n"
+        "  REPLACE name WITH 'MUTATED'\n"
+        "ENDSCAN\n"
+        "lEofAfterRecordScope = EOF()\n"
+        "GO TOP\n"
+        "cNamesAfterScope = ''\n"
+        "SCAN\n"
+        "  cNamesAfterScope = cNamesAfterScope + ALLTRIM(name) + ','\n"
+        "ENDSCAN\n"
         "RETURN\n");
 
     auto session = copperfin::runtime::PrgRuntimeSession::create(
@@ -1355,6 +1370,12 @@ void test_vfp9_repeat_scan_after_eof_restarts_at_selected_order_top() {
                   "a SCAN after changing to ASCTAG should restart at its top without GO TOP");
     expect_global("cascendinggotopcontrol", "ALPHA,BRAVO,CHARLIE,",
                   "the explicit GO TOP control should still scan the ascending order");
+    expect_global("leofbeforenextscope", "true", "the NEXT scope control should begin at EOF");
+    expect_global("leofafternextscope", "true", "the EOF NEXT scope must not restart an unbounded scan");
+    expect_global("leofbeforerecordscope", "true", "the RECORD scope control should begin at EOF");
+    expect_global("leofafterrecordscope", "true", "the EOF RECORD scope must not restart an unbounded scan");
+    expect_global("cnamesafterscope", "ALPHA,BRAVO,CHARLIE,",
+                  "bounded scans at EOF must not replay a mutating body over the whole table");
 
     fs::remove_all(temp_root, ignored);
 }
