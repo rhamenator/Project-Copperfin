@@ -4,6 +4,7 @@
 
 #include "copperfin/runtime/prg_engine.h"
 #include "copperfin/runtime/index_seek_optimizer.h"
+#include "../platform/regular_file_reader.h"
 #include "copperfin/platform/environment.h"
 #include "copperfin/platform/exclusive_file.h"
 #include "copperfin/platform/file_version.h"

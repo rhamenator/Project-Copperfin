@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../platform/scoped_resource.h"
+#include "scoped_resource.h"
 
 #include <algorithm>
 #include <array>
@@ -21,7 +21,7 @@
 #include <unistd.h>
 #endif
 
-namespace copperfin::vfp::detail {
+namespace copperfin::platform::detail {
 
 struct RegularFileReadResult {
     bool ok = false;
@@ -46,7 +46,7 @@ inline RegularFileReadResult read_regular_file(
     std::array<std::uint8_t, 64U * 1024U> buffer{};
 
 #if defined(_WIN32)
-    platform::ScopedHandle handle(::CreateFileW(
+    ScopedHandle handle(::CreateFileW(
         path.c_str(), GENERIC_READ,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
         nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
@@ -89,7 +89,7 @@ inline RegularFileReadResult read_regular_file(
             result.bytes.end(), buffer.begin(), buffer.begin() + bytes_read);
     }
 #else
-    platform::ScopedFd descriptor(::open(
+    ScopedFd descriptor(::open(
         path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK));
     if (!descriptor.valid()) {
         return result;
@@ -141,4 +141,4 @@ inline RegularFileReadResult read_regular_file(
     return result;
 }
 
-}  // namespace copperfin::vfp::detail
+}  // namespace copperfin::platform::detail

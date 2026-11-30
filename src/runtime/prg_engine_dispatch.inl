@@ -10758,17 +10758,15 @@
                         return true;
                     }
 
-                    std::ifstream input(path, std::ios::binary);
-                    if (!input.good())
+                    const auto input = copperfin::platform::detail::read_regular_file(path);
+                    if (!input.ok)
                     {
                         last_error_message = runtime_text(
                             "Runtime.Prg.Dispatch.Error.AppendFromTypeOpenSourceFailed",
                             {{"type", type}});
                         return false;
                     }
-                    std::ostringstream buffer;
-                    buffer << input.rdbuf();
-                    bytes = buffer.str();
+                    bytes.assign(input.bytes.begin(), input.bytes.end());
                     return true;
                 };
 

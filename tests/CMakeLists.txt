@@ -4705,6 +4705,13 @@ copperfin_add_test(test_dbf_primary_regular_file_admission cf_xbase_runtime
     prg_engine_test_support.cpp
 )
 
+# RQ-CF-PRG-APPEND-FROM-REGULAR-FILE-001: text imports reject special files
+# before a blocking open and leave the destination unchanged.
+copperfin_add_test(test_prg_engine_append_from_regular_file_admission cf_xbase_runtime
+    test_prg_engine_append_from_regular_file_admission.cpp
+    prg_engine_test_support.cpp
+)
+
 copperfin_add_test(test_vfp_sidecar_path cf_design_model
     test_vfp_sidecar_path.cpp
 )

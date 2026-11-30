@@ -645,7 +645,7 @@ They also retain their cluster-15 resource-bound overlap where applicable.
 The invariant is that malformed or unbounded PRG source must fail before it
 changes execution or compilation state.
 
-### 34. Nonblocking regular-file admission for path inputs — `NOT STARTED`
+### 34. Nonblocking regular-file admission for path inputs — `IN PROGRESS`
 
 Recent owner-approved issues expose a shared boundary: path-based readers,
 validators, and runtime commands may block on an unpaired POSIX FIFO or process
@@ -656,6 +656,12 @@ include #7351 (CDX/index probes), #7350 (audit-chain verification), #7333 and
 #7268 (DBF memo sidecar), #7271 (Access LVAL), and #7289 (SQLite federation).
 This is a representative cross-subsystem list, not a complete issue registry;
 revalidate each issue before work.
+
+The first selected implementation slice is owner-approved #7326: promote the
+existing descriptor-bound reader into the neutral platform layer and reuse it
+for the shared APPEND FROM text-source load path (SDF, JSON, CSV, DELIMITED,
+TAB, DIF, SYLK, and XLS). This prioritizes the shared reader serving eight
+formats while retaining each caller's own diagnostic and parsing behavior.
 
 The shared acceptance seam is to make the open/type-check/read sequence
 nonblocking and identity-safe for the supported platform, then reject an
