@@ -45,10 +45,17 @@ The supplemental requirement row is `RQ-CF-DBF-NULLFLAGS-STRUCTURE-001`, linked
 to `RQ-CF-PRG-059` and `HZ-data-corruption-01`; no malformed-file VFP9 behavior
 is claimed. Keep #7235 separate.
 
+## Active PR — malformed VFP `_NullFlags` bitmap (#7226)
+
+PR #7371 is open against `main` at
+https://github.com/rhamenator/Project-Copperfin/pull/7371 and closes #7226. The code commit `dea02262566d0fdd8ad7a04b60d0e495370a329e`
+was pushed and verified as signed. The PR currently has queued hosted checks;
+no review has been requested yet. Its review must target the final exact head.
+
 ## Next action
 
-Run final diff, localization, requirements, and changelog checks; preserve exact
-source/evidence hashes, then create a signed DCO commit and open the PR. Request
-Codex review on the exact PR head, resolve all review conversations, and require
-every hosted check before merge. Keep #7282 deferred until its stated re-entry
-condition is met.
+Finish this handoff update as a signed DCO commit, push it, then request Codex
+review on the resulting exact PR head. At the next scheduled turn, inspect only
+live review/check state and act on actionable feedback. Merge only after clean
+exact-head review, green required checks, and resolved review conversations.
+Keep #7282 deferred until its stated re-entry condition is met.
