@@ -51,14 +51,19 @@ patch, build log, and focused CTest output are retained in the evidence folder.
 
 ## Next action
 
-Push a narrowly scoped #7282 PR so hosted Windows CI emits the operation
-and Win32 code on any recurrence. Diagnose and repair the cause if supported by
-that evidence, without relaxing the chain invariant or masking failure. Merge
-only after actual clean exact-head authorized review, all required checks green,
-and all review conversations resolved. Then rebase/update #7351/#7367 on
-`main`, rerun hosted validation and review, and continue the dependency-first
-roadmap. Do not use a VM unless hosted evidence cannot settle the Windows-specific
-behavior; coordinate the shared VM slot before any such step.
+PR #7368 is open at exact head
+`4ea009cceb2d6d7d2522e589f8f1f88da4b6df7a`. Codex review was explicitly
+triggered by comment `7270471623`. At the checkpoint, required CI checks were
+running and no submitted review was visible. At the next scheduled turn, inspect
+that exact head's checks, actual review, and conversations. If a Windows
+failure recurs, preserve its operation and Win32 code and diagnose/fix the cause
+without relaxing the chain invariant. Do not close #7282 or claim reliability
+from Linux-only evidence. Merge only after a clean exact-head authorized review,
+all required checks green, and all review conversations resolved. Then
+rebase/update #7351/#7367 on `main`, rerun hosted validation and review, and
+continue the dependency-first roadmap. Do not use a VM unless hosted evidence
+cannot settle the Windows-specific behavior; coordinate the shared VM slot
+before any such step.
 
 ## Historical handoff snapshot — ALIAS() result casing (#7360; superseded)
 
