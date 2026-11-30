@@ -6,7 +6,7 @@
 #include "copperfin/platform/path.h"
 
 #include "copperfin/localization/localization.h"
-#include "dbf_regular_file_reader.h"
+#include "../platform/regular_file_reader.h"
 
 #include <filesystem>
 #include <mutex>
@@ -417,12 +417,13 @@ AccessDesignParseResult parse_access_saveastext_design(const std::string& text) 
 }
 
 AccessDesignParseResult parse_access_saveastext_design_from_file(const std::string& path) {
-    const detail::RegularFileReadResult input = detail::read_regular_file(
+    const copperfin::platform::detail::RegularFileReadResult input =
+        copperfin::platform::detail::read_regular_file(
         platform::path_from_utf8_string(path));
     if (!input.ok) {
         AccessDesignParseResult result;
         const std::string_view error_key =
-            input.failure == detail::RegularFileReadResult::Failure::open_failed
+            input.failure == copperfin::platform::detail::RegularFileReadResult::Failure::open_failed
                 ? "Vfp.AccessDesign.Error.OpenFileFailed"
                 : "Vfp.AccessDesign.Error.ReadFileFailed";
         result.error = access_saveastext_design_text(error_key);

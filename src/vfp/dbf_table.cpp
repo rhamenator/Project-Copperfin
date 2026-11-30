@@ -6,7 +6,7 @@
 #include "copperfin/vfp/dbf_text_encoding.h"
 
 #include "dbf_table_raw_mutation.h"
-#include "dbf_regular_file_reader.h"
+#include "../platform/regular_file_reader.h"
 #include "../security/secure_clear.h"
 #include "../security/sha256_native.h"
 
@@ -2259,7 +2259,8 @@ DbfTableParseResult parse_dbf_table_from_file(
         resolved_memo_sidecar_path = selected_sidecar_path(memo_resolution);
     }
 
-    detail::RegularFileReadResult input = detail::read_regular_file(
+    copperfin::platform::detail::RegularFileReadResult input =
+        copperfin::platform::detail::read_regular_file(
         platform::path_from_utf8_string(path));
     if (!input.ok) {
         return {.ok = false, .error = dbf_table_text("Vfp.DbfTable.Error.OpenTableFailed")};
@@ -2422,7 +2423,8 @@ DbfFieldsOnlyParseResult parse_dbf_fields_from_file(const std::string& path) {
     // The stored header length is a uint16. Read at most that entire range
     // from one admitted descriptor/handle so the fixed-header probe and the
     // descriptor block cannot observe different replacement objects.
-    detail::RegularFileReadResult input = detail::read_regular_file(
+    copperfin::platform::detail::RegularFileReadResult input =
+        copperfin::platform::detail::read_regular_file(
         platform::path_from_utf8_string(path),
         std::numeric_limits<std::uint16_t>::max());
     if (!input.ok) {

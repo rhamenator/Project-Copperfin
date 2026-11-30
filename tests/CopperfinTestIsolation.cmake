@@ -2572,6 +2572,22 @@ function(copperfin_configure_native_test_isolation)
         PLATFORM portable
         AUDIT complete
     )
+    # RQ-CF-PRG-APPEND-FROM-REGULAR-FILE-001: exclusive test-owned program,
+    # table and FIFO paths; POSIX watchdog children are bounded and reaped.
+    # Runtime startup reads the configured locale directory without mutation.
+    copperfin_set_test_isolation(test_prg_engine_append_from_regular_file_admission
+        PARALLEL_SAFE
+        FILESYSTEM test-owned-unique
+        ENVIRONMENT none
+        CHILD_PROCESSES bounded
+        NETWORK none
+        CLOCK monotonic-deadline
+        RANDOMNESS test-owned-unique
+        GLOBAL_STATE none
+        SAMPLES none
+        PLATFORM portable
+        AUDIT complete
+    )
 
     foreach(test_name IN ITEMS
             test_prg_engine_aggregate_array_functions
