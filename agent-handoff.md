@@ -54,12 +54,19 @@ The focused clean Release build/verification took about 32 minutes wall clock
 with two build jobs; local I/O pressure remained low and the build stayed on
 the Kingston artifact volume.
 
-Next: finish the diff/requirements review, verify the changelog and signed DCO
-commit, push this exact branch, open a PR, request exact-head Codex review
-through GitHub if an authorized reviewer is available (otherwise use the
-owner-authorized local Codex fallback), and wait for hosted checks and resolved
-review conversations before merge. Do not claim #6334 or #6413 is closed by
-this work.
+PR #7370 is open against `main`. Its product implementation commit is
+`5f999e0ad1afdc8f1325ef6d4aa099613f7bc5d0`; checks initially queued at that
+head. This handoff refresh is itself a new PR commit, so any review and check
+evidence must be checked against the latest live PR head before merge. The
+scheduled automation will request exact-head Codex review and retain the local
+Codex fallback if no GitHub response arrives. Do not claim #6334 or #6413 is
+closed by this work.
+
+Next: push this handoff refresh, request `@codex review` on the resulting exact
+head, then wait for all hosted checks to pass and all review conversations to
+be resolved before merging. The branch and live PR metadata identify the exact
+latest head; do not reuse evidence for `5f999e0ad1afdc8f1325ef6d4aa099613f7bc5d0`
+after the handoff commit advances it.
 
 ## Current objective — dependency-first issue work
 
@@ -72,10 +79,10 @@ unless hosted verification cannot answer the question.
 
 ## Next action
 
-Continue the active #7358 slice above. Once its PR is merged and the primary
-checkout is synchronized, revalidate the Windows concurrency follow-up (#7282)
-and inspect live admitted issues against the dependency roadmap before
-selecting the next highest-reach eligible slice. Derive all PR, review,
-conversation, and check state from live GitHub data at each scheduled run; do
-not poll between scheduled runs. The scheduled automation remains at its
-45-minute cadence and its prompt contains no static issue or PR queue.
+Continue PR #7370 above from its latest exact head. Once it is merged and the
+primary checkout is synchronized, revalidate the Windows concurrency
+follow-up (#7282) and inspect live admitted issues against the dependency
+roadmap before selecting the next highest-reach eligible slice. Derive all PR,
+review, conversation, and check state from live GitHub data at each scheduled
+run; do not poll between scheduled runs. The scheduled automation remains at
+its 45-minute cadence and its prompt contains no static issue or PR queue.
