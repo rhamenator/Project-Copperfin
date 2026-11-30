@@ -27,7 +27,11 @@ int run_worker(const std::filesystem::path& log_path, int worker) {
             "build.concurrent",
             "worker=" + std::to_string(worker) + ",event=" + std::to_string(event));
         if (!result.ok) {
-            std::cerr << result.error << "\n";
+            std::cerr << "worker=" << worker << " event=" << event << ": " << result.error;
+            if (!result.diagnostic.empty()) {
+                std::cerr << " [" << result.diagnostic << "]";
+            }
+            std::cerr << "\n";
             return 1;
         }
     }
@@ -84,7 +88,10 @@ int main(int argc, char** argv) {
     passed = passed && chain.ok &&
         chain.entries == static_cast<std::size_t>(kWorkerCount * kEventsPerWorker);
     if (!passed) {
-        std::cerr << "concurrent generic audit appends did not preserve one valid chain\n";
+        std::cerr << "concurrent generic audit appends did not preserve one valid chain"
+                  << " (verify_error=" << chain.error
+                  << ", entries=" << chain.entries
+                  << ", expected=" << (kWorkerCount * kEventsPerWorker) << ")\n";
     }
 
     std::filesystem::remove_all(temp_root, error);
