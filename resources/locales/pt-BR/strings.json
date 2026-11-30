@@ -1968,6 +1968,7 @@
   "Vfp.DbfTable.Error.NumericValueTooLarge": "O valor numerico ({valueLength} caracteres) e grande demais para o campo {fieldName} ({fieldLength} caracteres de largura) no registro {recordNumber} de {path}. Valor: {valuePreview}",
   "Vfp.DbfTable.Error.OpaqueValueInvalid": "Campos opacos/binarios exigem texto bruto que caiba na largura do campo ou uma carga hexadecimal com prefixo 0x.",
   "Vfp.DbfTable.Error.NullFlagsBitmapInvalid": "O mapa de bits _NullFlags da tabela está incompleto ou fora do registro.",
+  "Vfp.DbfTable.Error.NullFlagsLayoutConflict": "O descritor _NullFlags entra em conflito com {fieldName} no intervalo de bytes do registro {byteRange}.",
   "Vfp.DbfTable.Error.OpenTableFailed": "Nao foi possivel abrir o arquivo da tabela.",
   "Vfp.DbfTable.Error.RecordDataTruncated": "Os dados do registro estao truncados.",
   "Vfp.DbfTable.Error.RecordCountLimitReached": "A tabela ja contem o numero maximo de registros; nao e possivel acrescentar mais registros.",

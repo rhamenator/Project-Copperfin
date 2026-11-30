@@ -82,6 +82,17 @@ void write_binary(const fs::path &path, const std::string &bytes) {
     output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
 }
 
+void write_le_u16(std::string &bytes, std::size_t at, std::uint16_t value) {
+    bytes[at] = static_cast<char>(value & 0xFFU);
+    bytes[at + 1U] = static_cast<char>((value >> 8U) & 0xFFU);
+}
+
+void write_le_u32(std::string &bytes, std::size_t at, std::uint32_t value) {
+    for (unsigned int byte = 0U; byte < 4U; ++byte) {
+        bytes[at + byte] = static_cast<char>((value >> (byte * 8U)) & 0xFFU);
+    }
+}
+
 std::string nullable_field_name(std::size_t index) {
     std::string name = "F";
     if (index < 10U) {
@@ -100,6 +111,140 @@ bool create_nullable_bitmap_fixture(const fs::path &path, std::size_t nullable_c
     }
     const auto created = copperfin::vfp::create_dbf_table_file(path.string(), fields, {row});
     return created.ok;
+}
+
+std::string create_nullflags_layout_fixture(const fs::path &path) {
+    const std::vector<copperfin::vfp::DbfFieldDescriptor> fields = {
+        {.name = "F00", .type = 'C', .length = 1U, .nullable = true},
+        {.name = "KEEP", .type = 'C', .length = 1U, .nullable = false}
+    };
+    const auto created = copperfin::vfp::create_dbf_table_file(path.string(), fields, {{"", "K"}});
+    expect(created.ok, "_NullFlags layout fixture creation should succeed: " + created.error);
+    return created.ok ? slurp(path) : std::string{};
+}
+
+std::string make_duplicate_nullflags_fixture(const fs::path &path) {
+    std::string bytes = create_nullflags_layout_fixture(path);
+    if (bytes.empty()) {
+        return {};
+    }
+
+    const std::uint16_t header_length = le_u16(bytes, 8U);
+    const std::uint16_t record_length = le_u16(bytes, 10U);
+    const std::size_t original_nullflags_descriptor = 32U + (2U * 32U);
+    if (bytes.size() <= original_nullflags_descriptor + 32U || header_length <= original_nullflags_descriptor || record_length != 4U) {
+        expect(false, "duplicate _NullFlags fixture should have expected descriptor and record layout");
+        return {};
+    }
+
+    std::string duplicate = bytes.substr(original_nullflags_descriptor, 32U);
+    write_le_u32(duplicate, 12U, static_cast<std::uint32_t>(record_length));
+    bytes.insert(original_nullflags_descriptor, duplicate);
+    write_le_u16(bytes, 8U, static_cast<std::uint16_t>(header_length + 32U));
+    write_le_u16(bytes, 10U, static_cast<std::uint16_t>(record_length + 1U));
+    // Keep the duplicate ranges disjoint: the first descriptor points to the
+    // final pad byte, while the second retains the writer's original bitmap.
+    bytes.insert(bytes.end() - 1, ' ');
+    write_binary(path, bytes);
+    return bytes;
+}
+
+std::string make_nullflags_offset_fixture(const fs::path &path, std::uint32_t offset) {
+    std::string bytes = create_nullflags_layout_fixture(path);
+    if (bytes.empty()) {
+        return {};
+    }
+    const std::size_t nullflags_descriptor = 32U + (2U * 32U);
+    write_le_u32(bytes, nullflags_descriptor + 12U, offset);
+    write_binary(path, bytes);
+    return bytes;
+}
+
+void expect_invalid_nullflags_layout_is_rejected_before_mutation(
+    const std::string &label,
+    const std::string &fixture_bytes,
+    const std::vector<std::string> &diagnostic_parts) {
+    if (fixture_bytes.empty()) {
+        expect(false, label + "fixture bytes should be available");
+        return;
+    }
+
+    const fs::path root = fresh_dir("nullflags_layout_" + label);
+    const fs::path parse_path = root / "parse.dbf";
+    write_binary(parse_path, fixture_bytes);
+    const auto parsed = copperfin::vfp::parse_dbf_table_from_file(parse_path.string());
+    const auto fields = copperfin::vfp::parse_dbf_fields_from_file(parse_path.string());
+    expect(!parsed.ok, label + "full parser should reject the invalid _NullFlags layout");
+    expect(!fields.ok, label + "fields-only parser should reject the invalid _NullFlags layout");
+    expect(parsed.table.records.empty(), label + "full parser must not expose partial records");
+    expect(fields.fields.empty(), label + "fields-only parser must not expose partial descriptors");
+    for (const std::string &part : diagnostic_parts) {
+        expect(contains(parsed.error, part), label + "full parser diagnostic should identify " + part);
+        expect(contains(fields.error, part), label + "fields-only diagnostic should identify " + part);
+    }
+
+    const auto check_mutation = [&](
+        const std::string &suffix,
+        auto mutation) {
+        const fs::path path = root / (suffix + ".dbf");
+        write_binary(path, fixture_bytes);
+        const auto result = mutation(path.string());
+        expect(!result.ok, label + " " + suffix + " must reject before writing");
+        expect(slurp(path) == fixture_bytes, label + " " + suffix + " must preserve the DBF byte-for-byte");
+        for (const std::string &part : diagnostic_parts) {
+            expect(contains(result.error, part), label + " " + suffix + " diagnostic should identify " + part);
+        }
+    };
+
+    check_mutation("replace_targeted", [](const std::string &path) {
+        return copperfin::vfp::replace_record_field_value(path, 0U, "F00", "", false, true);
+    });
+    check_mutation("replace_full_rewrite", [](const std::string &path) {
+        return copperfin::vfp::replace_record_field_value_full_rewrite(path, 0U, "F00", "", false, true);
+    });
+    check_mutation("append_targeted", [](const std::string &path) {
+        return copperfin::vfp::append_blank_record_to_file(path);
+    });
+    check_mutation("append_full_rewrite", [](const std::string &path) {
+        return copperfin::vfp::append_blank_record_to_file_full_rewrite(path);
+    });
+    check_mutation("delete_marker", [](const std::string &path) {
+        return copperfin::vfp::set_record_deleted_flag(path, 0U, true);
+    });
+    check_mutation("truncate", [](const std::string &path) {
+        return copperfin::vfp::truncate_dbf_table_file(path, 0U);
+    });
+    check_mutation("pack", [](const std::string &path) {
+        return copperfin::vfp::pack_dbf_table_file(path);
+    });
+    check_mutation("zap", [](const std::string &path) {
+        return copperfin::vfp::zap_dbf_table_file(path);
+    });
+
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
+}
+
+void test_nullflags_duplicate_and_overlapping_descriptors_fail_closed() {
+    const fs::path duplicate_dir = fresh_dir("nullflags_duplicate_source");
+    const std::string duplicate_bytes = make_duplicate_nullflags_fixture(duplicate_dir / "duplicate.dbf");
+    expect_invalid_nullflags_layout_is_rejected_before_mutation(
+        "duplicate", duplicate_bytes, {"_NullFlags", "3..3", "4..4"});
+
+    const fs::path field_overlap_dir = fresh_dir("nullflags_field_overlap_source");
+    const std::string field_overlap_bytes = make_nullflags_offset_fixture(field_overlap_dir / "field-overlap.dbf", 1U);
+    expect_invalid_nullflags_layout_is_rejected_before_mutation(
+        "field_overlap", field_overlap_bytes, {"F00", "1..1"});
+
+    const fs::path delete_overlap_dir = fresh_dir("nullflags_delete_overlap_source");
+    const std::string delete_overlap_bytes = make_nullflags_offset_fixture(delete_overlap_dir / "delete-overlap.dbf", 0U);
+    expect_invalid_nullflags_layout_is_rejected_before_mutation(
+        "delete_overlap", delete_overlap_bytes, {"byte 0", "0..0"});
+
+    std::error_code ignored;
+    fs::remove_all(duplicate_dir, ignored);
+    fs::remove_all(field_overlap_dir, ignored);
+    fs::remove_all(delete_overlap_dir, ignored);
 }
 
 void test_nullflags_bitmap_width_and_record_bounds_fail_closed() {
@@ -746,6 +891,7 @@ int main() {
     // cleared for the whole run and the caller's value is restored on exit.
     copperfin::test_support::ScopedEnvironmentValue isolated_scrub_setting("COPPERFIN_DBF_MEMO_SCRUB");
     test_nullflags_bitmap_width_and_record_bounds_fail_closed();
+    test_nullflags_duplicate_and_overlapping_descriptors_fail_closed();
     test_null_blanks_the_dbf_slot_for_every_field_type();
     test_assigning_a_value_after_null_clears_the_flag();
     test_null_memo_scrubs_the_superseded_block();
