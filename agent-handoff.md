@@ -49,13 +49,16 @@ is claimed. Keep #7235 separate.
 
 PR #7371 is open against `main` at
 https://github.com/rhamenator/Project-Copperfin/pull/7371 and closes #7226. The code commit `dea02262566d0fdd8ad7a04b60d0e495370a329e`
-was pushed and verified as signed. The PR currently has queued hosted checks;
-no review has been requested yet. Its review must target the final exact head.
+was pushed and verified as signed. A Codex review request (`@codex review`) was
+posted on head `2aa4c0cebdce47af5e5ee99b4d3d15d19e4fe27d`; this handoff-only
+commit changes the PR head, so repeat the review request on the resulting exact
+head. Hosted check state must be re-read live; do not assume the initial queued
+checks still describe the current head.
 
 ## Next action
 
-Finish this handoff update as a signed DCO commit, push it, then request Codex
-review on the resulting exact PR head. At the next scheduled turn, inspect only
-live review/check state and act on actionable feedback. Merge only after clean
+Commit and push this handoff refresh, request Codex review on the resulting exact
+PR head, then leave review and CI to the scheduled check-in. At that check-in,
+inspect live state and act on actionable feedback. Merge only after clean
 exact-head review, green required checks, and resolved review conversations.
 Keep #7282 deferred until its stated re-entry condition is met.
