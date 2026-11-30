@@ -47,18 +47,23 @@ is claimed. Keep #7235 separate.
 
 ## Active PR — malformed VFP `_NullFlags` bitmap (#7226)
 
-PR #7371 is open against `main` at
-https://github.com/rhamenator/Project-Copperfin/pull/7371 and closes #7226. The code commit `dea02262566d0fdd8ad7a04b60d0e495370a329e`
-was pushed and verified as signed. A Codex review request (`@codex review`) was
-posted on head `2aa4c0cebdce47af5e5ee99b4d3d15d19e4fe27d`; this handoff-only
-commit changes the PR head, so repeat the review request on the resulting exact
-head. Hosted check state must be re-read live; do not assume the initial queued
-checks still describe the current head.
+PR #7371 is open against `main` and closes owner-approved issue #7226. The
+implementation commit is `dea02262566d0fdd8ad7a04b60d0e495370a329e`; retained
+baseline and post-fix evidence is at
+`/mnt/build-artifacts/copperfin/evidence/issue-7226-nullflags-short-bitmap/`.
+The prior exact PR head `4bc9ecde4ca10edc825e759fb299b64d8eb55582` received a
+read-only local Codex adversarial review with no actionable findings. GitHub
+checks on that prior head had passed initial gates and the native/platform
+matrix, installer, sanitizer and stress checks were still pending. Since this
+handoff refresh changes the PR head, review/check evidence must be revalidated
+on the resulting head.
 
 ## Next action
 
-Commit and push this handoff refresh, request Codex review on the resulting exact
-PR head, then leave review and CI to the scheduled check-in. At that check-in,
-inspect live state and act on actionable feedback. Merge only after clean
-exact-head review, green required checks, and resolved review conversations.
-Keep #7282 deferred until its stated re-entry condition is met.
+Commit and push this handoff refresh, request `@codex review` on the resulting
+exact PR head, and use a local Codex review on that exact head if GitHub does not
+respond by the next scheduled check. Do not poll between turns. At the next
+scheduled run, derive current review, conversations and checks from live GitHub
+state. Merge only with a clean authorized exact-head review, all required
+checks green and all review conversations resolved. Keep #7282 deferred until
+its stated re-entry condition is met.
