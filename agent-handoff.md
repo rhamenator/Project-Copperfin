@@ -5,17 +5,16 @@
 Issue #7372 is open, owner-authored, and `agent-approved`. PR #7375 is open at
 `https://github.com/rhamenator/Project-Copperfin/pull/7375` from
 `fix/dbf-nullflags-mutation-7372` to `main`, based on
-`1e4d2e41ee8094c9a9a420f27155b15863710538`. The remote head before current
-review-fix changes was `fc90d0b69f23ca4b12c43e437e799f9b0757e812`; live PR
-metadata is authoritative for the next pushed full SHA. Codex reviewed that
-exact head with no findings. Copilot's review of earlier code head
+`1e4d2e41ee8094c9a9a420f27155b15863710538`. Copilot's review of code head
 `a98b2549dc62d9dfcdcc02eafaa3d18c6b579a78` identified missing validation at
-staged append/reorder and schema-rewrite boundaries. The working changes now
-call the same bitmap validator at both boundaries and add regressions. The
-review fix, changelog, traceability, and handoff update are committed locally
-with signature and DCO; the remote branch still points at `fc90d0b69`. Focused
-CTest and the four-test DBF/VFP/runtime gate pass after the code changes. Push
-the local commit and require fresh review and hosted checks on its exact head.
+staged append/reorder and schema-rewrite boundaries. Signed+DCO fix commit
+`8b3352fd25f0265a901789fbfcb5716323a8854b` adds those checks and regressions;
+the finding was answered and its review thread resolved. Codex reviewed the
+previous head `fc90d0b69f23ca4b12c43e437e799f9b0757e812` with no findings. At
+the first post-fix snapshot, Codex review of `8b3352f` was running and required
+checks had no failures but remained in progress. This handoff checkpoint will
+advance the PR head; derive the next exact SHA from PR metadata and require
+fresh review and hosted checks for it.
 
 Scope: mutation preflight must reject a missing `_NullFlags` descriptor when
 nullable fields exist, an undersized bitmap, or a bitmap extending beyond the
@@ -48,9 +47,9 @@ it records the implementation head `8e9471d1fdf496e09fd7a02901b6f3e2999d0bbe`.
 PR description is retained at
 `/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutation/pr-description.md`
 (SHA-256 `01b2f8c239408d5d9ba9daac2e79fa87b71f19082a1518f3976d72f64e86cb73`).
-NEXT: push the committed review fix, request fresh Codex review on the pushed
-exact head, and require clean review, resolved conversations, and strict-green
-hosted checks before merge.
+NEXT: push this handoff checkpoint, then inspect Codex review and all required
+hosted checks at the resulting exact head; address actionable findings and
+merge only after clean review, resolved conversations, and strict-green checks.
 
 Earlier local cross-runtime probes reported localization assertions failing
 under Mono and a Windows command-wrapper percent-path assertion failure. They
