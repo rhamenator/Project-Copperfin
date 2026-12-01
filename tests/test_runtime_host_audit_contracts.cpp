@@ -403,7 +403,7 @@ void test_runtime_host_rejects_ai_federation_planning_without_ai_permission(cons
                "#2593: qps-ploc runtime host should keep the planner-fallback exit code after AI permission is granted");
         expect(allowed_process.stdout_text.find("runtime.mode: federation-query-plan") != std::string::npos,
                "#2593: qps-ploc runtime host should preserve the federation runtime mode during planner fallback");
-        expect(allowed_process.stdout_text.find("[!! ërrør:  !!][!! ") != std::string::npos,
+        expect(allowed_process.stdout_text.find("[!! ëërrøør:  !!][!! ") != std::string::npos,
                "#2593: qps-ploc runtime host should pseudo-localize the planner-fallback prose");
         expect(allowed_process.stdout_text.find("Platform.QueryTranslator.Error.SelectFromOnly") ==
                    std::string::npos,
