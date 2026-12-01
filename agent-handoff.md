@@ -5,14 +5,17 @@
 Issue #7372 is open, owner-authored, and `agent-approved`. PR #7375 is open at
 `https://github.com/rhamenator/Project-Copperfin/pull/7375` from
 `fix/dbf-nullflags-mutation-7372` to `main`, based on
-`1e4d2e41ee8094c9a9a420f27155b15863710538`. PR #7375 opened at exact head
-`a98b2549dc62d9dfcdcc02eafaa3d18c6b579a78`; the implementation and initial
-handoff checkpoint commits are signed and carry DCO sign-offs. PR-open
-automatically triggered Codex review and required hosted checks at that head;
-both were in progress with no failures in the first live snapshot. This
-handoff-only checkpoint will advance the PR head, so those results do not
-qualify the new head. Derive the latest full SHA from the PR/remote branch and
-require fresh exact-head review and checks.
+`1e4d2e41ee8094c9a9a420f27155b15863710538`. The remote head before current
+review-fix changes was `fc90d0b69f23ca4b12c43e437e799f9b0757e812`; live PR
+metadata is authoritative for the next pushed full SHA. Codex reviewed that
+exact head with no findings. Copilot's review of earlier code head
+`a98b2549dc62d9dfcdcc02eafaa3d18c6b579a78` identified missing validation at
+staged append/reorder and schema-rewrite boundaries. The working changes now
+call the same bitmap validator at both boundaries and add regressions. The
+review fix, changelog, traceability, and handoff update are committed locally
+with signature and DCO; the remote branch still points at `fc90d0b69`. Focused
+CTest and the four-test DBF/VFP/runtime gate pass after the code changes. Push
+the local commit and require fresh review and hosted checks on its exact head.
 
 Scope: mutation preflight must reject a missing `_NullFlags` descriptor when
 nullable fields exist, an undersized bitmap, or a bitmap extending beyond the
@@ -27,11 +30,12 @@ Hazard: `HZ-data-corruption-01`.
 Implementation is present in `src/vfp/dbf_table.cpp`; focused regressions in
 `tests/test_dbf_null_hardening.cpp` cover absent, zero, short nonzero, and
 out-of-record bitmaps with two-record synthetic DBFs; targeted and full-rewrite
-set/clear mutations; byte-for-byte preservation; and a reachable missing-bitmap
-PRG mutation. Traceability row `RQ-CF-DBF-NULLFLAGS-MUTATION-001` and
-`changelog.d/2026-12-01-7372-nullflags-mutation-bounds.md` are added. GNU 15.2
-Debug build and focused CTest `test_dbf_null_hardening` pass at the implementation
-commit. The four-test local gate
+set/clear mutations; staged append/reorder; schema rewrite from a missing-
+bitmap table; byte-for-byte preservation; and a reachable missing-bitmap PRG
+mutation. Traceability row `RQ-CF-DBF-NULLFLAGS-MUTATION-001` and
+`changelog.d/2026-12-01-7372-nullflags-mutation-bounds.md` cover these paths.
+GNU 15.2 Debug build and focused CTest `test_dbf_null_hardening` pass after the
+review fix. The four-test local gate
 `test_dbf_null_hardening`, `test_dbf_table`, `test_vfp_assets`, and
 `test_prg_engine_table_mutation` passes 4/4. Contributor-signoff, changelog
 fragment, and native-test-isolation contracts pass. The issue-intake and safety
@@ -43,10 +47,10 @@ retained at `/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutati
 it records the implementation head `8e9471d1fdf496e09fd7a02901b6f3e2999d0bbe`.
 PR description is retained at
 `/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutation/pr-description.md`
-(SHA-256 `1bf6b3cf54f678693b5b5c125522d4d6ae5d7fdb0ed4cfb0e59b3a8231ffa8e5`).
-NEXT: inspect Codex's actual review and all required checks for the exact current
-head; address actionable findings, resolve every review conversation, and merge
-only after clean exact-head authorized review and strict-green hosted checks.
+(SHA-256 `01b2f8c239408d5d9ba9daac2e79fa87b71f19082a1518f3976d72f64e86cb73`).
+NEXT: push the committed review fix, request fresh Codex review on the pushed
+exact head, and require clean review, resolved conversations, and strict-green
+hosted checks before merge.
 
 Earlier local cross-runtime probes reported localization assertions failing
 under Mono and a Windows command-wrapper percent-path assertion failure. They

@@ -3166,6 +3166,18 @@ static DbfWriteResult rewrite_dbf_table_schema(
     const std::vector<DbfFieldDescriptor>& fields,
     const std::vector<std::optional<std::size_t>>& source_field_indices,
     const std::vector<bool>& preserve_raw_source_fields) {
+    if (table.header.format_family() == DbfFormatFamily::visual_foxpro) {
+        if (const auto error = null_flags_bitmap_bounds_error(
+                table.fields, table.header.record_length);
+            error.has_value()) {
+            return {
+                .ok = false,
+                .error = *error,
+                .record_count = table.records.size()
+            };
+        }
+    }
+
     // #6047: every caller here builds `fields` from `table.fields` verbatim,
     // which intentionally still includes an existing physical `_NullFlags`
     // bitmap field (kept unfiltered in `table.fields` for exactly this kind
@@ -3320,6 +3332,12 @@ bool load_raw_dbf_mutation_state(
 
     if (state.header.format_family() == DbfFormatFamily::visual_foxpro) {
         if (const auto error = null_flags_layout_error(state.fields, state.header.record_length);
+            error.has_value()) {
+            failure = failed_raw_record_mutation(*error, state.header.record_count);
+            return false;
+        }
+        if (const auto error = null_flags_bitmap_bounds_error(
+                state.fields, state.header.record_length);
             error.has_value()) {
             failure = failed_raw_record_mutation(*error, state.header.record_count);
             return false;

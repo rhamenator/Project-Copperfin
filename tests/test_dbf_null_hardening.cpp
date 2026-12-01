@@ -4,6 +4,7 @@
 
 #include "copperfin/runtime/prg_engine.h"
 #include "copperfin/vfp/dbf_table.h"
+#include "../src/vfp/dbf_table_raw_mutation.h"
 #include "../src/security/secure_clear.h"
 #include "../src/security/secure_file_wipe.h"
 #include "prg_engine_test_support.h"
@@ -554,6 +555,46 @@ void test_mutations_reject_missing_or_short_nullflags_bitmap_before_writing() {
                 return copperfin::vfp::replace_record_field_value_full_rewrite(
                     path, 0U, "F00", is_null ? "" : "X", false, is_null);
             }, is_null);
+        }
+
+        const auto check_non_field_mutation = [&](const std::string& path_suffix, auto mutation) {
+            const fs::path path = root / (path_suffix + ".dbf");
+            write_binary(path, malformed_bytes);
+            const auto result = mutation(path.string());
+            expect(!result.ok,
+                invalid_case.label + " " + path_suffix + " must reject an invalid bitmap");
+            expect(contains(result.error, "_NullFlags") &&
+                   (contains(result.error, "bitmap") || contains(result.error, "mapa de bits")),
+                invalid_case.label + " " + path_suffix +
+                    " should return the structured bitmap diagnostic: " + result.error);
+            expect(slurp(path) == malformed_bytes,
+                invalid_case.label + " " + path_suffix + " must preserve the DBF byte-for-byte");
+        };
+        check_non_field_mutation("staged_append", [](const std::string& path) {
+            return copperfin::vfp::stage_dbf_raw_record_appends(
+                path, {{std::nullopt, {}}});
+        });
+        check_non_field_mutation("staged_reorder", [](const std::string& path) {
+            return copperfin::vfp::stage_dbf_raw_record_reorder(path, {1U, 0U});
+        });
+
+        {
+            const fs::path path = root / "schema_rewrite.dbf";
+            write_binary(path, malformed_bytes);
+            const auto parsed = copperfin::vfp::parse_dbf_table_from_file(path.string());
+            if (invalid_case.label == "missing") {
+                expect(parsed.ok,
+                    "missing-bitmap schema-rewrite regression must reach the rewrite boundary");
+            }
+            const auto result = copperfin::vfp::add_dbf_table_field(
+                path.string(), copperfin::vfp::DbfFieldDescriptor{"ADDED", 'C', 0U, 1U, 0U, false});
+            expect(!result.ok,
+                invalid_case.label + " schema rewrite must reject an invalid _NullFlags bitmap");
+            expect(contains(result.error, "_NullFlags") &&
+                   (contains(result.error, "bitmap") || contains(result.error, "mapa de bits")),
+                invalid_case.label + " schema rewrite should return the structured bitmap diagnostic: " + result.error);
+            expect(slurp(path) == malformed_bytes,
+                invalid_case.label + " rejected schema rewrite must preserve the DBF byte-for-byte");
         }
 
         std::error_code ignored;
