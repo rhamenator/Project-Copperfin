@@ -2,12 +2,17 @@
 
 ## Active slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
-Issue #7372 is open, owner-authored, and `agent-approved`. Worktree:
-`/home/rich/.codex/worktrees/dbf-nullflags-mutation-7372/Project-Copperfin`,
-branch `fix/dbf-nullflags-mutation-7372`, based on `origin/main`
-`1e4d2e41ee8094c9a9a420f27155b15863710538`. No PR is open and the slice has
-not yet been pushed. Implementation commit `8e9471d1fdf496e09fd7a02901b6f3e2999d0bbe`
-is signed and carries the DCO sign-off.
+Issue #7372 is open, owner-authored, and `agent-approved`. PR #7375 is open at
+`https://github.com/rhamenator/Project-Copperfin/pull/7375` from
+`fix/dbf-nullflags-mutation-7372` to `main`, based on
+`1e4d2e41ee8094c9a9a420f27155b15863710538`. PR #7375 opened at exact head
+`a98b2549dc62d9dfcdcc02eafaa3d18c6b579a78`; the implementation and initial
+handoff checkpoint commits are signed and carry DCO sign-offs. PR-open
+automatically triggered Codex review and required hosted checks at that head;
+both were in progress with no failures in the first live snapshot. This
+handoff-only checkpoint will advance the PR head, so those results do not
+qualify the new head. Derive the latest full SHA from the PR/remote branch and
+require fresh exact-head review and checks.
 
 Scope: mutation preflight must reject a missing `_NullFlags` descriptor when
 nullable fields exist, an undersized bitmap, or a bitmap extending beyond the
@@ -34,16 +39,22 @@ traceability workflow contracts could not run because this host's `/snap/bin/pws
 fails at startup with `snap-confine ... cap_dac_override not found`; these are
 environment-blocked, not project assertion failures. `git diff --check` and
 `python3 scripts/assemble_changelog.py --check` pass. Exact-head local output is
-retained at `/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutation/`.
-NEXT: push this branch, open a PR against main, request authorized Codex review,
-and require a clean exact-head review, strict-green hosted checks, and resolved
-conversations before merge.
+retained at `/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutation/`;
+it records the implementation head `8e9471d1fdf496e09fd7a02901b6f3e2999d0bbe`.
+PR description is retained at
+`/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutation/pr-description.md`
+(SHA-256 `1bf6b3cf54f678693b5b5c125522d4d6ae5d7fdb0ed4cfb0e59b3a8231ffa8e5`).
+NEXT: inspect Codex's actual review and all required checks for the exact current
+head; address actionable findings, resolve every review conversation, and merge
+only after clean exact-head authorized review and strict-green hosted checks.
 
-A separate Mono/WinForms smoke pass on merged `origin/main` reported
-localization assertions failing under Mono and a Windows command-wrapper
-percent-path assertion failure. These remain unverified cross-runtime findings,
-not confirmed product defects; defer triage until the active #7372 slice
-completes.
+Earlier local cross-runtime probes reported localization assertions failing
+under Mono and a Windows command-wrapper percent-path assertion failure. They
+remain unverified findings, not confirmed product defects. A later
+`SmokeStandaloneStudio` portable UI run on PR #7248's then-exact head
+`197118cf12c1b1ee105486518d2b24d37997b4fb` passed all selected UI smoke tests
+under Mono; it did not exercise the separate failing probes. Defer triage until
+the active #7372 slice completes.
 
 Preserve foreign canonical untracked `AGENTS.md`, `corpus/`,
 `docs/vm-gui-control.md`, `.agent-channel/messages/376cda17-205d-4f9f-92e3-4f6413b468ad.json`,
