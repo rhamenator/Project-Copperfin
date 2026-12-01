@@ -491,7 +491,7 @@ internal static partial class Program
         Expect(HasRichTextBoxTextContaining(portugueseControl, "lista de tarefas do Copperfin") &&
                HasRichTextBoxTextContaining(portugueseControl, "referências de código do Copperfin") &&
                HasRichTextBoxTextContaining(portugueseControl, "explorador de dados do Copperfin") &&
-               HasRichTextBoxTextContaining(portugueseControl, "pesquisador de objetos do Copperfin") &&
+               HasRichTextBoxTextContaining(portugueseControl, "navegador de objetos do Copperfin") &&
                HasRichTextBoxTextContaining(portugueseControl, "ferramentas do Copperfin") &&
                HasRichTextBoxTextContaining(portugueseControl, "construtores do Copperfin") &&
                HasRichTextBoxTextContaining(portugueseControl, "sinais de cobertura") &&
@@ -735,7 +735,7 @@ internal static partial class Program
                    portugueseDetails.IndexOf("Margem esquerda: 15", StringComparison.Ordinal) >= 0 &&
                    portugueseDetails.IndexOf("Margem direita: 25", StringComparison.Ordinal) >= 0 &&
                    portugueseDetails.IndexOf("Limites da visualização:", StringComparison.Ordinal) >= 0 &&
-                   portugueseDetails.IndexOf("Limites da visualização dos objetos excluídos:", StringComparison.Ordinal) >= 0,
+                   portugueseDetails.IndexOf("Limites da visualização excluída:", StringComparison.Ordinal) >= 0,
                 "Portuguese report layout shell summary should localize file details, report counts, and root sort/printer/grid/page-setup metadata");
 
             var pseudoLocalization = new CopperfinLocalization("qps-ploc");
