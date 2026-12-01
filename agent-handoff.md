@@ -31,14 +31,20 @@ warning in existing `prg_engine_dispatch.inl`; it did not fail the build.
 Evidence is under
 `/mnt/build-artifacts/copperfin/evidence/issue-6094-field-overlap/`.
 
+## Active pull request — #7374
+
+PR #7374 is open from `fix/dbf-field-layout-overlap-6094`. The implementation
+commit `2e1086a4decf4c410985c4fa436be970cf97a084` is signed with DCO and GPG.
+This handoff update changes the PR head; request Codex review and use hosted
+check results only for the resulting live PR head. #6094 is intentionally not
+closed by this PR. Source fingerprint and local logs are under
+`/mnt/build-artifacts/copperfin/evidence/issue-6094-field-overlap/`.
+
 ## Next action
 
-The full code diff and localization effects have been reviewed; the frozen
-pre-commit source-state fingerprint is
-`/mnt/build-artifacts/copperfin/evidence/issue-6094-field-overlap/source-state-before-commit.txt`.
-Make the DCO-signed commit, push, and open a PR that leaves #6094 open. Request
-Codex review on the exact PR head. Merge only after clean exact-head review,
-all required hosted checks, and resolved review conversations.
+Request Codex review on the current exact PR head. Resolve any actionable
+feedback, and merge only after clean exact-head review, all required hosted
+checks, and resolved review conversations.
 
 This slice does not complete #6094. Descriptor-type mixes, deletion-marker
 and bounds validation, sidecar preservation for DBF/memo/index files, and
