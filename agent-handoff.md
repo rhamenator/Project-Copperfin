@@ -2,48 +2,21 @@
 
 ## Active slice — localization review gate (#7247; #7248)
 
-PR #7374 merged to main as bbfcf552e306db0f2421a66ea7ccd6f2853fe855.
-The #7247 implementation code is at signed commit
-5279c95fe058fc6c9aa5e73cef28b1b6577d3b11 on feat/locale-full-review, based
-on main. It includes the embedded en-GB fallback fix, valid dated-bullet
-changelog fragments, and current Spanish/Brazilian Portuguese designer-smoke
-expectations. Commit 5279 also corrects two overbroad test-expectation edits
-identified by the stacked PR's review: the pt-BR object-browser placeholder
-retains its own catalog phrase, and deleted-preview output asserts its summary
-entry rather than a property label. Changelog validation passes all 306
-fragments; locale review-status tests, release-gate tests, and the live status
-validator pass. The Linux host lacks .NET Framework 4.7.2 reference assemblies,
-so Windows designer-smoke execution must be confirmed by hosted CI.
-The last review/checkpoint head 02f21c5 is stale. Push this correction and
-checkpoint, request fresh Codex review on the resulting #7247 head, and accept
-only exact-head review/check evidence. Do not merge until review is clean, all
-required hosted checks pass, and every review conversation is resolved.
+PR #7247 is open from `/home/rich/.codex/worktrees/locale-full-review/Project-Copperfin` on `feat/locale-full-review`, based on `main`. Linux GCC and macOS Clang failed `test_studio_host_json` at the earlier pushed head `857d2528e272e1106f7ab3708c081af97893dbae`; retained logs are `/mnt/build-artifacts/copperfin/evidence/localization-review-7247/linux-gcc-46581723580-failed.log` and `/mnt/build-artifacts/copperfin/evidence/localization-review-7247/macos-clang-46581723565-failed.log`. The failures were stale Spanish/Brazilian Portuguese test expectations against the reviewed catalogs, not a production defect.
 
-PR #7248 is stacked on #7247. Its latest pushed head is
-e331425e74507b76bc36a48d5e5471e48e590c80. It includes the stable-key draft
-validator and entry-specific localized smoke expectations. The two latest
-Codex findings about the pt-BR placeholder and deleted-preview summary were
-verified against JSON plus compiled fallback, fixed in e331, replied to, and
-resolved. The fresh Codex review was requested on e331; the PR remains DIRTY
-until its parent merges. After #7247 merges, rebase/retarget #7248 onto main,
-rerun required verification, drop duplicate smoke-test edits and their
-redundant smoke-only changelog fragment (the parent contains that fix), then
-request a fresh exact-head review and require strict-green hosted checks.
-Python draft validation and its stable-key regression pass on the child branch.
+Updated only native test expectation text in the selected execution-catalog and parser-diagnostic tests. Six focused tests pass locally: `test_studio_host_usage_exposes_selected_execution_catalogs`, builder, editor-action, toolbox-palette, toolbox, and designer localization diagnostics. The managed `SmokeStandaloneStudio` suite passes under Mono/Xvfb. The full `test_studio_host_json` executable did not complete locally; it is not a passing result. Changelog fragment: `changelog.d/2026-12-01-7247-native-locale-expectations.md`.
+
+PR #7248 remains stacked on #7247 at head `e331425e74507b76bc36a48d5e5471e48e590c80`; it remains DIRTY until the parent merges. After #7247 merges, rebase/retarget #7248 onto main, run required verification, remove only redundant parent-duplicated smoke expectations/changelog if confirmed, and request fresh exact-head review.
+
+## Next action
+
+Push this signed handoff checkpoint, request fresh exact-head Codex review, and wait for the hosted checks on the resulting live PR head. Resolve any actionable findings, and merge only with a clean exact-head review, all required checks green, and no unresolved review conversations. Then reconcile #7248 as above.
 
 Keep #7282 open pending reproducible Windows evidence: repeated Windows runs
 must retain per-operation Win32 error detail and demonstrate whether the
 invalid audit chain/count recurs. A single passing retry is not proof the race
 is fixed; otherwise explicit owner acceptance of intermittent audit-loss risk
 is required before closing it.
-
-## Next action
-
-Push the #7247 correction and this handoff checkpoint. Request fresh exact-head
-Codex review, then wait for review and CI. Resolve actionable findings and
-merge only with a clean exact-head review, every required check green, and no
-unresolved conversations. Then rebase #7248 to current main and repeat its
-verification/review gates before merge.
 
 ## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
 

@@ -168,7 +168,7 @@ void test_studio_host_toolbox_palette_parse_diagnostics_localize(const std::stri
     expect(process.exit_code == 2,
         "#2582: es-419 unknown-option diagnostics should preserve parse-failure exit status");
     expect_contains(process.stdout_text,
-        "Opcion desconocida de toolbox-palette-launch-catalog: --selection-context",
+        "Opción desconocida de toolbox-palette-launch-catalog: --selection-context",
         "#2582: es-419 unknown-option diagnostics should localize command-option prose");
     expect_not_contains(process.stdout_text,
         "Unknown toolbox-palette-launch-catalog option: --selection-context",

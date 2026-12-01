@@ -860,12 +860,12 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
         spanish_catalog.translate("StudioHost.LaunchParse.ObjectCommand.Rename") == "renombrar" &&
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectCommand.Reorder") == "reordenar" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectCommand.Rename") == "renomear" &&
-            portuguese_catalog.translate("StudioHost.LaunchParse.ObjectCommand.Reparent") == "reparentar" &&
+            portuguese_catalog.translate("StudioHost.LaunchParse.ObjectCommand.Reparent") == "alterar o elemento pai" &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectCommand.Reorder") ==
                 copperfin::localization::pseudo_localize("reorder"),
         "#2628: host object-command labels should resolve through locale catalogs without changing CLI option placeholders");
     expect(
-        spanish_catalog.translate("StudioHost.LaunchParse.ObjectAction.Alignment") == "alineacion" &&
+        spanish_catalog.translate("StudioHost.LaunchParse.ObjectAction.Alignment") == "alineación" &&
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectAction.ResizeTitle") == "Redimensionar" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAction.Alignment") == "alinhamento" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAction.SnapTitle") == "Encaixar" &&
@@ -873,11 +873,11 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
                 copperfin::localization::pseudo_localize("nudge"),
         "#2629: host object-action labels should resolve through locale catalogs without changing CLI option placeholders");
     expect(
-        spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.AutoCenter") == "centrado automatico" &&
+        spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.AutoCenter") == "centrado automático" &&
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.AllowOutputTitle") ==
                 "Permitir salida" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.AutoVerbMenu") ==
-                "menu automatico de verbos" &&
+                "menu automático de verbos" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.AlwaysOnTopTitle") ==
                 "Sempre no topo" &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.AddLineFeeds") ==
@@ -888,27 +888,27 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DisabledPictureTitle") ==
                 "Imagen deshabilitada" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DefaultFilePath") ==
-                "caminho de arquivo padrao" &&
+                "caminho de arquivo padrão" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DockableTitle") ==
-                "Acoplavel" &&
+                "Acoplável" &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DisabledBackColor") ==
                 copperfin::localization::pseudo_localize("disabled back-color"),
         "#2655: host object-assignment control/display labels should resolve through locale catalogs without changing host usage tokens");
     expect(
         spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DragModeTitle") == "Modo de arrastre" &&
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DynamicFontName") ==
-                "nombre de fuente dinamica" &&
+                "nombre de fuente dinámica" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DrawWidth") ==
                 "largura de desenho" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DynamicCurrentControlTitle") ==
-                "Controle atual dinamico" &&
+                "Controle atual dinâmico" &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DynamicBackColor") ==
                 copperfin::localization::pseudo_localize("dynamic-back-color"),
         "#2656: host object-assignment drag and dynamic-font labels should resolve through locale catalogs without changing host usage tokens");
     expect(
         spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.FillColor") == "color de relleno" &&
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.DynamicFontUnderlineTitle") ==
-                "Fuente dinamica subrayada" &&
+                "Fuente dinámica subrayada" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.FontName") ==
                 "nome da fonte" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.EnabledTitle") ==
@@ -921,9 +921,9 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.ColumnWidthsTitle") ==
                 "Anchos de columna" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.BufferModeOverride") ==
-                "substituicao do modo de buffer" &&
+                "substituição do modo de buffer" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.ClosableTitle") ==
-                "Fechavel" &&
+                "Fechável" &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.Caption") ==
                 copperfin::localization::pseudo_localize("caption"),
         "#2658: host object-assignment base layout/column labels should resolve through locale catalogs without changing host usage tokens");
@@ -933,9 +933,9 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.LeftColumnTitle") ==
                 "Columna izquierda" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.HelpContextId") ==
-                "ID do contexto de ajuda" &&
+                "ID de contexto de ajuda" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.ListIndexTitle") ==
-                "Indice da lista" &&
+                "Índice da lista" &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.ItemForeColor") ==
                 copperfin::localization::pseudo_localize("item-fore-color"),
         "#2659: host object-assignment selection and highlight labels should resolve through locale catalogs without changing host usage tokens");
@@ -943,11 +943,11 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
         spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.LockScreenTitle") ==
                 "Bloquear pantalla" &&
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.MaxWidth") ==
-                "ancho maximo" &&
+                "ancho máximo" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.MouseIcon") ==
-                "icone do mouse" &&
+                "ícone do mouse" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.MultiSelectTitle") ==
-                "Selecao multipla" &&
+                "Seleção múltipla" &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.OleDragMode") ==
                 copperfin::localization::pseudo_localize("OLE-drag-mode"),
         "#2660: host object-assignment lock and window-state labels should resolve through locale catalogs without changing host usage tokens");
@@ -957,7 +957,7 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
             spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.ReadOnly") ==
                 "solo lectura" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.PanelLinkTitle") ==
-                "Vinculo de painel" &&
+                "Vínculo de painel" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.RowSourceTitle") ==
                 "Origem da linha" &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.RecordSource") ==
@@ -971,16 +971,16 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.SparseTitle") ==
                 "Esparso" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.TabOrder") ==
-                "ordem de tabulacao" &&
+                "ordem de tabulação" &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.SelectedItemForeColor") ==
                 copperfin::localization::pseudo_localize("selected-item-fore-color"),
         "#2662: host object-assignment selection state and tab labels should resolve through locale catalogs without changing host usage tokens");
     expect(
         spanish_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.TooltipTextTitle") ==
-                "Texto de informacion sobre herramientas" &&
+                "Texto de información sobre herramientas" &&
             spanish_catalog.translate("StudioHost.LaunchParse.PropertyCommand.Clear") == "borrar" &&
             portuguese_catalog.translate("StudioHost.LaunchParse.Request.SubtreeDeletedStateTitle") ==
-                "Estado excluido da subarvore" &&
+                "Estado excluído da subárvore" &&
             portuguese_catalog.translate("StudioHost.VisualMethodParse.Error.NoAssetPath") ==
                 "Nenhum caminho de ativo foi fornecido." &&
             pseudo_catalog.translate("StudioHost.LaunchParse.ObjectAssignment.WindowState") ==
@@ -988,11 +988,11 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
         "#2663: host tooltip, selector, and visual-method parse labels should resolve through locale catalogs without changing host usage tokens");
     expect(
         spanish_catalog.translate("StudioHost.VisualMethodParse.Error.NoMethodKind") ==
-                "No se proporciono ningun tipo de metodo." &&
+                "No se proporcionó ningún tipo de método." &&
             spanish_catalog.translate("StudioHost.VisualObjectParse.Error.NoRootObjectSelector") ==
-                "No se proporciono ningun selector de objeto raiz." &&
+                "No se proporcionó ningún selector de objeto raíz." &&
             portuguese_catalog.translate("StudioHost.VisualMethodParse.Error.NonNegativeInteger") ==
-                "O valor de {option} deve ser um inteiro nao negativo." &&
+                "O valor de {option} deve ser um inteiro não negativo." &&
             portuguese_catalog.translate("StudioHost.VisualObjectParse.Error.NoUpdateOperations") ==
                 "Nenhuma operacao de atualizacao foi fornecida." &&
             pseudo_catalog.translate("StudioHost.VisualMethodParse.Error.UnknownOption") ==
@@ -1000,11 +1000,11 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
         "#2664: host visual method and visual object parse errors should resolve through locale catalogs without changing host usage tokens");
     expect(
         spanish_catalog.translate("StudioHost.VisualObjectParse.Error.UpdateBatchPropertyValuesRequirePropertyName") ==
-                "Los valores de propiedad del lote de actualizacion de objeto visual requieren un {propertyNameOption} anterior." &&
+                "Los valores de propiedad de elemento de lote de actualización de objeto visual requieren una opción {propertyNameOption} anterior." &&
             spanish_catalog.translate("StudioHost.VisualPropertyParse.Error.NoPropertyChanges") ==
                 "No se proporcionaron cambios de propiedad." &&
             portuguese_catalog.translate("StudioHost.VisualObjectParse.Error.ReparentBatchItemRequiresSelectedObject") ==
-                "As opcoes do item do lote de reparentamento de objeto visual exigem um seletor de objeto selecionado anterior." &&
+                "As opções do item do lote de reparentamento de objeto visual exigem um seletor de objeto selecionado anterior." &&
             portuguese_catalog.translate("StudioHost.VisualPropertyParse.Error.RenameBatchItemRequiresPropertyName") ==
                 "As opcoes do item do lote de renomeacao de propriedade visual exigem um {propertyNameOption} anterior." &&
             pseudo_catalog.translate("StudioHost.VisualPropertyParse.Error.NoPropertyCopies") ==
@@ -1012,25 +1012,25 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
         "#2665: host visual object and visual property parse errors should resolve through locale catalogs without changing host usage tokens");
     expect(
         spanish_catalog.translate("StudioHost.VisualPropertyParse.Error.UpdateBatchItemRequiresPropertyName") ==
-                "Las opciones del elemento del lote de actualizacion de propiedad visual requieren un {propertyNameOption} anterior." &&
+                "Las opciones de un elemento de lote para actualizar una propiedad visual requieren antes la opción {propertyNameOption}." &&
             spanish_catalog.translate("VisualAssetEditor.Geometry.GridWidthPositiveRequired") ==
                 "El ancho de la cuadrícula debe ser positivo para el ajuste horizontal." &&
             portuguese_catalog.translate("VisualAssetEditor.Field.NameRequired") ==
-                "Os nomes de campo nao podem estar vazios." &&
+                "Os nomes de campo não podem estar vazios." &&
             portuguese_catalog.translate("VisualAssetEditor.Identity.SubtreeReplacementBatchRequired") ==
-                "Nenhuma substituicao de subarvore foi fornecida." &&
+                "Nenhuma substituição de subárvore foi fornecida." &&
             pseudo_catalog.translate("VisualAssetEditor.Method.Ambiguous") ==
                 copperfin::localization::pseudo_localize("Method match is ambiguous."),
         "#2666: host visual property tail and asset-editor field geometry labels should resolve through locale catalogs without changing machine contracts");
     expect(
         spanish_catalog.translate("VisualAssetEditor.Method.DeclarationParseFailed") ==
-                "No se pudo analizar la declaracion del metodo solicitado." &&
+                "No se pudo analizar la declaración del método solicitado." &&
             spanish_catalog.translate("VisualAssetEditor.Object.AlignmentModeUnsupported") ==
-                "Modo de alineacion de objeto visual no compatible." &&
+                "Modo de alineación de objeto visual no compatible." &&
             portuguese_catalog.translate("VisualAssetEditor.Method.TargetObjectAlreadyHasMethod") ==
-                "O objeto de destino ja possui um metodo com o nome solicitado." &&
+                "O objeto de destino já possui um método com o nome solicitado." &&
             portuguese_catalog.translate("VisualAssetEditor.Identity.ValueExists") ==
-                "O valor de identidade solicitado ja existe no ativo." &&
+                "O valor de identidade solicitado já existe no ativo." &&
             pseudo_catalog.translate("VisualAssetEditor.Method.SourceNotFound") ==
                 copperfin::localization::pseudo_localize("The source method was not found."),
         "#2667: asset-editor method and object operation labels should resolve through locale catalogs without changing machine contracts");
@@ -1040,7 +1040,7 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
             spanish_catalog.translate("VisualAssetEditor.Object.GroupSelectionRequired") ==
                 "No se seleccionaron objetos visuales para agrupar." &&
             portuguese_catalog.translate("VisualAssetEditor.Object.LockedSelectionDuplicate") ==
-                "O mesmo objeto visual foi selecionado mais de uma vez para a atribuicao de estado bloqueado." &&
+                "O mesmo objeto visual foi selecionado mais de uma vez para a atribuição de estado bloqueado." &&
             portuguese_catalog.translate("VisualAssetEditor.Object.ParentChainCycle") ==
                 "A cadeia de pais do objeto selecionado contem um ciclo." &&
             pseudo_catalog.translate("VisualAssetEditor.Object.MemoFieldMissing") ==
@@ -1048,11 +1048,11 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
         "#2668: asset-editor object batch and grouping labels should resolve through locale catalogs without changing machine contracts");
     expect(
         spanish_catalog.translate("VisualAssetEditor.Object.ParentSelectorRequired") ==
-                "No se proporciono ningun selector de objeto padre." &&
+                "No se proporcionó ningún selector de objeto padre." &&
             spanish_catalog.translate("VisualAssetEditor.Object.SelectedContainerChildrenRequired") ==
                 "El contenedor seleccionado no tiene objetos secundarios para desagrupar." &&
             portuguese_catalog.translate("VisualAssetEditor.Object.ReparentDescendantUnsupported") ==
-                "Um objeto visual nao pode ser reparentado para um de seus descendentes." &&
+                "Um objeto visual não pode ter um de seus descendentes como objeto pai." &&
             portuguese_catalog.translate("VisualAssetEditor.Object.SnapSelectionRequired") ==
                 "Nenhum objeto visual foi selecionado para o encaixe em grade." &&
             pseudo_catalog.translate("VisualAssetEditor.Object.PropertyAssignmentDuplicate") ==
@@ -1060,25 +1060,25 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
         "#2669: asset-editor object placement and selection labels should resolve through locale catalogs without changing machine contracts");
     expect(
         spanish_catalog.translate("VisualAssetEditor.Object.TargetSelectorRequired") ==
-                "No se proporciono ningun selector de objeto de destino." &&
+                "No se proporcionó ningún selector de objeto de destino." &&
             spanish_catalog.translate("VisualAssetEditor.Property.DirectFieldRenameUnsupported") ==
                 "Los campos directos con respaldo DBF no pueden renombrarse por objeto." &&
             portuguese_catalog.translate("VisualAssetEditor.Operation.RollbackFailed") ==
-                "{error} Falha na reversao: {rollbackError}" &&
+                "{error} Falha na reversão: {rollbackError}" &&
             portuguese_catalog.translate("VisualAssetEditor.Property.NotRenameableMemo") ==
-                "A propriedade solicitada nao e exposta como uma propriedade baseada em memo renomeavel neste ativo." &&
+                "A propriedade solicitada não é exposta como uma propriedade baseada em memo renomeável neste ativo." &&
             pseudo_catalog.translate("VisualAssetEditor.Object.VisibilitySelectionDuplicate") ==
                 copperfin::localization::pseudo_localize("The same visual object was selected more than once for visibility assignment."),
         "#2670: asset-editor object target and property labels should resolve through locale catalogs without changing machine contracts");
     expect(
         spanish_catalog.translate("VisualAssetEditor.Property.SourceRelativeToSelf") ==
-                "La propiedad de origen no puede posicionarse en relacion consigo misma." &&
+                "La propiedad de origen no puede posicionarse en relación consigo misma." &&
             spanish_catalog.translate("VisualAssetEditor.Storage.MemoSidecarNextFreeBlockInvalid") ==
-                "El puntero al siguiente bloque libre del sidecar memo no es valido." &&
+                "El puntero al siguiente bloque libre del archivo complementario de memo no es válido." &&
             portuguese_catalog.translate("VisualAssetEditor.Property.NotWritableField") ==
-                "A propriedade solicitada nao e exposta como um campo gravavel neste ativo." &&
+                "A propriedade solicitada não é exposta como um campo gravável neste ativo." &&
             portuguese_catalog.translate("VisualAssetEditor.Storage.MemoSidecarPathMissing") ==
-                "Nenhum caminho de sidecar memo pode ser inferido para o ativo." &&
+                "Não foi possível inferir o caminho do arquivo auxiliar de memo para o ativo." &&
             pseudo_catalog.translate("VisualAssetEditor.Property.SourceMoveToSelf") ==
                 copperfin::localization::pseudo_localize("The source property cannot be moved onto itself."),
         "#2671: asset-editor property relative and storage validation labels should resolve through locale catalogs without changing machine contracts");
@@ -1087,7 +1087,7 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
                 "reemplazo del modo de bufer" &&
             spanish_catalog.translate("VisualAssetEditor.PropertyLabel.Closable") == "cerrable" &&
             portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.AllowHeaderSizing") ==
-                "permitir redimensionamento do cabecalho" &&
+                "permitir redimensionamento do cabeçalho" &&
             portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.BorderWidth") == "largura da borda" &&
             pseudo_catalog.translate("VisualAssetEditor.PropertyLabel.AutoVerbMenu") ==
                 copperfin::localization::pseudo_localize("auto-verb-menu"),
@@ -1101,7 +1101,7 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
                 copperfin::localization::pseudo_localize("display orientation"),
         "#2673: asset-editor property labels batch 2 should resolve through locale catalogs without changing machine contracts");
     expect(
-        spanish_catalog.translate("VisualAssetEditor.PropertyLabel.DynamicFontSize") == "tamano de fuente dinamica" &&
+        spanish_catalog.translate("VisualAssetEditor.PropertyLabel.DynamicFontSize") == "tamaño de fuente dinámica" &&
             spanish_catalog.translate("VisualAssetEditor.PropertyLabel.FillStyle") == "estilo de relleno" &&
             portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.DrawWidth") == "largura de desenho" &&
             portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.FontShadow") == "sombra da fonte" &&
@@ -1112,21 +1112,21 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
         spanish_catalog.translate("VisualAssetEditor.PropertyLabel.HighlightStyle") == "estilo de resaltado" &&
             spanish_catalog.translate("VisualAssetEditor.PropertyLabel.KeyPreview") == "vista previa de teclas" &&
             portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.GridLineWidth") == "largura da linha da grade" &&
-            portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.LinkMaster") == "vinculo mestre" &&
+            portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.LinkMaster") == "vínculo mestre" &&
             pseudo_catalog.translate("VisualAssetEditor.PropertyLabel.HelpContextID") ==
                 copperfin::localization::pseudo_localize("help-context ID"),
         "#2675: asset-editor property labels batch 4 should resolve through locale catalogs without changing machine contracts");
     expect(
         spanish_catalog.translate("VisualAssetEditor.PropertyLabel.LockColumnsLeft") == "bloquear columnas a la izquierda" &&
             spanish_catalog.translate("VisualAssetEditor.PropertyLabel.OLEDragPicture") == "imagen de arrastre OLE" &&
-            portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.MaxWidth") == "largura maxima" &&
-            portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.PanelLink") == "vinculo de painel" &&
+            portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.MaxWidth") == "largura máxima" &&
+            portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.PanelLink") == "vínculo de painel" &&
             pseudo_catalog.translate("VisualAssetEditor.PropertyLabel.ListItemID") ==
                 copperfin::localization::pseudo_localize("list-item ID"),
         "#2676: asset-editor property labels batch 5 should resolve through locale catalogs without changing machine contracts");
     expect(
         spanish_catalog.translate("VisualAssetEditor.PropertyLabel.RecordSourceType") == "tipo de origen del registro" &&
-            spanish_catalog.translate("VisualAssetEditor.PropertyLabel.WhatsThisHelpID") == "ID de ayuda WhatsThis" &&
+            spanish_catalog.translate("VisualAssetEditor.PropertyLabel.WhatsThisHelpID") == "ID de ayuda de WhatsThis" &&
             portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.ScrollBars") == "barras de rolagem" &&
             portuguese_catalog.translate("VisualAssetEditor.PropertyLabel.ToolTipText") == "texto da dica de ferramenta" &&
             pseudo_catalog.translate("VisualAssetEditor.PropertyLabel.WindowState") ==
@@ -1137,7 +1137,7 @@ void test_studio_host_usage_exposes_selected_execution_catalogs(const std::strin
                 "No se pudo escribir la tabla del recurso visual." &&
             spanish_catalog.translate("VisualAssetEditor.Undo.PropertyLabel") == "Propiedad {propertyName}" &&
             portuguese_catalog.translate("VisualAssetEditor.Storage.TargetFieldMemoRequired") ==
-                "O campo de destino nao e um campo baseado em memo." &&
+                "O campo de destino não é um campo baseado em memo." &&
             portuguese_catalog.translate("VisualAssetEditor.Undo.RenamePropertyLabel") ==
                 "Renomear propriedade {propertyName}" &&
             pseudo_catalog.translate("VisualAssetEditor.Undo.HistoryUnavailable") ==
