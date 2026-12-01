@@ -3,25 +3,27 @@
 ## Active slice — localization review gate (#7247; #7248)
 
 PR #7374 merged to main as bbfcf552e306db0f2421a66ea7ccd6f2853fe855.
-The current #7247 implementation/checkpoint head is
-982fbeaf6fccf9bd1ef30c2d2df4ce9d18056dcf on feat/locale-full-review, based on main. It includes the
-embedded en-GB fallback fix and repairs two malformed changelog fragments.
-python3 scripts/assemble_changelog.py --check passes all 306 fragments;
-locale review-status tests, review-gate tests, and the live status validator
-pass. A Linux build of Copperfin.DesignerSmokeTests is blocked because this
-host lacks .NET Framework 4.7.2 reference assemblies; hosted Windows validation
-is required. The prior exact-head Codex review and checks were for 13d4231,
-so request a fresh review and use only results matching the new pushed head.
+The current #7247 implementation head is
+e1c25072fc89d9d0c01d5c579ed0769d7199021b on feat/locale-full-review, based
+on main. It includes the embedded en-GB fallback fix, correctly formatted both
+localization changelog fragments, and syncs Spanish/Brazilian Portuguese
+designer smoke assertions to the catalogs. The changelog validator passes all
+306 fragments; locale review-status tests, review-gate tests, and the live
+status validator pass. Local build of Copperfin.DesignerSmokeTests is blocked
+because this Linux host lacks .NET Framework 4.7.2 reference assemblies;
+hosted Windows designer validation is required. Review and CI evidence from
+13d4231 and 982fbeaf6 are stale; refresh both for the current pushed head.
 #7247 cannot merge until its exact-head review is clean, all required hosted
 checks pass, and all review conversations are resolved.
 
-PR #7248 remains stacked on #7247. Its pushed implementation head is
-2847a9e09; it fixes the stable-key draft validator and updates Spanish and
-Brazilian Portuguese designer-smoke expectations to match the current
-catalogs. python3 scripts/check_locale_drafts.py passed before the latest
-stacked-base changes. Its Codex review request was for 2847a9e09; refresh it
-after #7247 merges and #7248 is rebased/retargeted to main. The local .NET
-Framework build limitation above also applies to this Windows Forms smoke test.
+PR #7248 remains stacked on #7247 at pushed head 2847a9e09. It fixes the
+stable-key draft validator and carries the designer-smoke expectation update
+now included in #7247 at e1c25072. After #7247 merges, rebase/retarget #7248
+to main, retain its draft-validator fix, and remove duplicated smoke-test
+changes and the now-redundant smoke-test-only changelog fragment. Its prior
+Codex review request was for 2847a9e09 and must be refreshed after rebase.
+The current exact-stack draft validator and regression pass; changelog
+validation will pass after the corrected parent fragments are incorporated.
 
 Keep #7282 open pending reproducible Windows evidence: repeated Windows runs
 must retain per-operation Win32 error detail and demonstrate whether the
@@ -31,8 +33,9 @@ is required before closing it.
 
 ## Next action
 
-Request Codex review on the resulting exact #7247 head, resolve actionable
-findings, and wait for all required hosted checks. Merge only with clean
+Push the parent smoke-test/changelog fix and this checkpoint, request fresh
+Codex review on the resulting exact #7247 head, then resolve actionable
+findings and wait for all required hosted checks. Merge only with clean
 exact-head review evidence and no unresolved conversations. Then rebase
 #7248 onto current main, rerun its required verification, request fresh
 exact-head review, and require strict-green hosted checks before merge.
