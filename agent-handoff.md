@@ -6,7 +6,8 @@ Issue #7372 is open, owner-authored, and `agent-approved`. Worktree:
 `/home/rich/.codex/worktrees/dbf-nullflags-mutation-7372/Project-Copperfin`,
 branch `fix/dbf-nullflags-mutation-7372`, based on `origin/main`
 `1e4d2e41ee8094c9a9a420f27155b15863710538`. No PR is open and the slice has
-not yet been committed.
+not yet been pushed. Implementation commit `8e9471d1fdf496e09fd7a02901b6f3e2999d0bbe`
+is signed and carries the DCO sign-off.
 
 Scope: mutation preflight must reject a missing `_NullFlags` descriptor when
 nullable fields exist, an undersized bitmap, or a bitmap extending beyond the
@@ -24,18 +25,19 @@ out-of-record bitmaps with two-record synthetic DBFs; targeted and full-rewrite
 set/clear mutations; byte-for-byte preservation; and a reachable missing-bitmap
 PRG mutation. Traceability row `RQ-CF-DBF-NULLFLAGS-MUTATION-001` and
 `changelog.d/2026-12-01-7372-nullflags-mutation-bounds.md` are added. GNU 15.2
-Debug build and focused CTest `test_dbf_null_hardening` pass; the broader
+Debug build and focused CTest `test_dbf_null_hardening` pass at the implementation
+commit. The four-test local gate
 `test_dbf_null_hardening`, `test_dbf_table`, `test_vfp_assets`, and
-`test_prg_engine_table_mutation` gates pass 4/4. Contributor-signoff, changelog
+`test_prg_engine_table_mutation` passes 4/4. Contributor-signoff, changelog
 fragment, and native-test-isolation contracts pass. The issue-intake and safety
 traceability workflow contracts could not run because this host's `/snap/bin/pwsh`
 fails at startup with `snap-confine ... cap_dac_override not found`; these are
 environment-blocked, not project assertion failures. `git diff --check` and
-`python3 scripts/assemble_changelog.py --check` pass. NEXT: rerun the focused
-regression after adding the two-record collateral-write control, run available
-remaining local contracts, record exact-head evidence, then sign+DCO commit,
-push, open a PR, obtain exact-head Codex review, and require strict-green hosted
-checks with all conversations resolved.
+`python3 scripts/assemble_changelog.py --check` pass. Exact-head local output is
+retained at `/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutation/`.
+NEXT: push this branch, open a PR against main, request authorized Codex review,
+and require a clean exact-head review, strict-green hosted checks, and resolved
+conversations before merge.
 
 A separate Mono/WinForms smoke pass on merged `origin/main` reported
 localization assertions failing under Mono and a Windows command-wrapper
