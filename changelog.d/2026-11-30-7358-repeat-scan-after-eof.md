@@ -1,0 +1,1 @@
+- 2026-11-30: Corrected unbounded, unfiltered `SCAN` so a scan entered at EOF begins at the top of the selected order, matching the retained VFP9 repeat-scan observation without changing other scope or filter paths.

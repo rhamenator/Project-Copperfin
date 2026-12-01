@@ -221,6 +221,20 @@ function(copperfin_configure_native_test_isolation)
         AUDIT complete
     )
 
+    # The locale review fixture creates a unique temporary project tree and
+    # invokes the checker only within that tree. Its subprocesses are bounded
+    # and do not use samples, the network, or shared resources.
+    copperfin_set_test_isolation(test_locale_review_gate_fixture
+        PARALLEL_SAFE
+        FILESYSTEM test-owned-unique
+        ENVIRONMENT none
+        CHILD_PROCESSES bounded
+        NETWORK none
+        SAMPLES none
+        PLATFORM configured
+        AUDIT complete
+    )
+
     copperfin_set_test_isolation(test_mcp_host
         PARALLEL_SAFE
         FILESYSTEM none
@@ -2560,6 +2574,35 @@ function(copperfin_configure_native_test_isolation)
         AUDIT complete
     )
     copperfin_set_test_isolation(test_dbf_primary_regular_file_admission
+        PARALLEL_SAFE
+        FILESYSTEM test-owned-unique
+        ENVIRONMENT none
+        CHILD_PROCESSES bounded
+        NETWORK none
+        CLOCK monotonic-deadline
+        RANDOMNESS test-owned-unique
+        GLOBAL_STATE none
+        SAMPLES none
+        PLATFORM portable
+        AUDIT complete
+    )
+    copperfin_set_test_isolation(test_vfp_index_file_admission
+        PARALLEL_SAFE
+        FILESYSTEM test-owned-unique
+        ENVIRONMENT none
+        CHILD_PROCESSES bounded
+        NETWORK none
+        CLOCK monotonic-deadline
+        RANDOMNESS test-owned-unique
+        GLOBAL_STATE none
+        SAMPLES read-only
+        PLATFORM portable
+        AUDIT complete
+    )
+    # RQ-CF-PRG-APPEND-FROM-REGULAR-FILE-001: exclusive test-owned program,
+    # table and FIFO paths; POSIX watchdog children are bounded and reaped.
+    # Runtime startup reads the configured locale directory without mutation.
+    copperfin_set_test_isolation(test_prg_engine_append_from_regular_file_admission
         PARALLEL_SAFE
         FILESYSTEM test-owned-unique
         ENVIRONMENT none

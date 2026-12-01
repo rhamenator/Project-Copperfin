@@ -894,13 +894,13 @@ void test_report_layout_section_catalog_entries_cover_placeholder_locales() {
         english_catalog.translate("Studio.ReportLayout.Section.PageHeader") == "Page Header",
         "#2610: report layout page-header title should remain catalog-backed in en-US");
     expect(
-        spanish_catalog.translate("Studio.ReportLayout.Section.PageHeader") == "Encabezado de pagina",
+        spanish_catalog.translate("Studio.ReportLayout.Section.PageHeader") == "Encabezado de página",
         "#2610: es-419 report layout page-header title should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.ReportLayout.Section.DetailFooter") == "Pie de detalle",
         "#2610: es-419 report layout detail-footer title should localize through the catalog");
     expect(
-        portuguese_catalog.translate("Studio.ReportLayout.Section.ColumnFooter") == "Rodape da coluna",
+        portuguese_catalog.translate("Studio.ReportLayout.Section.ColumnFooter") == "Rodapé da coluna",
         "#2610: pt-BR report layout column-footer title should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ReportLayout.Section.OtherBand") == "Outra banda",

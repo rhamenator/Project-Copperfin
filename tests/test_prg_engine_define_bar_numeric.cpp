@@ -106,7 +106,7 @@ void localized_metadata() {
   const auto state=PrgRuntimeSession::create(make_runtime_session_options(path,dir,false)).run(DebugResumeAction::continue_run);
   expect(state.completed&&value(state,"ncode")=="167"&&value(state,"lmetadata")=="true","DEFINE BAR localized167 metadata "+language);
   const auto message=value(state,"cmessage");
-  const std::string expected=language=="es-419"?"DEFINE BAR: identificador de barra no valido":language=="pt-BR"?"DEFINE BAR: identificador de barra invalido":"DEFINE BAR: invalid bar identifier";
+  const std::string expected=language=="es-419"?"DEFINE BAR: identificador de barra no valido":language=="pt-BR"?"DEFINE BAR: identificador de barra inválido":"DEFINE BAR: invalid bar identifier";
   expect(language=="qps-ploc"?message.starts_with("[!! ")&&message.ends_with(" !!]")&&message!=expected:message==expected,"DEFINE BAR localized message "+language+" got "+message);
   expect(value(state,"cguard")=="guard","DEFINE BAR locale failure atomicity");
   std::error_code ec;fs::remove_all(dir,ec);

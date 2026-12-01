@@ -223,19 +223,19 @@ void test_toolbox_creation_errors_resolve_through_localization_catalog() {
         "Studio.ToolboxCreation.Error.UniqueObjectNameUnavailable"};
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.Error.AssetPathRequired") ==
-            "No se proporciono una ruta de asset.",
+            "No se proporcionó una ruta de recurso.",
         "#2624: es-419 toolbox creation asset-path error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.Error.ItemUnavailableForContext") ==
-            "El elemento solicitado de la caja de herramientas no esta disponible en el contexto de disenador solicitado.",
+            "El elemento solicitado de la caja de herramientas no está disponible para el contexto de diseñador solicitado.",
         "#2624: es-419 toolbox creation context-unavailable error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.Error.ItemNotFound") ==
-            "O item solicitado da caixa de ferramentas nao foi encontrado.",
+            "O item solicitado da caixa de ferramentas não foi encontrado.",
         "#2624: pt-BR toolbox creation item-not-found error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.Error.UniqueObjectNameUnavailable") ==
-            "Nao foi possivel gerar um nome de objeto unico para o item solicitado da caixa de ferramentas.",
+            "Não foi possível gerar um nome de objeto único para o item solicitado da caixa de ferramentas.",
         "#2624: pt-BR toolbox creation unique-object-name error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxCreation.Error.ItemUnavailableForAdmittedDispatch") ==
@@ -259,19 +259,19 @@ void test_toolbox_creation_errors_resolve_through_localization_catalog() {
         "Studio.ToolboxCreation.Dispatch.Error.ValidatedItemMetadataRequired"};
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.Dispatch.Error.AssetPathRequired") ==
-            "Una solicitud de dispatch de creacion de caja de herramientas requiere una ruta de asset.",
+            "Una solicitud de dispatch de creación de caja de herramientas requiere una ruta de recurso.",
         "#2626: es-419 toolbox creation dispatch asset-path error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.Dispatch.Error.PlannedObjectNameRequired") ==
-            "Una solicitud de dispatch de creacion de caja de herramientas requiere un nombre planificado de objeto.",
+            "Una solicitud de dispatch de creación de caja de herramientas requiere un nombre planificado de objeto.",
         "#2626: es-419 toolbox creation dispatch planned-object-name error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.Dispatch.Error.AdmittedCreateOperationRequired") ==
-            "Uma solicitacao de dispatch de criacao da caixa de ferramentas exige uma operacao de criacao admitida que nao seja dry-run.",
+            "Uma solicitação de dispatch de criação da caixa de ferramentas exige uma operação de criação admitida que não seja dry-run.",
         "#2626: pt-BR toolbox creation dispatch admitted-create-operation error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.Dispatch.Error.ValidatedItemMetadataRequired") ==
-            "Uma solicitacao de dispatch de criacao da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
+            "Uma solicitação de dispatch de criação da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
         "#2626: pt-BR toolbox creation dispatch validated-item-metadata error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxCreation.Dispatch.Error.DescriptorFieldValuesRequired") ==
@@ -307,11 +307,11 @@ void test_toolbox_creation_errors_resolve_through_localization_catalog() {
         "Studio.ToolboxCreation.FromDispatch.Error.ValidatedItemMetadataRequired"};
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.BatchDispatch.Error.AssetPathRequired") ==
-            "Una solicitud de dispatch de creacion por lote de caja de herramientas requiere una ruta de asset.",
+            "Una solicitud de dispatch de creación por lote de caja de herramientas requiere una ruta de recurso.",
         "#2619: es-419 toolbox batch-dispatch asset-path error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.BatchDispatch.Error.PlannedObjectNamesRequired") ==
-            "Una solicitud de dispatch de creacion por lote de caja de herramientas requiere nombres planificados de objetos.",
+            "Una solicitud de dispatch de creación por lote de caja de herramientas requiere nombres planificados de objetos.",
         "#2619: es-419 toolbox batch-dispatch planned-object-names error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.BatchDispatch.Error.ConsistentPlannedCreatesRequired") ==
@@ -319,7 +319,7 @@ void test_toolbox_creation_errors_resolve_through_localization_catalog() {
         "#2619: pt-BR toolbox batch-dispatch consistent-planned-creates error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.BatchDispatch.Error.ValidatedItemMetadataRequired") ==
-            "Uma solicitacao de dispatch de criacao em lote da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
+            "Uma solicitação de dispatch de criação em lote da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
         "#2619: pt-BR toolbox batch-dispatch validated-item-metadata error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxCreation.BatchDispatch.Error.DescriptorFieldValuesRequired") ==
@@ -337,19 +337,19 @@ void test_toolbox_creation_errors_resolve_through_localization_catalog() {
         "#2619: qps-ploc should define every remaining Studio.ToolboxCreation.BatchDispatch localization key");
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.BatchFromDispatch.Error.AssetPathRequired") ==
-            "Una solicitud de creacion por lote desde dispatch de caja de herramientas requiere una ruta de asset.",
+            "Una solicitud de creación por lote desde dispatch de caja de herramientas requiere una ruta de recurso.",
         "#2630: es-419 toolbox batch-from-dispatch asset-path error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.BatchFromDispatch.Error.ConsistentItemMetadataRequired") ==
-            "Una solicitud de creacion por lote desde dispatch de caja de herramientas requiere metadatos coherentes de elementos de la caja de herramientas.",
+            "Una solicitud de creación por lote desde dispatch de caja de herramientas requiere metadatos coherentes de elementos de la caja de herramientas.",
         "#2630: es-419 toolbox batch-from-dispatch consistent-item-metadata error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.BatchFromDispatch.Error.AdmittedDispatchRequired") ==
-            "Uma solicitacao de criacao em lote a partir de dispatch da caixa de ferramentas exige um dispatch admitido da caixa de ferramentas que nao tenha sido executado.",
+            "Uma solicitação de criação em lote a partir de dispatch da caixa de ferramentas exige um dispatch admitido da caixa de ferramentas que não tenha sido executado.",
         "#2630: pt-BR toolbox batch-from-dispatch admitted-dispatch error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.BatchFromDispatch.Error.ValidatedItemMetadataRequired") ==
-            "Uma solicitacao de criacao em lote a partir de dispatch da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
+            "Uma solicitação de criação em lote a partir de dispatch da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
         "#2630: pt-BR toolbox batch-from-dispatch validated-item-metadata error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxCreation.BatchFromDispatch.Error.ConsistentItemMetadataRequired") ==
@@ -367,19 +367,19 @@ void test_toolbox_creation_errors_resolve_through_localization_catalog() {
         "#2630: qps-ploc should define every remaining Studio.ToolboxCreation.BatchFromDispatch localization key");
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.FromDispatch.Error.AssetPathRequired") ==
-            "Una solicitud de creacion desde dispatch de caja de herramientas requiere una ruta de asset.",
+            "Una solicitud de creación desde dispatch de caja de herramientas requiere una ruta de recurso.",
         "#2631: es-419 toolbox from-dispatch asset-path error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.FromDispatch.Error.ConsistentItemMetadataRequired") ==
-            "Una solicitud de creacion desde dispatch de caja de herramientas requiere metadatos coherentes de elementos de la caja de herramientas.",
+            "Una solicitud de creación desde dispatch de caja de herramientas requiere metadatos coherentes de elementos de la caja de herramientas.",
         "#2631: es-419 toolbox from-dispatch consistent-item-metadata error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.FromDispatch.Error.AdmittedDispatchRequired") ==
-            "Uma solicitacao de criacao a partir de dispatch da caixa de ferramentas exige um dispatch admitido da caixa de ferramentas que nao tenha sido executado.",
+            "Uma solicitação de criação a partir de dispatch da caixa de ferramentas exige um dispatch admitido da caixa de ferramentas que não tenha sido executado.",
         "#2631: pt-BR toolbox from-dispatch admitted-dispatch error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.FromDispatch.Error.ValidatedItemMetadataRequired") ==
-            "Uma solicitacao de criacao a partir de dispatch da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
+            "Uma solicitação de criação a partir de dispatch da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
         "#2631: pt-BR toolbox from-dispatch validated-item-metadata error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxCreation.FromDispatch.Error.ConsistentItemMetadataRequired") ==
@@ -408,19 +408,19 @@ void test_toolbox_creation_errors_resolve_through_localization_catalog() {
         "Studio.ToolboxCreation.SelectionPlan.Error.PaletteRequired"};
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.Batch.Error.NoCreatesProvided") ==
-            "No se proporcionaron creaciones de objetos de caja de herramientas.",
+            "No se proporcionaron operaciones de creación de objetos desde la caja de herramientas.",
         "#2651: es-419 toolbox batch no-creates error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.ToolboxCreation.SelectionCatalog.Error.PaletteRequired") ==
-            "Una solicitud de catalogo de creacion de objetos de caja de herramientas con contexto de seleccion requiere una paleta de caja de herramientas.",
+            "Una solicitud de catálogo de creación de objetos de caja de herramientas con contexto de selección requiere una paleta de caja de herramientas.",
         "#2651: es-419 toolbox selection catalog palette error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.BatchCatalog.Error.ValidatedItemMetadataRequired") ==
-            "Uma solicitacao de catalogo de criacao em lote da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
+            "Uma solicitação de catálogo de criação em lote da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
         "#2651: pt-BR toolbox batch-catalog validated-item-metadata error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxCreation.SelectionBatchDispatchCatalog.Error.PaletteRequired") ==
-            "Uma solicitacao de catalogo de dispatch de criacao em lote de objetos da caixa de ferramentas com contexto de selecao exige uma paleta da caixa de ferramentas.",
+            "Uma solicitação de catálogo de dispatch de criação em lote de objetos da caixa de ferramentas com contexto de seleção exige uma paleta da caixa de ferramentas.",
         "#2651: pt-BR toolbox selection batch-dispatch-catalog palette error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxCreation.SelectionPlan.Error.PaletteRequired") ==

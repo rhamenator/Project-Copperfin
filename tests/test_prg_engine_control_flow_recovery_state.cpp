@@ -60,7 +60,7 @@ void test_on_error_resume_restores_fault_session_and_cursor_state() {
                "#150: fault-side cursor should be positioned on record 2 before fault");
     }
     if (alias_after != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_after->second) == "Items",
+        expect(copperfin::runtime::format_value(alias_after->second) == "ITEMS",
                "#150: RESUME should restore the fault-side selected alias");
     }
     if (rec_after != state.globals.end()) {
@@ -213,15 +213,15 @@ void test_fault_continue_cycle_preserves_selected_alias_across_data_session_scop
     expect(recno_after_second != state.globals.end(), "#151: recno_after_second should be captured");
 
     if (alias_before != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_before->second) == "Items",
+        expect(copperfin::runtime::format_value(alias_before->second) == "ITEMS",
                "#151: selected alias should be Items before first fault");
     }
     if (alias_after_first != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_after_first->second) == "Items",
+        expect(copperfin::runtime::format_value(alias_after_first->second) == "ITEMS",
                "#151: selected alias should survive first fault continue");
     }
     if (alias_after_second != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_after_second->second) == "Items",
+        expect(copperfin::runtime::format_value(alias_after_second->second) == "ITEMS",
                "#151: selected alias should survive second fault continue");
     }
     if (recno_before != state.globals.end()) {

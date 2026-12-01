@@ -1,0 +1,1 @@
+- 2026-11-29: APPEND FROM text imports now reject POSIX FIFOs and other nonregular sources through the shared descriptor-bound platform reader while preserving regular-file imports and verified-byte overrides.

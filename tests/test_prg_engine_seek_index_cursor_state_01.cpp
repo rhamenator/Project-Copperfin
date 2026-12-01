@@ -152,7 +152,7 @@ void test_use_again_and_alias_collision_semantics() {
         expect(copperfin::runtime::format_value(area_again->second) == "2", "USE AGAIN IN 0 should allocate a second work area");
     }
     if (alias_again != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_again->second) == "PeopleAgain", "USE AGAIN should keep the requested second alias");
+        expect(copperfin::runtime::format_value(alias_again->second) == "PEOPLEAGAIN", "USE AGAIN should expose the second alias with VFP9's uppercase ALIAS() spelling");
     }
 
     state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
@@ -282,7 +282,7 @@ void test_use_in_selected_alias_replacement_clears_old_alias_and_order_state() {
         expect(copperfin::runtime::format_value(new_alias_area->second) == "1", "selected alias replacement should reuse the selected work area in place");
     }
     if (alias_after != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_after->second) == "Cities", "selected alias replacement should expose the new alias immediately");
+        expect(copperfin::runtime::format_value(alias_after->second) == "CITIES", "selected alias replacement should expose ALIAS() using VFP9's uppercase spelling");
     }
     if (order_after != state.globals.end()) {
         expect(copperfin::runtime::format_value(order_after->second).empty(), "selected alias replacement should clear the old active order state when the replacement has no orders");

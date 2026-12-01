@@ -212,7 +212,7 @@ void test_warning_dialog_is_versioned_and_localized() {
            "localization should not change the warning contract identity");
     expect(english.title == "Enable unrestricted local agent access?",
            "the default warning title should preserve its reviewed English text");
-    expect(spanish.title == "Habilitar acceso local sin restricciones para el agente?",
+    expect(spanish.title == "¿Habilitar el acceso local sin restricciones para el agente?",
            "the warning dialog should use the selected Spanish catalog");
     expect(pseudo.title.find("[!! ") == 0U,
            "pseudo-localization should cover the warning dialog");

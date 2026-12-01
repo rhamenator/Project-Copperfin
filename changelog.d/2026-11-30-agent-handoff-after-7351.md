@@ -1,0 +1,1 @@
+- 2026-11-30: Refresh the agent handoff after the CDX/index FIFO admission merge and record its validation and unresolved Windows audit follow-up.

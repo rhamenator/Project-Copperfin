@@ -202,7 +202,8 @@ void test_use_and_data_session_isolation() {
     expect(alias5 != state.globals.end(), "ALIAS() after USE IN should be captured");
 
     if (alias1 != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias1->second) == "People", "USE ... ALIAS should establish the alias in the selected work area");
+        expect(copperfin::runtime::format_value(alias1->second) == "PEOPLE",
+               "ALIAS() should return the VFP9 uppercase spelling of the explicit alias");
     }
     if (count1 != state.globals.end()) {
         expect(copperfin::runtime::format_value(count1->second) == "2", "RECCOUNT() should reflect opened DBF rows");
@@ -223,10 +224,10 @@ void test_use_and_data_session_isolation() {
         expect(copperfin::runtime::format_value(count2->second) == "0", "RECCOUNT() in a fresh data session should be zero");
     }
     if (alias3 != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias3->second) == "SessionTwo", "session 2 should maintain its own alias set");
+        expect(copperfin::runtime::format_value(alias3->second) == "SESSIONTWO", "session 2 should maintain its own alias set");
     }
     if (alias4 != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias4->second) == "People", "restoring data session 1 should restore its selected alias");
+        expect(copperfin::runtime::format_value(alias4->second) == "PEOPLE", "restoring data session 1 should restore its selected alias");
     }
     if (alias5 != state.globals.end()) {
         expect(copperfin::runtime::format_value(alias5->second).empty(), "USE IN alias should close the targeted work area");
@@ -360,7 +361,7 @@ void test_cross_session_alias_and_work_area_isolation() {
         expect(copperfin::runtime::format_value(s2_area_after_return->second) == "1", "session-2 alias lookup should still resolve to session-2 area 1");
     }
     if (s2_alias_after_return != state.globals.end()) {
-        expect(copperfin::runtime::format_value(s2_alias_after_return->second) == "SessionTwoPeople", "session-2 selected alias should still be SessionTwoPeople");
+        expect(copperfin::runtime::format_value(s2_alias_after_return->second) == "SESSIONTWOPEOPLE", "session-2 selected alias should still be SessionTwoPeople");
     }
 
     fs::remove_all(temp_root, ignored);
@@ -414,13 +415,13 @@ void test_use_in_existing_alias_reuses_target_work_area() {
         expect(copperfin::runtime::format_value(area_before->second) == "1", "initial USE IN 0 should allocate work area 1");
     }
     if (alias_before != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_before->second) == "People", "initial alias should be visible before replacement");
+        expect(copperfin::runtime::format_value(alias_before->second) == "PEOPLE", "initial alias should be visible before replacement");
     }
     if (area_after != state.globals.end()) {
         expect(copperfin::runtime::format_value(area_after->second) == "1", "USE ... IN alias should reuse the alias target's work area");
     }
     if (alias_after != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_after->second) == "Cities", "USE ... IN alias should replace the target work area's alias");
+        expect(copperfin::runtime::format_value(alias_after->second) == "CITIES", "USE ... IN alias should replace the target work area's alias");
     }
     if (top_name != state.globals.end()) {
         expect(copperfin::runtime::format_value(top_name->second) == "OSLO", "USE ... IN alias should expose the replacement table's current record");
@@ -494,13 +495,13 @@ void test_use_in_nonselected_alias_preserves_selected_work_area() {
         expect(copperfin::runtime::format_value(selected_before->second) == "1", "People should remain selected before the non-selected replacement");
     }
     if (alias_before != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_before->second) == "People", "People should be the selected alias before replacement");
+        expect(copperfin::runtime::format_value(alias_before->second) == "PEOPLE", "People should be the selected alias before replacement");
     }
     if (selected_after_replace != state.globals.end()) {
         expect(copperfin::runtime::format_value(selected_after_replace->second) == "1", "USE ... IN a non-selected alias should preserve the selected work area");
     }
     if (alias_after_replace != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_after_replace->second) == "People", "USE ... IN a non-selected alias should preserve the selected alias");
+        expect(copperfin::runtime::format_value(alias_after_replace->second) == "PEOPLE", "USE ... IN a non-selected alias should preserve the selected alias");
     }
     if (orders_area != state.globals.end()) {
         expect(copperfin::runtime::format_value(orders_area->second) == "2", "the replacement alias should still reuse the targeted non-selected work area");
@@ -512,7 +513,7 @@ void test_use_in_nonselected_alias_preserves_selected_work_area() {
         expect(copperfin::runtime::format_value(selected_after_close->second) == "1", "closing a non-selected alias should preserve the selected work area");
     }
     if (alias_after_close != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_after_close->second) == "People", "closing a non-selected alias should preserve the selected alias");
+        expect(copperfin::runtime::format_value(alias_after_close->second) == "PEOPLE", "closing a non-selected alias should preserve the selected alias");
     }
     if (orders_open_after_close != state.globals.end()) {
         expect(copperfin::runtime::format_value(orders_open_after_close->second) == "false", "closing the replacement alias should clear its USED() state");
@@ -579,13 +580,13 @@ void test_plain_use_reuses_current_selected_work_area() {
         expect(copperfin::runtime::format_value(area_after_first_use->second) == "1", "plain USE should fill the currently selected empty work area");
     }
     if (alias_after_first_use != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_after_first_use->second) == "People", "plain USE should establish its alias in the current work area");
+        expect(copperfin::runtime::format_value(alias_after_first_use->second) == "PEOPLE", "plain USE should establish its alias in the current work area");
     }
     if (area_after_replace != state.globals.end()) {
         expect(copperfin::runtime::format_value(area_after_replace->second) == "1", "plain USE replacement should stay in the selected work area");
     }
     if (alias_after_replace != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias_after_replace->second) == "Cities", "plain USE replacement should swap the alias in place");
+        expect(copperfin::runtime::format_value(alias_after_replace->second) == "CITIES", "plain USE replacement should swap the alias in place");
     }
     if (dbf_after_replace != state.globals.end()) {
         expect(copperfin::runtime::format_value(dbf_after_replace->second) == cities_path.lexically_normal().string(), "plain USE replacement should point at the replacement table");
@@ -632,7 +633,7 @@ void test_work_area_upper_boundary_wraps_without_overflow() {
     };
     check("nboundaryarea", "32767", "SELECT 32767 should preserve the VFP upper work-area boundary");
     check("nwrappedarea", "1", "SELECT 0 after area 32767 should wrap to the lowest available area");
-    check("cwrappedalias", "People", "wrapped automatic allocation should open the requested alias");
+    check("cwrappedalias", "PEOPLE", "wrapped automatic allocation should expose VFP9's uppercase ALIAS() result");
     check("nboundaryareaagain", "32767", "reselecting area 32767 after wrapping should remain stable");
 
     fs::remove_all(temp_root, ignored);
@@ -842,13 +843,13 @@ void test_select_and_use_in_designator_expressions() {
         expect(copperfin::runtime::format_value(selected_numeric->second) == "1", "SELECT nTargetArea should resolve numeric expression targets");
     }
     if (selected_numeric_alias != state.globals.end()) {
-        expect(copperfin::runtime::format_value(selected_numeric_alias->second) == "People", "SELECT nTargetArea should select the numeric target area");
+        expect(copperfin::runtime::format_value(selected_numeric_alias->second) == "PEOPLE", "SELECT nTargetArea should select the numeric target area");
     }
     if (selected_alias != state.globals.end()) {
         expect(copperfin::runtime::format_value(selected_alias->second) == "2", "SELECT cTargetAlias should resolve alias expression targets");
     }
     if (selected_alias_name != state.globals.end()) {
-        expect(copperfin::runtime::format_value(selected_alias_name->second) == "Cities", "SELECT cTargetAlias should select the targeted alias");
+        expect(copperfin::runtime::format_value(selected_alias_name->second) == "CITIES", "SELECT cTargetAlias should select the targeted alias");
     }
     if (orders_area != state.globals.end()) {
         expect(copperfin::runtime::format_value(orders_area->second) == "2", "USE ... IN cTargetAlias should reuse the targeted alias work area");
@@ -860,7 +861,7 @@ void test_select_and_use_in_designator_expressions() {
         expect(copperfin::runtime::format_value(selected_after_use->second) == "2", "USE ... IN cTargetAlias should keep the targeted work area selected");
     }
     if (selected_after_use_name != state.globals.end()) {
-        expect(copperfin::runtime::format_value(selected_after_use_name->second) == "Orders", "USE ... IN cTargetAlias should select the replacement alias");
+        expect(copperfin::runtime::format_value(selected_after_use_name->second) == "ORDERS", "USE ... IN cTargetAlias should select the replacement alias");
     }
     if (top_after_use != state.globals.end()) {
         expect(copperfin::runtime::format_value(top_after_use->second) == "ORDER1", "USE ... IN cTargetAlias should expose the replacement table rows");
@@ -965,7 +966,7 @@ void test_expression_driven_in_targeting_across_local_data_commands() {
         expect(copperfin::runtime::format_value(selected_after_commands->second) == "2", "IN-targeted commands should preserve the selected work area");
     }
     if (selected_alias_after_commands != state.globals.end()) {
-        expect(copperfin::runtime::format_value(selected_alias_after_commands->second) == "Cities", "IN-targeted commands should preserve the selected alias");
+        expect(copperfin::runtime::format_value(selected_alias_after_commands->second) == "CITIES", "IN-targeted commands should preserve the selected alias");
     }
 
     const auto orders_result = copperfin::vfp::parse_dbf_table_from_file(orders_path.string(), 3U);
@@ -1102,11 +1103,11 @@ void test_select_zero_skips_occupied_watermark_areas() {
                "SELECT 0 should skip occupied work areas after the allocation watermark");
     }
     if (second_alias != state.globals.end()) {
-        expect(copperfin::runtime::format_value(second_alias->second) == "Second",
+        expect(copperfin::runtime::format_value(second_alias->second) == "SECOND",
                "SELECT(0) should not replace the occupied second work area");
     }
     if (third_alias != state.globals.end()) {
-        expect(copperfin::runtime::format_value(third_alias->second) == "Third",
+        expect(copperfin::runtime::format_value(third_alias->second) == "THIRD",
                "SELECT(0) should not replace the occupied third work area");
     }
 
@@ -1544,7 +1545,7 @@ void test_use_target_expression_uses_heap_backed_frame_continuations() {
     }
     if (alias != side_effect_state.globals.end())
     {
-        expect(copperfin::runtime::format_value(alias->second) == "People", "resumed USE should preserve the explicit alias");
+        expect(copperfin::runtime::format_value(alias->second) == "PEOPLE", "resumed USE should preserve the explicit alias");
     }
 
     fs::remove_all(temp_root, ignored);
@@ -1595,29 +1596,86 @@ void test_use_bare_target_name_resolves_as_literal_filename() {
     expect(alias3 != state.globals.end(), "#6557: USE cities IN 0 should open and select an alias");
     expect(count3 != state.globals.end(), "#6557: USE cities should expose RECCOUNT()");
     if (alias1 != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias1->second) == "people",
-               "#6557: USE people should default the alias to the bare table name, not evaluate it as an expression");
+        expect(copperfin::runtime::format_value(alias1->second) == "PEOPLE",
+               "#6557/#7360: USE people should default the alias to the bare table name and ALIAS() should match VFP9's uppercase result");
     }
     if (count1 != state.globals.end()) {
         expect(copperfin::runtime::format_value(count1->second) == "2",
                "#6557: USE people should open people.dbf (a preexisting PUBLIC variable of the same name must not shadow it)");
     }
     if (alias2 != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias2->second) == "PeopleTwo",
-               "#6557: USE people.dbf ALIAS PeopleTwo should honor the explicit alias");
+        expect(copperfin::runtime::format_value(alias2->second) == "PEOPLETWO",
+               "#6557/#7360: ALIAS() should report the explicit alias using VFP9's uppercase spelling");
     }
     if (count2 != state.globals.end()) {
         expect(copperfin::runtime::format_value(count2->second) == "2",
                "#6557: USE people.dbf should treat the bare '.dbf'-suffixed token as a literal filename, not a property read");
     }
     if (alias3 != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias3->second) == "cities",
-               "#6557: USE cities IN 0 should default the alias to the bare table name");
+        expect(copperfin::runtime::format_value(alias3->second) == "CITIES",
+               "#6557/#7360: USE cities IN 0 should return the VFP9 uppercase default alias");
     }
     if (count3 != state.globals.end()) {
         expect(copperfin::runtime::format_value(count3->second) == "3",
                "#6557: USE cities IN 0 should open cities.dbf");
     }
+
+    fs::remove_all(temp_root, ignored);
+}
+
+void test_alias_function_results_match_vfp9_uppercase_fixture_observation() {
+    namespace fs = std::filesystem;
+    const fs::path fixture_dir = fs::path(COPPERFIN_TEST_SOURCE_ROOT) /
+                                 "tests/fixtures/vfp9-index-order-recovery";
+    const fs::path temp_root = fs::temp_directory_path() /
+                               ("copperfin_vfp9_alias_case_7360_" + std::to_string(_getpid()));
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+    bool fixture_copied = true;
+    for (const char* name : {"indexed_demo.dbf", "indexed_demo.cdx"}) {
+        std::error_code copy_error;
+        fs::copy_file(fixture_dir / name, temp_root / name, fs::copy_options::overwrite_existing, copy_error);
+        if (copy_error) {
+            expect(false,
+                   "#7360: failed to copy isolated VFP9 fixture " + std::string(name) + ": " +
+                       copy_error.message());
+            fixture_copied = false;
+        }
+    }
+    if (!fixture_copied) {
+        fs::remove_all(temp_root, ignored);
+        return;
+    }
+
+    const fs::path main_path = temp_root / "alias_case.prg";
+    write_text(
+        main_path,
+        "USE indexed_demo\n"
+        "cDefaultAlias = ALIAS()\n"
+        "USE\n"
+        "USE indexed_demo ALIAS MiXeD IN 0\n"
+        "cExplicitAlias = ALIAS()\n"
+        "cExplicitLookup = ALIAS('mixed')\n"
+        "RETURN\n");
+
+    copperfin::runtime::PrgRuntimeSession session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path.string(), temp_root.string()));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed,
+           "#7360: ALIAS casing probe over the isolated VFP9 fixture should complete: " + state.message);
+    const auto expect_global = [&](const std::string& name, const std::string& expected) {
+        const auto found = state.globals.find(name);
+        expect(found != state.globals.end(), "#7360: ALIAS casing probe should capture " + name);
+        if (found != state.globals.end()) {
+            expect(copperfin::runtime::format_value(found->second) == expected,
+                   "#7360: " + name + " should match the retained VFP9 result " + expected +
+                       ", got " + copperfin::runtime::format_value(found->second));
+        }
+    };
+    expect_global("cdefaultalias", "INDEXED_DEMO");
+    expect_global("cexplicitalias", "MIXED");
+    expect_global("cexplicitlookup", "MIXED");
 
     fs::remove_all(temp_root, ignored);
 }
@@ -1662,7 +1720,7 @@ void test_use_bracket_literal_and_spaced_parenthesized_target_resolve_correctly(
            "#6557 review: USE (cStem + '.dbf') should open and select an alias");
     expect(count2 != state.globals.end(), "#6557 review: USE (cStem + '.dbf') should expose RECCOUNT()");
     if (alias1 != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias1->second) == "people",
+        expect(copperfin::runtime::format_value(alias1->second) == "PEOPLE",
                "#6557 review: USE [people.dbf] should evaluate the bracket literal, not pass the brackets through as a literal filename");
     }
     if (count1 != state.globals.end()) {
@@ -1670,7 +1728,7 @@ void test_use_bracket_literal_and_spaced_parenthesized_target_resolve_correctly(
                "#6557 review: USE [people.dbf] should open people.dbf");
     }
     if (alias2 != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias2->second) == "people",
+        expect(copperfin::runtime::format_value(alias2->second) == "PEOPLE",
                "#6557 review: USE (cStem + '.dbf') should evaluate the full parenthesized expression, not truncate it at the first space");
     }
     if (count2 != state.globals.end()) {
@@ -1849,7 +1907,7 @@ void test_local_use_auto_allocation_tracks_session_selection_flow() {
         expect(copperfin::runtime::format_value(session1_selected_back->second) == "1", "restoring session 1 should restore its selected work area");
     }
     if (session1_alias_back != state.globals.end()) {
-        expect(copperfin::runtime::format_value(session1_alias_back->second) == "People", "restoring session 1 should restore its selected alias");
+        expect(copperfin::runtime::format_value(session1_alias_back->second) == "PEOPLE", "restoring session 1 should restore its selected alias");
     }
 
     fs::remove_all(temp_root, ignored);
@@ -1917,7 +1975,7 @@ void test_local_selected_empty_area_reuses_after_datasession_round_trip() {
         expect(copperfin::runtime::format_value(session1_selected_after_reuse->second) == "1", "restoring session 1 should keep the reused local cursor on the original selected work area");
     }
     if (session1_alias_after_reuse != state.globals.end()) {
-        expect(copperfin::runtime::format_value(session1_alias_after_reuse->second) == "Cities", "restoring session 1 should expose the replacement alias on the reused work area");
+        expect(copperfin::runtime::format_value(session1_alias_after_reuse->second) == "CITIES", "restoring session 1 should expose the replacement alias on the reused work area");
     }
 
     fs::remove_all(temp_root, ignored);
@@ -2145,6 +2203,7 @@ int main() {
     test_unlock_record_expression_uses_heap_backed_frame_continuations();
     test_use_target_expression_uses_heap_backed_frame_continuations();
     test_use_bare_target_name_resolves_as_literal_filename();
+    test_alias_function_results_match_vfp9_uppercase_fixture_observation();
     test_use_bracket_literal_and_spaced_parenthesized_target_resolve_correctly();
     test_cursor_identity_functions_for_local_tables();
     test_local_use_auto_allocation_tracks_session_selection_flow();

@@ -1,0 +1,1 @@
+- 2026-11-30: Reject Visual FoxPro `_NullFlags` descriptors that are duplicated or overlap the record deletion marker or user-field storage, before parsing or DBF mutations can act on them.

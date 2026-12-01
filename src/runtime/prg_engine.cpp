@@ -4,6 +4,7 @@
 
 #include "copperfin/runtime/prg_engine.h"
 #include "copperfin/runtime/index_seek_optimizer.h"
+#include "../platform/regular_file_reader.h"
 #include "copperfin/platform/environment.h"
 #include "copperfin/platform/exclusive_file.h"
 #include "copperfin/platform/file_version.h"
@@ -392,6 +393,12 @@ namespace copperfin::runtime
             std::optional<CursorGenerationReference> command_cursor_reference;
         };
 
+        struct PrintContinuation
+        {
+            Statement statement;
+            std::size_t next_expression_index = 0U;
+        };
+
         struct ExpressionSuspended
         {
         };
@@ -528,6 +535,7 @@ namespace copperfin::runtime
             bool return_pending = false;
             bool expression_routine_return_pending = false;
             std::optional<ExpressionContinuation> expression_continuation;
+            std::optional<PrintContinuation> print_continuation;
             std::optional<CommandTargetContinuation> command_target_continuation;
             std::optional<CommandArrayNameContinuation> command_array_name_continuation;
             std::optional<CommandArgumentContinuation> command_argument_continuation;
@@ -2733,6 +2741,10 @@ namespace copperfin::runtime
                 if (found == current_set_state().end())
                 {
                     if (normalized_name == "century")
+                    {
+                        return std::string("ON");
+                    }
+                    if (normalized_name == "space")
                     {
                         return std::string("ON");
                     }

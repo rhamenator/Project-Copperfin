@@ -1,0 +1,5 @@
+case	result	before_order	after_order	before_recno	after_recno	error_no	error_message
+bare-missing	ERROR	NAMEASC	NAMEASC	1772	1772	12	Variable 'TOTALLYMISSING' is not found.
+tag-missing	ERROR	NAMEASC	NAMEASC	1772	1772	12	Variable 'TOTALLYMISSING' is not found.
+numeric-out-of-range	ERROR	NAMEASC	NAMEASC	1772	1772	1683	Index tag is not found.
+same-cdx-of	SUCCESS	NAMEASC	NAMEDESC	1772	1772		

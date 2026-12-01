@@ -14,7 +14,7 @@ void test_sql_result_cursor_temporary_order_normalization_parity() {
         "lSeekFn = SEEK('bravo', 'sqlcust', 'UPPER(NAME)')\n"
         "nSeekFnRec = RECNO()\n"
         "GO TOP\n"
-        "SET ORDER TO UPPER(NAME)\n"
+        "SET ORDER TO EXPRESSION UPPER(NAME)\n"
         "SEEK 'charlie'\n"
         "lFoundCmd = FOUND()\n"
         "nSeekCmdRec = RECNO()\n"

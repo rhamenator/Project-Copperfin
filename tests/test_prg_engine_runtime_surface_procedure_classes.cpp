@@ -614,7 +614,7 @@ void test_newobject_local_vcx_fallback_details_localize() {
     const auto generated_source_path = temp_root / "generated_source.prg";
     write_text(generated_source_path, "oWidget = NEWOBJECT('MyWidget', 'generated_source.vcx')\nRETURN\n");
     const auto generated_source_state = run(generated_source_path, temp_root, blocked_temp_path);
-    expect(generated_source_state.message.find("no se pudo escribir el origen de clase generado") != std::string::npos,
+    expect(generated_source_state.message.find("no se pudo escribir el código fuente de la clase generada") != std::string::npos,
            "#4424: Spanish generated-source write fallback should be localized");
 
     set_env_value("COPPERFIN_LOCALE", "qps-ploc", true);

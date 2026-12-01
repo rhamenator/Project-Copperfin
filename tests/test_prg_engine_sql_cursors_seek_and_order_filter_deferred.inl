@@ -126,7 +126,7 @@ void test_set_filter_defers_sql_cursor_evaluation_until_navigation() {
     expect_value("cvisiblename", "BRAVO", "a current filter-visible SQL row should retain field access");
     expect_value("lvisiblebof", "false", "a current filter-visible SQL row should retain BOF()");
     expect_value("lvisibleeof", "false", "a current filter-visible SQL row should retain EOF()");
-    expect_value("cselectedaftertarget", "sqlother", "targeted SQL SET FILTER should preserve the selected work area");
+    expect_value("cselectedaftertarget", "SQLOTHER", "targeted SQL SET FILTER should preserve the selected work area");
     expect_value("nselectedrecaftertarget", "2", "targeted SQL SET FILTER should preserve the selected cursor pointer");
     expect_value("ntargetrecafterfilter", "3", "targeted SQL SET FILTER should preserve the non-selected target pointer");
     expect_value("ctargetnameafterfilter", "CHARLIE", "targeted SQL SET FILTER should preserve immediate target field access");

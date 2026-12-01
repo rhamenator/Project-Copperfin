@@ -5,7 +5,7 @@
 #include "copperfin/vfp/dbf_header.h"
 #include "copperfin/platform/path.h"
 
-#include "dbf_regular_file_reader.h"
+#include "../platform/regular_file_reader.h"
 
 #include "copperfin/localization/localization.h"
 
@@ -292,7 +292,8 @@ DbfParseResult parse_dbf_header(const std::vector<std::uint8_t>& bytes) {
 }
 
 DbfParseResult parse_dbf_header_from_file(const std::string& path) {
-    const detail::RegularFileReadResult input = detail::read_regular_file(
+    const copperfin::platform::detail::RegularFileReadResult input =
+        copperfin::platform::detail::read_regular_file(
         copperfin::platform::path_from_utf8_string(path), 32U);
     if (!input.ok) {
         return {.ok = false, .error = dbf_header_text("Vfp.DbfHeader.Error.OpenFileFailed")};

@@ -1,0 +1,1 @@
+- 2026-11-29: Refresh the promo-video handoff with merged VFP9 index and `ALIAS()` evidence, and identify the remaining output defect without overstating video readiness.

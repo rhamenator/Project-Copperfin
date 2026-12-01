@@ -156,8 +156,8 @@ void localized_metadata() {
    "SET NUMERICBEHAVIOR TO COPPERFIN\nRETURN\n");
   const auto state=PrgRuntimeSession::create(make_runtime_session_options(path,dir,false)).run(DebugResumeAction::continue_run);
   expect(state.completed&&value(state,"ncode")=="167"&&value(state,"lmetadata")=="true","skip localized metadata "+language);
-  const std::string expected=language=="es-419"?"SET SKIP OF BAR: identificador de barra no valido":
-   language=="pt-BR"?"SET SKIP OF BAR: identificador de barra invalido":"SET SKIP OF BAR: invalid bar identifier";
+  const std::string expected=language=="es-419"?"SET SKIP OF BAR: identificador de barra no válido":
+   language=="pt-BR"?"SET SKIP OF BAR: identificador de barra inválido":"SET SKIP OF BAR: invalid bar identifier";
   const auto message=value(state,"cmessage");
   expect(language=="qps-ploc"?message.starts_with("[!! ")&&message.ends_with(" !!]")&&message!=expected:message==expected,"skip localized message "+language+" got "+message);
   expect(value(state,"cguard")=="one|.F.","skip localized state guard");

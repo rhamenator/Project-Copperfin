@@ -248,7 +248,7 @@ int main() {
         spanish_application_wizard != nullptr &&
             spanish_application_wizard->title == "Asistente de aplicaciones" &&
             spanish_application_wizard->description ==
-                "Generar assets del proyecto, programas de inicio y formularios de plantilla usando metadatos compatibles con VFP." &&
+                "Generar recursos del proyecto, programas de inicio y formularios de plantilla mediante metadatos compatibles con VFP." &&
             spanish_application_wizard->id == "application-wizard" &&
             spanish_application_wizard->kind == StudioBuilderKind::wizard &&
             spanish_application_wizard->context == StudioBuilderContext::project &&
@@ -261,7 +261,7 @@ int main() {
         portuguese_class_builder != nullptr &&
             portuguese_class_builder->title == "Builder de classes" &&
             portuguese_class_builder->description ==
-                "Configurar padroes de classes visuais, metadados de heranca e membros reutilizaveis." &&
+                "Configurar padrões de classes visuais, metadados de herança e membros reutilizáveis." &&
             portuguese_class_builder->id == "class-builder" &&
             portuguese_class_builder->kind == StudioBuilderKind::builder &&
             portuguese_class_builder->context == StudioBuilderContext::class_designer &&
@@ -304,7 +304,7 @@ int main() {
         spanish_control_builder != nullptr &&
             spanish_control_builder->title == "Builder de controles" &&
             spanish_control_builder->description ==
-                "Configurar enlaces de controles seleccionados, titulos, estilos y hooks de eventos generados." &&
+                "Configurar vínculos de controles seleccionados, títulos, estilos y conexiones de eventos generadas." &&
             spanish_control_builder->id == "control-builder" &&
             spanish_control_builder->kind == StudioBuilderKind::builder &&
             spanish_control_builder->context == StudioBuilderContext::control &&
@@ -316,7 +316,7 @@ int main() {
         portuguese_grid_builder != nullptr &&
             portuguese_grid_builder->title == "Builder de grid" &&
             portuguese_grid_builder->description ==
-                "Configurar colunas de grid, vinculacoes de dados, cabecalhos e comportamento de exibicao." &&
+                "Configurar colunas de grid, vinculações de dados, cabeçalhos e comportamento de exibição." &&
             portuguese_grid_builder->id == "grid-builder" &&
             portuguese_grid_builder->kind == StudioBuilderKind::builder &&
             portuguese_grid_builder->context == StudioBuilderContext::control &&
@@ -349,7 +349,7 @@ int main() {
         spanish_form_builder != nullptr &&
             spanish_form_builder->title == "Builder de formularios" &&
             spanish_form_builder->description ==
-                "Configurar datos a nivel de formulario, disposicion y valores predeterminados de metodos generados." &&
+                "Configurar los datos del formulario, el diseño y los valores predeterminados de los métodos generados." &&
             spanish_form_builder->id == "form-builder" &&
             spanish_form_builder->kind == StudioBuilderKind::builder &&
             spanish_form_builder->context == StudioBuilderContext::form &&
@@ -361,7 +361,7 @@ int main() {
         portuguese_data_environment_builder != nullptr &&
             portuguese_data_environment_builder->title == "Builder de ambiente de dados" &&
             portuguese_data_environment_builder->description ==
-                "Configurar vinculacoes de tabelas ou cursores e metadados de relacoes para ambientes de dados de formularios e relatorios." &&
+                "Configurar vinculações de tabelas ou cursores e metadados de relações para ambientes de dados de formulários e relatórios." &&
             portuguese_data_environment_builder->id == "data-environment-builder" &&
             portuguese_data_environment_builder->kind == StudioBuilderKind::builder &&
             portuguese_data_environment_builder->context == StudioBuilderContext::data_environment &&
@@ -394,7 +394,7 @@ int main() {
         spanish_report_builder != nullptr &&
             spanish_report_builder->title == "Builder de reportes" &&
             spanish_report_builder->description ==
-                "Configurar datos de reportes, agrupacion, bandas, expresiones y valores predeterminados de vista previa." &&
+                "Configurar datos de informes, agrupación, bandas, expresiones y valores predeterminados de la vista previa." &&
             spanish_report_builder->id == "report-builder" &&
             spanish_report_builder->kind == StudioBuilderKind::builder &&
             spanish_report_builder->context == StudioBuilderContext::report &&
@@ -434,9 +434,9 @@ int main() {
     const auto* spanish_menu_designer = find_builder(spanish_builders, "menu-designer");
     expect(
         spanish_menu_designer != nullptr &&
-            spanish_menu_designer->title == "Diseniador de menus" &&
+            spanish_menu_designer->title == "Diseñador de menús" &&
             spanish_menu_designer->description ==
-                "Editar metadatos de prompt, comando, jerarquia, configuracion y limpieza de MNX/MNT." &&
+                "Editar los metadatos de prompt, comando, jerarquía, configuración y limpieza de MNX/MNT." &&
             spanish_menu_designer->id == "menu-designer" &&
             spanish_menu_designer->kind == StudioBuilderKind::builder &&
             spanish_menu_designer->context == StudioBuilderContext::menu &&
@@ -468,15 +468,15 @@ int main() {
         "#2642: es-419 builder invocation-admission catalog error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.BuilderInvocationAdmission.Error.ValidatedBuilderIdRequired") ==
-            "Una solicitud de admision de invocacion de builder requiere un id de builder validado.",
+            "Una solicitud de admisión de invocación de builder requiere un ID de builder validado.",
         "#2642: es-419 builder invocation-admission validated-builder-id error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderInvocationAdmission.Error.EntryPointRequired") ==
-            "Uma solicitacao de admissao de invocacao de builder exige um ponto de entrada de inicializacao.",
+            "Uma solicitação de admissão de invocação de builder exige um ponto de entrada de inicialização.",
         "#2642: pt-BR builder invocation-admission entry-point error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderInvocationAdmission.Error.CatalogRequiresBuilder") ==
-            "Uma solicitacao de catalogo de admissao de invocacao de builder exige pelo menos um builder de contexto.",
+            "Uma solicitação de catálogo de admissão de invocação de builder exige pelo menos um builder de contexto.",
         "#2642: pt-BR builder invocation-admission catalog error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.BuilderInvocationAdmission.Error.ValidatedBuilderIdRequired") ==
@@ -498,11 +498,11 @@ int main() {
         "Studio.BuilderRegistry.Error.LaunchCatalogRequiresBuilder"};
     expect(
         spanish_catalog.translate("Studio.BuilderRegistry.Error.BuilderIdRequired") ==
-            "Una solicitud de lanzamiento de builder requiere un id de builder.",
+            "Una solicitud de inicio de builder requiere un ID de builder.",
         "#2643: es-419 builder registry builder-id error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.BuilderRegistry.Error.LaunchCatalogRequiresBuilder") ==
-            "Una solicitud de catalogo de lanzamiento de builder requiere al menos un builder de contexto.",
+            "Una solicitud de catálogo de inicio de builder requiere al menos un builder de contexto.",
         "#2643: es-419 builder registry launch-catalog error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderRegistry.Error.BuilderUnavailableForContext") ==
@@ -510,7 +510,7 @@ int main() {
         "#2643: pt-BR builder registry unavailable-for-context error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderRegistry.Error.BuilderIdRequired") ==
-            "Uma solicitacao de inicializacao de builder exige um id de builder.",
+            "Uma solicitação de inicialização de builder exige um id de builder.",
         "#2643: pt-BR builder registry builder-id error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.BuilderRegistry.Error.BuilderUnavailableForContext") ==
@@ -539,7 +539,7 @@ int main() {
         "Studio.BuilderDispatch.Execution.Error.ValidatedBuilderIdRequired"};
     expect(
         spanish_catalog.translate("Studio.BuilderDispatch.Execution.Error.ExecutionAdmissionRequired") ==
-            "Una solicitud de ejecucion de dispatch de builder requiere admision explicita de ejecucion.",
+            "Para ejecutar un Builder, se requiere autorización explícita para ejecutar.",
         "#2612: es-419 builder dispatch execution-admission error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.BuilderDispatch.Execution.Error.ExecutorNonZeroExit") ==
@@ -547,11 +547,11 @@ int main() {
         "#2612: es-419 builder dispatch executor-exit error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderDispatch.Execution.Error.EntryPointRequired") ==
-            "Uma solicitacao de execucao de dispatch de builder exige um ponto de entrada de inicializacao.",
+            "Uma solicitação de execução de dispatch de builder exige um ponto de entrada de inicialização.",
         "#2612: pt-BR builder dispatch entry-point error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderDispatch.Execution.Error.ValidatedBuilderIdRequired") ==
-            "Uma solicitacao de execucao de dispatch de builder exige um id de builder validado.",
+            "Uma solicitação de execução de dispatch de builder exige um id de builder validado.",
         "#2612: pt-BR builder dispatch validated-builder-id error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.BuilderDispatch.Execution.Error.ExecutorDidNotLaunch") ==
@@ -576,19 +576,19 @@ int main() {
         "Studio.BuilderDispatch.CatalogEntry.Error.ValidatedBuilderIdRequired"};
     expect(
         spanish_catalog.translate("Studio.BuilderDispatch.CatalogEntry.Error.ExecutionAdmissionRequired") ==
-            "Una entrada de catalogo de ejecucion de dispatch de builder requiere admision explicita de ejecucion.",
+            "Una entrada del catálogo para ejecutar Builders requiere autorización explícita para ejecutar.",
         "#2615: es-419 builder dispatch catalog-entry execution-admission error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.BuilderDispatch.CatalogEntry.Error.CommandTokenRequired") ==
-            "Una entrada de catalogo de ejecucion de dispatch de builder requiere un token de comando.",
+            "Una entrada del catálogo para ejecutar Builders requiere un token de comando.",
         "#2615: es-419 builder dispatch catalog-entry command-token error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderDispatch.CatalogEntry.Error.EntryPointRequired") ==
-            "Uma entrada de catalogo de execucao de dispatch de builder exige um ponto de entrada de inicializacao.",
+            "Uma entrada de catálogo de execução de dispatch de builder exige um ponto de entrada de inicialização.",
         "#2615: pt-BR builder dispatch catalog-entry entry-point error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderDispatch.CatalogEntry.Error.ValidatedBuilderIdRequired") ==
-            "Uma entrada de catalogo de execucao de dispatch de builder exige um id de builder validado.",
+            "Uma entrada de catálogo de execução de dispatch de builder exige um id de builder validado.",
         "#2615: pt-BR builder dispatch catalog-entry validated-builder-id error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.BuilderDispatch.CatalogEntry.Error.NonExecutedDispatchRequired") ==
@@ -613,19 +613,19 @@ int main() {
         "Studio.BuilderDispatch.Error.ValidatedBuilderIdRequired"};
     expect(
         spanish_catalog.translate("Studio.BuilderDispatch.Error.AdmittedInvocationRequired") ==
-            "Una solicitud de dispatch de builder requiere una invocacion admitida que no sea dry-run.",
+            "Para preparar el inicio de un Builder, se requiere una invocación autorizada fuera del modo de simulación.",
         "#2620: es-419 builder dispatch admitted-invocation error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.BuilderDispatch.Error.ExecutionCatalogRequiresBuilder") ==
-            "Una solicitud de catalogo de ejecucion de dispatch de builder requiere al menos un builder de contexto.",
+            "Para consultar el catálogo de ejecución de Builders, debe haber al menos un Builder disponible en el contexto.",
         "#2620: es-419 builder dispatch execution-catalog error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderDispatch.Error.EntryPointRequired") ==
-            "Uma solicitacao de dispatch de builder exige um ponto de entrada de inicializacao.",
+            "Uma solicitação de dispatch de builder exige um ponto de entrada de inicialização.",
         "#2620: pt-BR builder dispatch entry-point error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.BuilderDispatch.Error.ValidatedBuilderIdRequired") ==
-            "Uma solicitacao de dispatch de builder exige um id de builder validado.",
+            "Uma solicitação de dispatch de builder exige um id de builder validado.",
         "#2620: pt-BR builder dispatch validated-builder-id error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.BuilderDispatch.Error.DispatchCatalogRequiresBuilder") ==

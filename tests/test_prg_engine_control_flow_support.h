@@ -75,6 +75,7 @@ void test_with_target_uses_heap_backed_expression_continuations();
 void test_loop_and_exit_unwind_with_bindings_before_jump();
 void test_loop_and_exit_unwind_case_contexts_before_jump();
 void test_print_command_emits_event();
+void test_print_command_emits_all_top_level_expressions_in_order();
 void test_erase_copy_rename_file_commands();
 void test_erase_copy_file_strict_verified_bytes();
 void test_rename_file_command_rejects_existing_destination();

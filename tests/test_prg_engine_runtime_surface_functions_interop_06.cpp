@@ -50,11 +50,11 @@ namespace copperfin::runtime_surface_tests
         };
 
         check("nselectedbefore", "1");
-        check("caliasbefore", "people");
+        check("caliasbefore", "PEOPLE");
         check("nlookupamount", "20");
         check("llookupmissing", "false");
         check("nselectedafter", "1");
-        check("caliasafter", "people");
+        check("caliasafter", "PEOPLE");
         check("ldisc", "1");
         {
             const auto it = state.globals.find("nsqlrec");
@@ -127,7 +127,7 @@ namespace copperfin::runtime_surface_tests
         check("cfoundnested", "BOB");
         check("cfoundsecondhop", "BOB");
         check("nselectedafter", "2");
-        check("caliasafter", "other");
+        check("caliasafter", "OTHER");
         check("npeoplerec", "2");
 
         fs::remove_all(temp_root, ignored);
@@ -199,7 +199,7 @@ namespace copperfin::runtime_surface_tests
         check("cfoundsecondhop", "BOB");
         check("nfoundage", "25");
         check("nselectedafter", "2");
-        check("caliasafter", "other");
+        check("caliasafter", "OTHER");
         check("npeoplerec", "2");
 
         fs::remove_all(temp_root, ignored);
@@ -275,7 +275,7 @@ namespace copperfin::runtime_surface_tests
         check("nlookupamountallsecondhop", "20");
         check("nlookupamountmissallsecondhop", "0");
         check("nselectedafter", "1");
-        check("caliasafter", "people");
+        check("caliasafter", "PEOPLE");
         check("ldisc", "1");
         {
             const auto it = state.globals.find("nsqlrec");

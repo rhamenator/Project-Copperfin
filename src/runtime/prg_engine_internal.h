@@ -169,6 +169,8 @@ struct Statement {
     std::string secondary_expression;
     std::string tertiary_expression;
     std::string quaternary_expression;
+    std::vector<std::string> print_expressions;
+    bool print_starts_new_line = true;
     std::vector<std::string> names;
     bool where_clause_present = false;
 };

@@ -1,0 +1,6 @@
+VFP_VERSION=Visual FoxPro 09.00.0000.7423 for Windows
+rows=4096
+tags=6
+collate=MACHINE
+complete=TRUE
+rows_scanned_per_tag=4096

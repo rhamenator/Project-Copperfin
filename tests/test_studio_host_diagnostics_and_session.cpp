@@ -58,7 +58,7 @@ void test_launch_parse_errors_resolve_through_localization_catalog() {
         "#2653: en-US should keep launch-parse error prose stable");
     expect(
         spanish_catalog.translate("StudioHost.LaunchParse.Error.NoAssetPathProvided") ==
-            "No se proporciono ninguna ruta de asset.",
+            "No se proporcionó ninguna ruta de recurso.",
         "#2653: es-419 should localize no-asset-path launch-parse errors");
     expect(
         spanish_catalog.translate("StudioHost.LaunchParse.Error.RequestRequiresSelector") ==

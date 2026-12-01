@@ -1,0 +1,1 @@
+- 2026-11-29: Clarify the promo handoff's PR #7361 merge commit so it is not mistaken for the current `main` head.

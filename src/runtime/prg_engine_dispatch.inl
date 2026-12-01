@@ -100,7 +100,7 @@
         bool resumed_loop_expression = false;
         bool resumed_scan_expression = false;
 
-        const auto emit_print_event = [&](const PrgValue &value, const SourceLocation &location)
+        const auto format_print_value = [&](const PrgValue &value)
         {
             const auto display_set_value = [this](const std::string &option_name)
             {
@@ -122,11 +122,76 @@
                 {
                     return std::string{","};
                 }
+                if (normalized_name == "space")
+                {
+                    return std::string{"ON"};
+                }
                 return std::string{"OFF"};
             };
+            return format_value_for_display(value, display_set_value);
+        };
+
+        const auto emit_print_event = [&](const PrgValue &value,
+                                          const SourceLocation &location,
+                                          const bool starts_new_line,
+                                          const bool insert_space)
+        {
             events.push_back({.category = "runtime.print",
-                              .detail = format_value_for_display(value, display_set_value),
-                              .location = location});
+                              .detail = format_print_value(value),
+                              .location = location,
+                              .metadata = {{"starts_new_line", starts_new_line ? "true" : "false"},
+                                           {"separator_before", insert_space ? "space" : "none"}}});
+        };
+
+        const auto continue_print_command = [&](Frame &print_frame,
+                                                const Statement *starting_statement,
+                                                const PrgValue *resumed_value) -> ExecutionOutcome
+        {
+            if (starting_statement != nullptr)
+            {
+                print_frame.print_continuation = PrintContinuation{
+                    .statement = *starting_statement,
+                    .next_expression_index = 0U};
+            }
+            if (!print_frame.print_continuation.has_value())
+            {
+                return {};
+            }
+
+            PrintContinuation &continuation = *print_frame.print_continuation;
+            const auto emit_value = [&](const PrgValue &value)
+            {
+                const std::size_t expression_index = continuation.next_expression_index;
+                const auto space_setting = current_set_state().find("space");
+                const bool insert_space = expression_index > 0U &&
+                    (space_setting == current_set_state().end() ||
+                     normalize_identifier(space_setting->second) != "off");
+                emit_print_event(value,
+                                 continuation.statement.location,
+                                 expression_index == 0U && continuation.statement.print_starts_new_line,
+                                 insert_space);
+                ++continuation.next_expression_index;
+            };
+
+            if (resumed_value != nullptr)
+            {
+                emit_value(*resumed_value);
+            }
+            while (continuation.next_expression_index < continuation.statement.print_expressions.size())
+            {
+                Statement expression_statement = continuation.statement;
+                expression_statement.expression =
+                    continuation.statement.print_expressions[continuation.next_expression_index];
+                expression_statement.print_expressions.clear();
+                const auto value = evaluate_resumable_expression(print_frame, expression_statement);
+                if (!value.has_value())
+                {
+                    return {};
+                }
+                emit_value(*value);
+            }
+            print_frame.print_continuation.reset();
+            return {};
         };
 
         const auto emit_wait_window_event = [&](const PrgValue &value, const SourceLocation &location)
@@ -682,8 +747,7 @@
                     const Statement &continued_statement = *resumed_expression_statement;
                     if (continued_statement.kind == StatementKind::print_command)
                     {
-                        emit_print_event(*resumed_expression_value, continued_statement.location);
-                        return {};
+                        return continue_print_command(frame, nullptr, &*resumed_expression_value);
                     }
                     if (continued_statement.kind == StatementKind::expression &&
                         continued_statement.identifier == "wait_window")
@@ -4229,6 +4293,7 @@
                 std::string used_order_name;
                 std::string used_order_normalization_hint;
                 std::string used_order_collation_hint;
+                std::string seek_error;
                 bool used_order_descending = false;
                 bool found = false;
                 bool seek_cursor_lost = false;
@@ -4243,7 +4308,7 @@
                         false,
                         statement.tertiary_expression,
                         parse_order_direction_override(statement.quaternary_expression),
-                        nullptr,
+                        &seek_error,
                         &used_order_name,
                         &used_order_normalization_hint,
                         &used_order_collation_hint,
@@ -4264,6 +4329,13 @@
                     last_error_message = runtime_text(
                         "Runtime.Prg.Dispatch.Error.CommandTargetWorkAreaNotFound",
                         {{"command", "SEEK"}});
+                    last_fault_location = statement.location;
+                    last_fault_statement = statement.text;
+                    return {.ok = false, .message = last_error_message};
+                }
+                if (!seek_error.empty())
+                {
+                    last_error_message = seek_error;
                     last_fault_location = statement.location;
                     last_fault_statement = statement.text;
                     return {.ok = false, .message = last_error_message};
@@ -4331,7 +4403,15 @@
                     return {.ok = false, .message = last_error_message};
                 }
 
-                const std::size_t start_recno = cursor->recno == 0U ? 1U : cursor->recno;
+                // VFP9 starts an unbounded, unfiltered SCAN at the selected
+                // order's top when the current pointer is already at EOF,
+                // even without GO TOP. Keep other scopes on their existing
+                // start-position path until they have their own evidence.
+                const bool restart_unbounded_scan_from_order_top =
+                    cursor->eof && statement.expression.empty() && statement.tertiary_expression.empty() &&
+                    statement.identifier.empty() && cursor->filter_expression.empty();
+                const std::size_t start_recno =
+                    restart_unbounded_scan_from_order_top || cursor->recno == 0U ? 1U : cursor->recno;
                 const CursorGenerationReference scan_cursor_reference = capture_cursor_generation_reference(cursor);
                 if (scan_expression_requires_continuation(
                         frame,
@@ -5309,7 +5389,12 @@
                     return {.ok = false, .message = last_error_message};
                 }
 
-                if (!activate_order(*cursor, statement.expression, parse_order_direction_override(statement.tertiary_expression)))
+                if (!activate_order(
+                        *cursor,
+                        statement.expression,
+                        parse_order_direction_override(statement.tertiary_expression),
+                        statement.quaternary_expression == "expression",
+                        statement.quaternary_expression == "expression"))
                 {
                     last_fault_location = statement.location;
                     last_fault_statement = statement.text;
@@ -6832,6 +6917,15 @@
                             throw PrgCompatibilityError(runtime_text("Runtime.Prg.Expression.Error.InvalidArgument"), 11);
                         }
                     }
+                    else if (normalized_name == "space")
+                    {
+                        const std::string requested = normalize_identifier(strip_set_to_value(option_value));
+                        if (requested != "on" && requested != "off")
+                        {
+                            throw PrgCompatibilityError(runtime_text("Runtime.Prg.Expression.Error.InvalidArgument"), 11);
+                        }
+                        current_set_state()[normalized_name] = requested;
+                    }
                     else if (normalized_name == "path" || normalized_name == "collate")
                     {
                         std::string string_value = evaluate_set_string_value(option_value, normalized_name == "collate" ? "MACHINE" : "");
@@ -8246,14 +8340,7 @@
             }
             case StatementKind::print_command:
             {
-                // ? or ?? expression — evaluate and emit as output event
-                const auto result = evaluate_resumable_expression(frame, statement);
-                if (!result.has_value())
-                {
-                    return {};
-                }
-                emit_print_event(*result, statement.location);
-                return {};
+                return continue_print_command(frame, &statement, nullptr);
             }
             case StatementKind::eject_page_command:
             {
@@ -10679,17 +10766,15 @@
                         return true;
                     }
 
-                    std::ifstream input(path, std::ios::binary);
-                    if (!input.good())
+                    const auto input = copperfin::platform::detail::read_regular_file(path);
+                    if (!input.ok)
                     {
                         last_error_message = runtime_text(
                             "Runtime.Prg.Dispatch.Error.AppendFromTypeOpenSourceFailed",
                             {{"type", type}});
                         return false;
                     }
-                    std::ostringstream buffer;
-                    buffer << input.rdbuf();
-                    bytes = buffer.str();
+                    bytes.assign(input.bytes.begin(), input.bytes.end());
                     return true;
                 };
 

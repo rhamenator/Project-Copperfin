@@ -287,7 +287,7 @@ int main() {
         spanish_label != nullptr &&
             spanish_label->title == "Etiqueta" &&
             spanish_label->description ==
-                "Mostrar texto estatico o titulos de reportes con semantica de Label de VFP." &&
+                "Mostrar texto estático o títulos de reportes con semántica de Label de VFP." &&
             spanish_label->id == "label" &&
             spanish_label->vfp_class == "Label" &&
             spanish_label->base_class == "Label" &&
@@ -297,7 +297,7 @@ int main() {
         portuguese_textbox != nullptr &&
             portuguese_textbox->title == "Caixa de texto" &&
             portuguese_textbox->description ==
-                "Editar valores de caracteres, numericos, datas e campos vinculados." &&
+                "Editar valores de caracteres, numéricos, datas e campos vinculados." &&
             portuguese_textbox->id == "textbox" &&
             portuguese_textbox->vfp_class == "TextBox" &&
             portuguese_textbox->base_class == "TextBox" &&
@@ -315,9 +315,9 @@ int main() {
         "#2633: qps-ploc editbox toolbox metadata should resolve through the pseudo-localization transform");
     expect(
         spanish_checkbox != nullptr &&
-            spanish_checkbox->title == "Casilla de verificacion" &&
+            spanish_checkbox->title == "Casilla de verificación" &&
             spanish_checkbox->description ==
-                "Editar valores logicos con comportamiento de CheckBox de VFP." &&
+                "Editar valores lógicos con el comportamiento de CheckBox de VFP." &&
             spanish_checkbox->id == "checkbox" &&
             spanish_checkbox->vfp_class == "CheckBox" &&
             spanish_checkbox->base_class == "CheckBox" &&
@@ -325,9 +325,9 @@ int main() {
         "#2634: es-419 checkbox toolbox metadata should localize through the palette without changing invariant fields");
     expect(
         portuguese_commandbutton != nullptr &&
-            portuguese_commandbutton->title == "Botao de comando" &&
+            portuguese_commandbutton->title == "Botão de comando" &&
             portuguese_commandbutton->description ==
-                "Executar acoes de clique e metodos de comando." &&
+                "Executar ações de clique e métodos de comando." &&
             portuguese_commandbutton->id == "commandbutton" &&
             portuguese_commandbutton->vfp_class == "CommandButton" &&
             portuguese_commandbutton->base_class == "CommandButton" &&
@@ -347,7 +347,7 @@ int main() {
         spanish_container != nullptr &&
             spanish_container->title == "Contenedor" &&
             spanish_container->description ==
-                "Agrupar controles anidados bajo la semantica de Container de VFP." &&
+                "Agrupar controles anidados bajo la semántica de Container de VFP." &&
             spanish_container->id == "container" &&
             spanish_container->vfp_class == "Container" &&
             spanish_container->base_class == "Container" &&
@@ -358,7 +358,7 @@ int main() {
         portuguese_grid != nullptr &&
             portuguese_grid->title == "Grade" &&
             portuguese_grid->description ==
-                "Exibir e editar linhas de cursores ou tabelas com a semantica de colunas de Grid do VFP." &&
+                "Exibir e editar linhas de cursores ou tabelas com a semântica de colunas de Grid do VFP." &&
             portuguese_grid->id == "grid" &&
             portuguese_grid->vfp_class == "Grid" &&
             portuguese_grid->base_class == "Grid" &&
@@ -379,7 +379,7 @@ int main() {
     expect(
         spanish_image != nullptr &&
             spanish_image->title == "Imagen" &&
-            spanish_image->description == "Mostrar mapas de bits y assets de imagen vinculados." &&
+            spanish_image->description == "Mostrar mapas de bits y recursos de imagen vinculados." &&
             spanish_image->id == "image" &&
             spanish_image->vfp_class == "Image" &&
             spanish_image->base_class == "Image" &&
@@ -390,7 +390,7 @@ int main() {
         portuguese_shape != nullptr &&
             portuguese_shape->title == "Forma" &&
             portuguese_shape->description ==
-                "Desenhar retangulos, retangulos arredondados e outras variantes de formas do VFP." &&
+                "Desenhar retângulos, retângulos arredondados e outras variantes de formas do VFP." &&
             portuguese_shape->id == "shape" &&
             portuguese_shape->vfp_class == "Shape" &&
             portuguese_shape->base_class == "Shape" &&
@@ -412,7 +412,7 @@ int main() {
         spanish_olecontrol != nullptr &&
             spanish_olecontrol->title == "Control OLE" &&
             spanish_olecontrol->description ==
-                "Representar placeholders de controles OLE de VFP para una edicion centrada en la compatibilidad." &&
+                "Representar marcadores de posición de controles OLE de VFP para una edición centrada en la compatibilidad." &&
             spanish_olecontrol->id == "olecontrol" &&
             spanish_olecontrol->vfp_class == "OLEControl" &&
             spanish_olecontrol->base_class == "OLEControl" &&
@@ -421,8 +421,8 @@ int main() {
         "#2637: es-419 OLE control toolbox metadata should localize through the palette without changing invariant fields");
     expect(
         portuguese_pageframe != nullptr &&
-            portuguese_pageframe->title == "Quadro de paginas" &&
-            portuguese_pageframe->description == "Hospedar paginas com abas e controles aninhados." &&
+            portuguese_pageframe->title == "Quadro de páginas" &&
+            portuguese_pageframe->description == "Hospedar páginas com abas e controles aninhados." &&
             portuguese_pageframe->id == "pageframe" &&
             portuguese_pageframe->vfp_class == "PageFrame" &&
             portuguese_pageframe->base_class == "PageFrame" &&

@@ -1,60 +1,54 @@
 # Agent Handoff
 
-## Active slice — localization review gate (#7247; queued #7248)
+## Active slice — localization review gate (#7247; #7248)
 
-The owner-authorized #7353 and #7354 blockers are merged; current `origin/main`
-is `f38b3ab0292ec0815ce4412318e9e72b29c9665e`. Continue in
-`/home/rich/.codex/worktrees/locale-full-review/Project-Copperfin` on
-`feat/locale-full-review`, PR #7247, based on `main`. Signed+DCO fix commit
-`7bf9be608a18552dd41c94a3ccfd072c14d8f51d` updates only test expectations to
-match revised reviewed locale catalogs; it does not change production code,
-catalogs, or test assertions. It also addresses Codex thread
-`PRRT_kwDOR7wYLc69A3mI` (comment 4725792956), which must be replied to and
-resolved after confirming the final pushed head.
+PR #7374 merged to `main` as `bbfcf552e306db0f2421a66ea7ccd6f2853fe855`;
+the primary `/home/rich/dev/Project-Copperfin` main checkout is fast-forwarded
+to that commit and its untracked assets remain untouched. PR #7247 is based on
+`main`, branch `feat/locale-full-review`, exact pushed head
+`75cc2a75a737d928742930b71f0948910db40826`. A fresh Codex review is requested
+on that head. Current hosted CI has no failures; checks are still pending.
 
-The GNU Debug focused CTest selection passed 10/10 in 253.86 seconds on the
-source changes; the consolidated log is
-`build/Testing/Temporary/LastTest.log` (SHA-256
-`30c2b1063e6c6ecc0047f88ab323717c0284d7224967a121cef911f065553575`). The
-managed UI failure from old head `cf8d6e8` is retained at
-`build/evidence/old-head-managed-ui-46117753585/`; its standalone smoke log
-(SHA-256 `b4301105492a9033ef1ffca57788c3b5e173ef4be8a2b8100a6cd3fda51fc357`)
-identified four stale Spanish expectations, now corrected. Mono is absent and
-the .NET Framework 4.7.2 targeting pack is unavailable locally; fresh hosted
-managed UI checks are required. Old-head audit/sanitizer/stress evidence remains
-in runs `46117753773` and `46117753611`; new CI must establish final-head
-results. The source/test/changelog patch SHA-256 before the handoff update was
-`e9aeeb758f1671741aef1ed14635229353b9987604f7c534e829ccb4f98e5544`.
+The #7247 correction commit `579967d19` aligns native test expectations to the
+reviewed catalogs, marks en-GB present but unqualified, adds isolation metadata
+for the locale review fixture, and adds a changelog fragment. No production
+behavior or prior catalog wording changed. Five source keys from #7374 are now
+present in en-GB as explicitly untriaged/unreviewed entries. Three-way JSON
+merging preserved #7374's unreviewed DBF-overlap catalog candidates and ledgers.
 
-## Current PR checkpoint — 2026-11-28
+Focused GNU Debug CTest for the combined #7247 branch passes 9/10 selected
+tests. The one local failure is `test_prg_engine` unable to launch the
+compatibility corpus exporter because Snap lacks `cap_dac_override`; the other
+nine catalog/runtime/DBF tests pass. Locale review fixture, post-v1 registry,
+native isolation contract, locale Python gate, and review-status validation
+pass. The review-status checker reports en-GB with seven untriaged/unreviewed
+entries; no release readiness is claimed. Full hosted Linux, macOS, Windows,
+sanitizer, and managed UI checks are required.
 
-PR #7247 remains open at exact head `0eec7f5bc10e89f882e57bf2ca8224dc217ca825`.
-Its latest observed required checks include failures in sanitizer, Linux GCC,
-Windows MSVC shard 1/3, and macOS Clang; do not merge it. The
-`locale-full-review` worktree also retains two uncommitted test-only edits in
-`tests/test_prg_engine_cast_byte_numeric.cpp` and
-`tests/test_prg_engine_cast_uint64_numeric.cpp`; preserve them while diagnosing
-those results.
+PR #7248 remains based on `feat/locale-full-review` and had become `DIRTY` after
+the #7247 update. Its local `feat/locale-global-ltr` branch is being synced to
+exact #7247 head `75cc2a75a737d928742930b71f0948910db40826`. The handoff and
+traceability rows are the only merge conflicts; both are being combined. A
+GNU Debug build of `test_localization` and focused CTests `test_localization`,
+`test_locale_review_gate_fixture`, `test_post_v1_locale_registry`, and
+`test_native_test_isolation_contract` pass 4/4. Locale Python gate, review-
+status checker, and `git diff --check` pass. Build and CTest evidence are under
+`/mnt/build-artifacts/copperfin/locale-global-ltr-debug-20261130/`.
 
-PR #7248 remains stacked on #7247. The prior child head
-`6bf135e3108aef99af31b0b8851b758efc3bc0d5` was updated by merging parent head
-`0eec7f5bc10e89f882e57bf2ca8224dc217ca825`; signed+DCO merge commit
-`f4332b4483b7e447e3959f6d66210236f9509af6` is pushed as its exact head. This
-resolves the GitHub conflict state; GitHub now reports `UNSTABLE`, with fresh
-checks in progress and no review decision yet. Local verification on that head
-passed the localization generator build and synthetic inventory tests, locale
-review gate and negative-path tests, 16 post-v1 registry tests, CMake install
-contract, managed Language Service tests, agent-channel verification, and
-`git diff --check`. The C++ localization CTest target was not run locally.
+Existing local-review leads alleging a native neutral-`es` fallback defect
+conflict with the explicit #7074 policy in `docs/localization.md` and
+traceability: regionless Spanish falls back to `es`/English, while managed UI
+maps neutral `es` to installed `es-419` at the native-host boundary. Do not
+change native behavior without new owner policy. The external-catalog loading
+lead is guarded by IO/JSON exception handling; dictionary-cache factories have
+no side effects.
 
-NEXT: keep #7248 based on #7247; do not retarget or rebase it. Let fresh hosted
-checks finish, then obtain a Codex review on the exact final head and resolve any
-open conversations. Diagnose #7247's failing checks without discarding its two
-local test edits; refresh its exact-head review and required checks before
-merging either PR. Once both localization PRs are complete, resume the queued
-VFP9 order/SEEK #6334 and print-expression #6413 work. This conflict-resolution,
-focused-validation, and priority-review stage took about 21 minutes on
-2026-11-28.
+NEXT: finish and push the #7248 branch sync, request Codex review on its exact
+new head, and require fresh hosted checks. Keep #7248 stacked until #7247 has
+clean exact-head review, all required checks green, and zero unresolved
+conversations, then retarget #7248 to `main` and obtain fresh review/checks.
+Keep #7282 open pending reproducible Windows evidence; its diagnostic-only
+instrumentation is not a reliability fix.
 
 ## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
 

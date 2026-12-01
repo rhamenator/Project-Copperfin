@@ -419,15 +419,33 @@ std::atomic<std::uint64_t> audit_temp_sequence{0U};
 
 using copperfin::platform::ScopedHandle;
 
+std::string windows_operation_diagnostic(const char* operation, const DWORD error) {
+    return std::string(operation) + " failed (Win32 error " + std::to_string(error) + ")";
+}
+
+AuditAppendResult windows_append_failure(const char* localized_error, std::string diagnostic) {
+    return {
+        .ok = false,
+        .error = security_text(localized_error),
+        .entry_hash = {},
+        .diagnostic = std::move(diagnostic)};
+}
+
 class ScopedNamedMutex {
 public:
     explicit ScopedNamedMutex(const std::wstring& name) {
         handle_ = ::CreateMutexW(nullptr, FALSE, name.c_str());
         if (handle_ == nullptr) {
+            diagnostic_ = windows_operation_diagnostic("CreateMutexW", ::GetLastError());
             return;
         }
         const DWORD wait_result = ::WaitForSingleObject(handle_, INFINITE);
         locked_ = wait_result == WAIT_OBJECT_0 || wait_result == WAIT_ABANDONED;
+        if (!locked_) {
+            const DWORD wait_error = wait_result == WAIT_FAILED ? ::GetLastError() : ERROR_SUCCESS;
+            diagnostic_ = "WaitForSingleObject returned " + std::to_string(wait_result) +
+                " (Win32 error " + std::to_string(wait_error) + ")";
+        }
     }
     ~ScopedNamedMutex() {
         if (locked_) {
@@ -440,10 +458,12 @@ public:
     ScopedNamedMutex(const ScopedNamedMutex&) = delete;
     ScopedNamedMutex& operator=(const ScopedNamedMutex&) = delete;
     [[nodiscard]] bool locked() const { return locked_; }
+    [[nodiscard]] const std::string& diagnostic() const { return diagnostic_; }
 
 private:
     HANDLE handle_ = nullptr;
     bool locked_ = false;
+    std::string diagnostic_;
 };
 
 std::optional<std::wstring> audit_mutex_name(const std::filesystem::path& leaf_path) {
@@ -481,13 +501,21 @@ AuditAppendResult append_contained_audit_event(
         FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
         nullptr));
     if (!root_handle.valid()) {
-        return {.ok = false, .error = security_text("Security.Audit.Error.OpenLogForAppendFailed"), .entry_hash = {}};
+        return windows_append_failure(
+            "Security.Audit.Error.OpenLogForAppendFailed",
+            windows_operation_diagnostic("CreateFileW(root)", ::GetLastError()));
     }
     BY_HANDLE_FILE_INFORMATION root_information{};
-    if (::GetFileInformationByHandle(root_handle.get(), &root_information) == 0 ||
-        (root_information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0U ||
+    if (::GetFileInformationByHandle(root_handle.get(), &root_information) == 0) {
+        return windows_append_failure(
+            "Security.Audit.Error.OpenLogForAppendFailed",
+            windows_operation_diagnostic("GetFileInformationByHandle(root)", ::GetLastError()));
+    }
+    if ((root_information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0U ||
         (root_information.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0U) {
-        return {.ok = false, .error = security_text("Security.Audit.Error.OpenLogForAppendFailed"), .entry_hash = {}};
+        return windows_append_failure(
+            "Security.Audit.Error.OpenLogForAppendFailed",
+            "root identity validation failed");
     }
     directory_handles.push_back(std::move(root_handle));
 
@@ -501,7 +529,9 @@ AuditAppendResult append_contained_audit_event(
         if (::CreateDirectoryW(current.c_str(), nullptr) == 0) {
             const DWORD create_error = ::GetLastError();
             if (create_error != ERROR_ALREADY_EXISTS) {
-                return {.ok = false, .error = security_text("Security.Audit.Error.CreateLogDirectoryFailed"), .entry_hash = {}};
+                return windows_append_failure(
+                    "Security.Audit.Error.CreateLogDirectoryFailed",
+                    windows_operation_diagnostic("CreateDirectoryW", create_error));
             }
         }
 
@@ -514,12 +544,22 @@ AuditAppendResult append_contained_audit_event(
             FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
             nullptr));
         BY_HANDLE_FILE_INFORMATION directory_information{};
-        if (!directory_handle.valid() ||
-            ::GetFileInformationByHandle(directory_handle.get(), &directory_information) == 0 ||
-            (directory_information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0U ||
+        if (!directory_handle.valid()) {
+            return windows_append_failure(
+                "Security.Audit.Error.OpenLogForAppendFailed",
+                windows_operation_diagnostic("CreateFileW(directory)", ::GetLastError()));
+        }
+        if (::GetFileInformationByHandle(directory_handle.get(), &directory_information) == 0) {
+            return windows_append_failure(
+                "Security.Audit.Error.OpenLogForAppendFailed",
+                windows_operation_diagnostic("GetFileInformationByHandle(directory)", ::GetLastError()));
+        }
+        if ((directory_information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0U ||
             (directory_information.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0U ||
             directory_information.dwVolumeSerialNumber != root_information.dwVolumeSerialNumber) {
-            return {.ok = false, .error = security_text("Security.Audit.Error.OpenLogForAppendFailed"), .entry_hash = {}};
+            return windows_append_failure(
+                "Security.Audit.Error.OpenLogForAppendFailed",
+                "directory identity validation failed");
         }
         directory_handles.push_back(std::move(directory_handle));
     }
@@ -531,7 +571,9 @@ AuditAppendResult append_contained_audit_event(
     }
     ScopedNamedMutex audit_mutex(*mutex_name);
     if (!audit_mutex.locked()) {
-        return {.ok = false, .error = security_text("Security.Audit.Error.OpenLogForAppendFailed"), .entry_hash = {}};
+        return windows_append_failure(
+            "Security.Audit.Error.OpenLogForAppendFailed",
+            audit_mutex.diagnostic());
     }
 
     std::string existing_text;
@@ -547,23 +589,37 @@ AuditAppendResult append_contained_audit_event(
         if (!file_handle.valid()) {
             const DWORD open_error = ::GetLastError();
             if (open_error != ERROR_FILE_NOT_FOUND && open_error != ERROR_PATH_NOT_FOUND) {
-                return {.ok = false, .error = security_text("Security.Audit.Error.OpenLogForAppendFailed"), .entry_hash = {}};
+                return windows_append_failure(
+                    "Security.Audit.Error.OpenLogForAppendFailed",
+                    windows_operation_diagnostic("CreateFileW(audit log)", open_error));
             }
         } else {
             BY_HANDLE_FILE_INFORMATION file_information{};
-            if (::GetFileInformationByHandle(file_handle.get(), &file_information) == 0 ||
-                (file_information.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0U ||
+            if (::GetFileInformationByHandle(file_handle.get(), &file_information) == 0) {
+                return windows_append_failure(
+                    "Security.Audit.Error.OpenLogForAppendFailed",
+                    windows_operation_diagnostic("GetFileInformationByHandle(audit log)", ::GetLastError()));
+            }
+            if ((file_information.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0U ||
                 file_information.dwVolumeSerialNumber != root_information.dwVolumeSerialNumber ||
                 file_information.nNumberOfLinks != 1U) {
-                return {.ok = false, .error = security_text("Security.Audit.Error.OpenLogForAppendFailed"), .entry_hash = {}};
+                return windows_append_failure(
+                    "Security.Audit.Error.OpenLogForAppendFailed",
+                    "audit log identity validation failed");
             }
 
             LARGE_INTEGER file_size{};
-            if (::GetFileSizeEx(file_handle.get(), &file_size) == 0 ||
-                file_size.QuadPart < 0 ||
+            if (::GetFileSizeEx(file_handle.get(), &file_size) == 0) {
+                return windows_append_failure(
+                    "Security.Audit.Error.ReadExistingLogFailed",
+                    windows_operation_diagnostic("GetFileSizeEx", ::GetLastError()));
+            }
+            if (file_size.QuadPart < 0 ||
                 static_cast<unsigned long long>(file_size.QuadPart) >
                     static_cast<unsigned long long>(std::numeric_limits<std::size_t>::max())) {
-                return {.ok = false, .error = security_text("Security.Audit.Error.ReadExistingLogFailed"), .entry_hash = {}};
+                return windows_append_failure(
+                    "Security.Audit.Error.ReadExistingLogFailed",
+                    "audit log size is outside the supported range");
             }
             if (static_cast<unsigned long long>(file_size.QuadPart) >
                 static_cast<unsigned long long>(max_log_bytes)) {
@@ -581,9 +637,15 @@ AuditAppendResult append_contained_audit_event(
                         existing_text.data() + read_offset,
                         request,
                         &read_count,
-                        nullptr) == 0 ||
-                    read_count == 0U) {
-                    return {.ok = false, .error = security_text("Security.Audit.Error.ReadExistingLogFailed"), .entry_hash = {}};
+                        nullptr) == 0) {
+                    return windows_append_failure(
+                        "Security.Audit.Error.ReadExistingLogFailed",
+                        windows_operation_diagnostic("ReadFile(audit log)", ::GetLastError()));
+                }
+                if (read_count == 0U) {
+                    return windows_append_failure(
+                        "Security.Audit.Error.ReadExistingLogFailed",
+                        windows_operation_diagnostic("ReadFile(audit log)", ERROR_HANDLE_EOF));
                 }
                 read_offset += read_count;
             }
@@ -620,14 +682,20 @@ AuditAppendResult append_contained_audit_event(
             CREATE_NEW,
             FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_OPEN_REPARSE_POINT,
             nullptr));
-        if (!temp_handle.valid() && ::GetLastError() != ERROR_FILE_EXISTS) {
-            return {.ok = false, .error = security_text("Security.Audit.Error.OpenLogForAppendFailed"), .entry_hash = {}};
+        const DWORD temp_open_error = temp_handle.valid() ? ERROR_SUCCESS : ::GetLastError();
+        if (!temp_handle.valid() && temp_open_error != ERROR_FILE_EXISTS) {
+            return windows_append_failure(
+                "Security.Audit.Error.OpenLogForAppendFailed",
+                windows_operation_diagnostic("CreateFileW(temp audit log)", temp_open_error));
         }
     }
     if (!temp_handle.valid()) {
-        return {.ok = false, .error = security_text("Security.Audit.Error.OpenLogForAppendFailed"), .entry_hash = {}};
+        return windows_append_failure(
+            "Security.Audit.Error.OpenLogForAppendFailed",
+            "CreateFileW(temp audit log) exhausted 64 unique-name attempts");
     }
     bool temp_write_ok = true;
+    std::string temp_write_diagnostic;
     std::size_t write_offset = 0U;
     while (write_offset < updated_text.size()) {
         const DWORD request = static_cast<DWORD>(std::min<std::size_t>(
@@ -639,27 +707,40 @@ AuditAppendResult append_contained_audit_event(
                 updated_text.data() + write_offset,
                 request,
                 &written,
-                nullptr) == 0 ||
-            written == 0U) {
+                nullptr) == 0) {
+            temp_write_diagnostic = windows_operation_diagnostic(
+                "WriteFile(temp audit log)", ::GetLastError());
+            temp_write_ok = false;
+            break;
+        }
+        if (written == 0U) {
+            temp_write_diagnostic = windows_operation_diagnostic(
+                "WriteFile(temp audit log)", ERROR_WRITE_FAULT);
             temp_write_ok = false;
             break;
         }
         write_offset += written;
     }
     if (temp_write_ok && ::FlushFileBuffers(temp_handle.get()) == 0) {
+        temp_write_diagnostic = windows_operation_diagnostic("FlushFileBuffers(temp audit log)", ::GetLastError());
         temp_write_ok = false;
     }
     temp_handle = ScopedHandle{};
     if (!temp_write_ok) {
         (void)::DeleteFileW(temp_path.c_str());
-        return {.ok = false, .error = security_text("Security.Audit.Error.AppendLogEntryFailed"), .entry_hash = {}};
+        return windows_append_failure(
+            "Security.Audit.Error.AppendLogEntryFailed",
+            std::move(temp_write_diagnostic));
     }
     if (::MoveFileExW(
             temp_path.c_str(),
             leaf_path.c_str(),
             MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == 0) {
+        const DWORD move_error = ::GetLastError();
         (void)::DeleteFileW(temp_path.c_str());
-        return {.ok = false, .error = security_text("Security.Audit.Error.AppendLogEntryFailed"), .entry_hash = {}};
+        return windows_append_failure(
+            "Security.Audit.Error.AppendLogEntryFailed",
+            windows_operation_diagnostic("MoveFileExW(temp audit log)", move_error));
     }
     return prepared;
 }

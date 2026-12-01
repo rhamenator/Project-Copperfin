@@ -345,18 +345,18 @@ int main() {
         "Studio.EditorAction.Error.ActionIdRequired",
         "Studio.EditorAction.Error.ActionUnavailableForContext"};
     expect(
-        spanish_catalog.translate("Studio.EditorAction.EditVisualMethod.Label") == "Editar metodo",
+        spanish_catalog.translate("Studio.EditorAction.EditVisualMethod.Label") == "Editar método",
         "#2646: es-419 visual-method editor action label should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.EditorAction.EditDataEnvironment.Description") ==
-            "Abre los vinculos del entorno de datos para formularios, reportes y entradas seleccionadas del contexto de datos.",
+            "Abre los vínculos del entorno de datos para formularios, reportes y entradas seleccionadas del contexto de datos.",
         "#2646: es-419 data-environment editor action description should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.EditorAction.EditMenuCommand.Label") == "Editar comando de menu",
         "#2646: pt-BR menu-command editor action label should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.EditorAction.Error.ActionUnavailableForContext") ==
-            "A acao solicitada do editor nao esta disponivel para o contexto selecionado do Studio.",
+            "A ação solicitada do editor não está disponível para o contexto selecionado do Studio.",
         "#2646: pt-BR editor action unavailable-for-context error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.EditorAction.EditMenuCommand.Label") ==
@@ -393,7 +393,7 @@ int main() {
         "#2647: es-419 property-grid editor action label should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.EditorActionInvocationAdmission.Error.CatalogRequiresAction") ==
-            "Una solicitud de catalogo de admision de invocacion de accion del editor requiere al menos una accion de contexto.",
+            "Una solicitud de catálogo de admisión de invocación de acciones del editor requiere al menos una acción de contexto.",
         "#2647: es-419 editor action invocation catalog error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.EditorAction.NavigateProjectItem.Label") ==
@@ -424,7 +424,7 @@ int main() {
         "#2647: qps-ploc should define every remaining shared Studio.EditorAction catalog key");
     expect(
         spanish_catalog.translate("Studio.ToolboxPalette.Error.ContextUnavailable") ==
-            "El contexto seleccionado de Studio no expone una paleta de caja de herramientas.",
+            "El contexto seleccionado de Studio no ofrece una paleta de la caja de herramientas.",
         "#2650: es-419 toolbox palette context-unavailable error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.ToolboxInvocationAdmission.Error.ValidatedItemMetadataRequired") ==
@@ -436,7 +436,7 @@ int main() {
         "#2650: pt-BR toolbox palette no-items error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxInvocationAdmission.Error.SelectionCatalogRequiresPalette") ==
-            "Uma solicitacao de catalogo de admissao de invocacao da caixa de ferramentas com contexto de selecao exige uma paleta da caixa de ferramentas.",
+            "Uma solicitação de catálogo de admissão de invocação da caixa de ferramentas com contexto de seleção exige uma paleta da caixa de ferramentas.",
         "#2650: pt-BR toolbox invocation selection-catalog palette error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxInvocationAdmission.Error.CatalogRequiresItemMetadata") ==
@@ -473,11 +473,11 @@ int main() {
         "#2613: es-419 toolbox dispatch validated-item-metadata error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxDispatch.Execution.Error.ConsistentItemMetadataRequired") ==
-            "Uma solicitacao de execucao de dispatch da caixa de ferramentas exige metadados consistentes de itens da caixa de ferramentas.",
+            "Uma solicitação de execução de dispatch da caixa de ferramentas exige metadados consistentes de itens da caixa de ferramentas.",
         "#2613: pt-BR toolbox dispatch consistent-item-metadata error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxDispatch.Execution.Error.ExecutorNonZeroExit") ==
-            "Um executor de dispatch da caixa de ferramentas retornou um codigo de saida diferente de zero.",
+            "Um executor de dispatch da caixa de ferramentas retornou um código de saída diferente de zero.",
         "#2613: pt-BR toolbox dispatch executor-exit error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxDispatch.Execution.Error.ExecutorDidNotLaunch") ==
@@ -488,7 +488,7 @@ int main() {
             spanish_catalog.translate("Studio.Toolbox.Category.Containers") == "Contenedores" &&
             spanish_catalog.translate("Studio.Toolbox.Category.DataControls") == "Controles de datos" &&
             portuguese_catalog.translate("Studio.Toolbox.Category.ListControls") == "Controles de lista" &&
-            portuguese_catalog.translate("Studio.Toolbox.Category.StandardControls") == "Controles padrao" &&
+            portuguese_catalog.translate("Studio.Toolbox.Category.StandardControls") == "Controles padrão" &&
             pseudo_catalog.translate("Studio.Toolbox.Category.Graphics") ==
                 copperfin::localization::pseudo_localize("Graphics"),
         "#2623: toolbox category labels should resolve through locale catalogs without changing the shared palette model");
@@ -508,11 +508,11 @@ int main() {
         "#2625: es-419 editor-action-dispatch execution-catalog action error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.EditorActionDispatch.Error.AdmittedInvocationRequired") ==
-            "Uma solicitacao de dispatch de acao do editor exige uma invocacao admitida que nao seja dry-run.",
+            "Uma solicitação de dispatch de ação do editor exige uma invocação admitida que não seja dry-run.",
         "#2625: pt-BR editor-action-dispatch admitted-invocation error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.EditorActionDispatch.Error.ValidatedActionIdRequired") ==
-            "Uma solicitacao de dispatch de acao do editor exige um id de acao validado.",
+            "Uma solicitação de dispatch de ação do editor exige um id de ação validado.",
         "#2625: pt-BR editor-action-dispatch validated-action-id error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.EditorActionDispatch.Error.DispatchCatalogRequiresAction") ==
@@ -544,11 +544,11 @@ int main() {
         "#2627: es-419 toolbox dispatch selection-catalog palette error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxDispatch.Error.AdmittedInvocationRequired") ==
-            "Uma solicitacao de dispatch da caixa de ferramentas exige uma invocacao admitida que nao seja dry-run.",
+            "Uma solicitação de dispatch da caixa de ferramentas exige uma invocação admitida que não seja dry-run.",
         "#2627: pt-BR toolbox dispatch admitted-invocation error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxDispatch.Error.ValidatedItemMetadataRequired") ==
-            "Uma solicitacao de dispatch da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
+            "Uma solicitação de dispatch da caixa de ferramentas exige metadados validados de itens da caixa de ferramentas.",
         "#2627: pt-BR toolbox dispatch validated-item-metadata error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxDispatch.Error.ConsistentItemMetadataRequired") ==
@@ -600,11 +600,11 @@ int main() {
         "#2618: es-419 toolbox dispatch catalog-entry validated-item-metadata error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxDispatch.CatalogEntry.Error.ConsistentItemMetadataRequired") ==
-            "Uma entrada de catalogo de execucao de dispatch da caixa de ferramentas exige metadados consistentes de itens da caixa de ferramentas.",
+            "Uma entrada de catálogo de execução de dispatch da caixa de ferramentas exige metadados consistentes de itens da caixa de ferramentas.",
         "#2618: pt-BR toolbox dispatch catalog-entry consistent-item-metadata error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ToolboxDispatch.CatalogEntry.Error.NonExecutedDispatchRequired") ==
-            "Uma entrada de catalogo de execucao de dispatch da caixa de ferramentas exige um dispatch nao executado.",
+            "Uma entrada de catálogo de execução de dispatch da caixa de ferramentas exige um dispatch não executado.",
         "#2618: pt-BR toolbox dispatch catalog-entry non-executed-dispatch error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.ToolboxDispatch.CatalogEntry.Error.DispatchArgumentsRequired") ==
@@ -640,11 +640,11 @@ int main() {
         "#2614: es-419 editor-action dispatch validated-action-id error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.EditorActionDispatch.Execution.Error.CommandTokenRequired") ==
-            "Uma solicitacao de execucao de dispatch de acao do editor exige um token de comando.",
+            "Uma solicitação de execução de dispatch de ação do editor exige um token de comando.",
         "#2614: pt-BR editor-action dispatch command-token error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.EditorActionDispatch.Execution.Error.ExecutorNonZeroExit") ==
-            "Um executor de dispatch de acao do editor retornou um codigo de saida diferente de zero.",
+            "Um executor de dispatch de ação do editor retornou um código de saída diferente de zero.",
         "#2614: pt-BR editor-action dispatch executor-exit error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.EditorActionDispatch.Execution.Error.ExecutorDidNotLaunch") ==
@@ -676,11 +676,11 @@ int main() {
         "#2621: es-419 editor-action dispatch catalog-entry validated-action-id error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.EditorActionDispatch.CatalogEntry.Error.CommandTokenRequired") ==
-            "Uma entrada de catalogo de execucao de dispatch de acao do editor exige um token de comando.",
+            "Uma entrada de catálogo de execução de dispatch de ação do editor exige um token de comando.",
         "#2621: pt-BR editor-action dispatch catalog-entry command-token error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.EditorActionDispatch.CatalogEntry.Error.NonExecutedDispatchRequired") ==
-            "Uma entrada de catalogo de execucao de dispatch de acao do editor exige um dispatch nao executado.",
+            "Uma entrada de catálogo de execução de dispatch de ação do editor exige um dispatch não executado.",
         "#2621: pt-BR editor-action dispatch catalog-entry non-executed-dispatch error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.EditorActionDispatch.CatalogEntry.Error.DispatchArgumentsRequired") ==

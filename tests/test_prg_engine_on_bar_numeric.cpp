@@ -128,7 +128,7 @@ void localized_metadata() {
   write_text(path,"SET NUMERICBEHAVIOR TO "+mode+"\n"+setup()+"nCode=0\ncMessage=''\nlMetadata=.F.\nTRY\nON BAR "+(sentinel?"4294967295":"2147483648")+" OF parent ACTIVATE POPUP changed\nCATCH TO oError\nnCode=oError.ErrorNo\ncMessage=oError.Message\n=AERROR(aError)\nlMetadata=ERROR()=="+std::to_string(code)+" AND aError[1,1]=="+std::to_string(code)+" AND aError[1,2]==cMessage\nENDTRY\ncGuard=PRMBAR('parent',1)\nRELEASE POPUP parent\nRELEASE POPUP stay\nRELEASE POPUP changed\nUSE IN guard\nSET NUMERICBEHAVIOR TO COPPERFIN\nRETURN\n");
   const auto state=PrgRuntimeSession::create(make_runtime_session_options(path,dir,false)).run(DebugResumeAction::continue_run);
   expect(state.completed&&value(state,"ncode")==std::to_string(code)&&value(state,"lmetadata")=="true","ON BAR localized metadata "+language+" code"+std::to_string(code));
-  const std::string expected=language=="es-419"?(lookup?"ON BAR: no se encontro la barra":"ON BAR: identificador de barra no valido"):language=="pt-BR"?(lookup?"ON BAR: barra nao encontrada":"ON BAR: identificador de barra invalido"):(lookup?"ON BAR: bar not found":"ON BAR: invalid bar identifier");
+  const std::string expected=language=="es-419"?(lookup?"ON BAR: no se encontró la barra":"ON BAR: identificador de barra no válido"):language=="pt-BR"?(lookup?"ON BAR: barra não encontrada":"ON BAR: identificador de barra inválido"):(lookup?"ON BAR: bar not found":"ON BAR: invalid bar identifier");
   const auto message=value(state,"cmessage");
   expect(language=="qps-ploc"?message.starts_with("[!! ")&&message.ends_with(" !!]")&&message!=expected:message==expected,"ON BAR localized message "+language+" got "+message);
   expect(value(state,"cguard")=="one","ON BAR locale guard unchanged");
