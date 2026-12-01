@@ -12,10 +12,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <iterator>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -158,6 +160,111 @@ std::string make_nullflags_offset_fixture(const fs::path &path, std::uint32_t of
     write_le_u32(bytes, nullflags_descriptor + 12U, offset);
     write_binary(path, bytes);
     return bytes;
+}
+
+std::string make_overlapping_user_fields_fixture(
+    const fs::path &path,
+    std::uint32_t second_offset,
+    std::uint8_t second_length) {
+    const std::vector<copperfin::vfp::DbfFieldDescriptor> fields = {
+        {.name = "FIRST", .type = 'C', .length = 8U, .nullable = false},
+        {.name = "SECOND", .type = 'C', .length = 8U, .nullable = false}
+    };
+    const auto created = copperfin::vfp::create_dbf_table_file(
+        path.string(), fields, {{"AAAAAAAA", "BBBBBBBB"}});
+    expect(created.ok, "ordinary overlapping-layout fixture creation should succeed: " + created.error);
+    if (!created.ok) {
+        return {};
+    }
+    std::string bytes = slurp(path);
+    const std::size_t second_descriptor = 32U + 32U;
+    if (bytes.size() < second_descriptor + 16U) {
+        expect(false, "ordinary overlapping-layout fixture should contain both field descriptors");
+        return {};
+    }
+    write_le_u32(bytes, second_descriptor + 12U, second_offset);
+    bytes[second_descriptor + 16U] = static_cast<char>(second_length);
+    write_binary(path, bytes);
+    return bytes;
+}
+
+void test_ordinary_overlapping_field_layout_fails_closed() {
+    struct OverlapCase {
+        const char *name;
+        std::uint32_t second_offset;
+        std::uint8_t second_length;
+        const char *byte_range;
+    };
+    const std::vector<OverlapCase> cases = {
+        {"offset_5", 5U, 8U, "5..8"},
+        {"contained_field", 3U, 3U, "3..5"},
+        {"identical_offset", 1U, 8U, "1..8"}
+    };
+    const std::vector<std::pair<std::string, std::function<copperfin::vfp::DbfWriteResult(const std::string&)>>> mutations = {
+        {"replace_targeted", [](const std::string &path) {
+            return copperfin::vfp::replace_record_field_value(path, 0U, "SECOND", "ZZZZZZZZ", false, false);
+        }},
+        {"replace_full_rewrite", [](const std::string &path) {
+            return copperfin::vfp::replace_record_field_value_full_rewrite(path, 0U, "SECOND", "ZZZZZZZZ", false, false);
+        }},
+        {"append_targeted", [](const std::string &path) {
+            return copperfin::vfp::append_blank_record_to_file(path);
+        }},
+        {"append_full_rewrite", [](const std::string &path) {
+            return copperfin::vfp::append_blank_record_to_file_full_rewrite(path);
+        }},
+        {"delete_marker", [](const std::string &path) {
+            return copperfin::vfp::set_record_deleted_flag(path, 0U, true);
+        }},
+        {"truncate", [](const std::string &path) {
+            return copperfin::vfp::truncate_dbf_table_file(path, 0U);
+        }},
+        {"pack", [](const std::string &path) {
+            return copperfin::vfp::pack_dbf_table_file(path);
+        }},
+        {"zap", [](const std::string &path) {
+            return copperfin::vfp::zap_dbf_table_file(path);
+        }}
+    };
+
+    for (const OverlapCase &overlap_case : cases) {
+        const fs::path root = fresh_dir(std::string("ordinary_field_overlap_") + overlap_case.name);
+        const std::string fixture_bytes = make_overlapping_user_fields_fixture(
+            root / "source.dbf", overlap_case.second_offset, overlap_case.second_length);
+        expect(!fixture_bytes.empty(), std::string(overlap_case.name) + ": fixture bytes should be available");
+        if (fixture_bytes.empty()) {
+            continue;
+        }
+
+        const fs::path parse_path = root / "parse.dbf";
+        write_binary(parse_path, fixture_bytes);
+        const auto parsed = copperfin::vfp::parse_dbf_table_from_file(parse_path.string());
+        const auto fields = copperfin::vfp::parse_dbf_fields_from_file(parse_path.string());
+        expect(!parsed.ok, std::string(overlap_case.name) + ": full parser should reject overlapping fields");
+        expect(!fields.ok, std::string(overlap_case.name) + ": fields-only parser should reject overlapping fields");
+        expect(parsed.table.records.empty(), std::string(overlap_case.name) + ": full parser must not expose records");
+        expect(fields.fields.empty(), std::string(overlap_case.name) + ": fields-only parser must not expose descriptors");
+        for (const std::string *error : {&parsed.error, &fields.error}) {
+            expect(contains(*error, "FIRST"), "overlap diagnostic should identify the first field");
+            expect(contains(*error, "SECOND"), "overlap diagnostic should identify the second field");
+            expect(contains(*error, overlap_case.byte_range), "overlap diagnostic should identify the exact byte range");
+        }
+
+        for (const auto &[suffix, mutation] : mutations) {
+            const fs::path path = root / (std::string(overlap_case.name) + "_" + suffix + ".dbf");
+            write_binary(path, fixture_bytes);
+            const auto result = mutation(path.string());
+            const std::string label = std::string(overlap_case.name) + " " + suffix;
+            expect(!result.ok, label + " must reject overlapping fields before writing");
+            expect(slurp(path) == fixture_bytes, label + " must preserve the DBF bytes on rejection");
+            expect(contains(result.error, "FIRST") && contains(result.error, "SECOND") &&
+                       contains(result.error, overlap_case.byte_range),
+                   label + " diagnostic should name both fields and the overlap range");
+        }
+
+        std::error_code ignored;
+        fs::remove_all(root, ignored);
+    }
 }
 
 void expect_invalid_nullflags_layout_is_rejected_before_mutation(
@@ -890,6 +997,7 @@ int main() {
     // COPPERFIN_DBF_MEMO_SCRUB=off) must not change the default-behavior cases below. The variable is
     // cleared for the whole run and the caller's value is restored on exit.
     copperfin::test_support::ScopedEnvironmentValue isolated_scrub_setting("COPPERFIN_DBF_MEMO_SCRUB");
+    test_ordinary_overlapping_field_layout_fails_closed();
     test_nullflags_bitmap_width_and_record_bounds_fail_closed();
     test_nullflags_duplicate_and_overlapping_descriptors_fail_closed();
     test_null_blanks_the_dbf_slot_for_every_field_type();

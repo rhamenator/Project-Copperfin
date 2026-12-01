@@ -3,6 +3,8 @@
 // Additional permission: Copperfin Application, Runtime, and Toolchain Exception 1.0; see LICENSE.
 
 #include "copperfin/vfp/dbf_table.h"
+
+#include "dbf_field_layout.h"
 #include "copperfin/vfp/dbf_text_encoding.h"
 
 #include "dbf_table_raw_mutation.h"
@@ -519,6 +521,21 @@ std::string safe_dbf_field_name(std::string name) {
     return name;
 }
 
+template <typename FieldDescriptor>
+std::optional<std::string> field_layout_overlap_error(
+    const std::vector<FieldDescriptor>& fields) {
+    const auto overlap = detail::find_dbf_field_layout_overlap(fields);
+    if (!overlap.has_value()) {
+        return std::nullopt;
+    }
+    return dbf_table_text(
+        "Vfp.DbfTable.Error.FieldLayoutConflict",
+        localization::PlaceholderMap{
+            {"firstFieldName", safe_dbf_field_name(fields[overlap->first_field_index].name)},
+            {"secondFieldName", safe_dbf_field_name(fields[overlap->second_field_index].name)},
+            {"byteRange", dbf_record_byte_range(overlap->first_byte, overlap->end_byte_exclusive)}});
+}
+
 // Keep the hidden bitmap's byte ownership unambiguous anywhere a VFP table
 // crosses a read or write boundary. The parser and raw mutation paths use
 // different descriptor types, so this shared structural check is templated
@@ -919,6 +936,10 @@ std::optional<std::string> table_mutation_preflight_error(
             layout_error.has_value()) {
             return layout_error;
         }
+    }
+    if (const auto layout_error = field_layout_overlap_error(fields);
+        layout_error.has_value()) {
+        return layout_error;
     }
     if (table_uses_memo_sidecar(header, fields)) {
         const SidecarPathResolution resolution = resolve_memo_sidecar_path(path);
@@ -2256,6 +2277,11 @@ FieldDescriptorParseResult parse_dbf_field_descriptor_block(
             }
         }
     }
+    if (const auto layout_error = field_layout_overlap_error(result.fields);
+        layout_error.has_value()) {
+        result.error = *layout_error;
+        return result;
+    }
     result.ok = true;
     return result;
 }
@@ -3260,8 +3286,6 @@ bool load_raw_dbf_mutation_state(
         }
     }
 
-    std::vector<bool> occupied(state.header.record_length, false);
-    occupied[0] = true;
     for (const auto& field : state.fields) {
         if (field.length == 0U || field.offset == 0U ||
             field.offset >= state.header.record_length ||
@@ -3271,15 +3295,11 @@ bool load_raw_dbf_mutation_state(
                 state.header.record_count);
             return false;
         }
-        for (std::size_t offset = field.offset; offset < field.offset + field.length; ++offset) {
-            if (occupied[offset]) {
-                failure = failed_raw_record_mutation(
-                    dbf_table_text("Vfp.DbfTable.Error.RecordLayoutExceedsSize"),
-                    state.header.record_count);
-                return false;
-            }
-            occupied[offset] = true;
-        }
+    }
+    if (const auto layout_error = field_layout_overlap_error(state.fields);
+        layout_error.has_value()) {
+        failure = failed_raw_record_mutation(*layout_error, state.header.record_count);
+        return false;
     }
 
     const bool requires_sidecar =
