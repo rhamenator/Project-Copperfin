@@ -1,18 +1,51 @@
 # Agent Handoff
 
-## Active slice — global regional localization overlays (#7248)
+## Active slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
-PR #7247 merged to `main` at merge commit `a04e3ba4d7fd8929c059fd92bcf12bca9eef6a73`, from signed exact head `c872fe4f5d67317f0615c325790f8ca90fc9902b`. Its Codex review receipt explicitly reviewed `c872fe4f5d` and reported no major issues; all 30 hosted checks passed and all review threads were resolved. `/home/rich/dev/Project-Copperfin` is fast-forwarded to that merge; its existing untracked owner assets remain untouched.
+Issue #7372 is open, owner-authored, and `agent-approved`. Worktree:
+`/home/rich/.codex/worktrees/dbf-nullflags-mutation-7372/Project-Copperfin`,
+branch `fix/dbf-nullflags-mutation-7372`, based on `origin/main`
+`1e4d2e41ee8094c9a9a420f27155b15863710538`. No PR is open and the slice has
+not yet been committed.
 
-PR #7248 is open on `feat/locale-global-ltr`, based on `main` at `a04e3ba4d7fd8929c059fd92bcf12bca9eef6a73`. Latest exact pushed head is `f7075721d1a52849ae1b39599f1ae4aaaf052205` (good EDDSA signature and DCO sign-off), with Codex review requested at https://github.com/rhamenator/Project-Copperfin/pull/7248#issuecomment-7310267435. The latest review found an English fallback-order gap in the release gate: with `en-US` and `en` present, native and managed runtime chains could select different nearest catalogs for `en-AU overlay en`. The gate now mirrors managed English ordering, independently computes native ordering, and fails closed when the nearest packaged parent differs. `tests/test_locale_review_gate.py` covers this inventory; focused gate/status tests and `scripts/check_locale_review_status.py` pass. No runtime fallback policy changed. Changelog fragment: `changelog.d/2026-12-01-7248-english-fallback-gate.md`; traceability row `RQ-CF-LOC-OVERLAY-2348` updated.
+Scope: mutation preflight must reject a missing `_NullFlags` descriptor when
+nullable fields exist, an undersized bitmap, or a bitmap extending beyond the
+declared record. Both targeted and full-rewrite mutation APIs must return the
+existing structured `Vfp.DbfTable.Error.NullFlagsBitmapInvalid` error before
+writing, preserving DBF bytes exactly. Add synthetic regressions for absent,
+zero-length, short nonzero, and out-of-record cases; cover setting and clearing
+NULL where applicable. Keep duplicate/overlap ownership in #6094 and parser
+compatibility in #7226; make no malformed-file VFP9 compatibility claim.
+Hazard: `HZ-data-corruption-01`.
 
-Verification on the merged tree: `python3 scripts/assemble_changelog.py --check` (312 fragments), `python3 scripts/check_locale_drafts.py`, `python3 tests/test_locale_drafts.py`, `python3 tests/test_locale_review_gate.py`, `python3 tests/test_locale_review_status.py`, and `python3 scripts/check_locale_review_status.py` all pass. The configured `locale-global-ltr-debug-20261130` build successfully built `test_localization`; CTest `test_localization` passed 1/1 in 15.85s. `dotnet run --project vsix/Copperfin.LanguageServiceTests/Copperfin.LanguageServiceTests.csproj --configuration Release` passed. `scripts/run-designer-smoke-portable.sh --filter SmokeStandaloneStudio` built and ran the Mono/WinForms smoke suite; all UI smoke tests passed (one non-fatal CS8602 nullable warning and GTK module notices). `git diff --cached --check` is clean. Changes have not yet been committed or pushed.
+Implementation is present in `src/vfp/dbf_table.cpp`; focused regressions in
+`tests/test_dbf_null_hardening.cpp` cover absent, zero, short nonzero, and
+out-of-record bitmaps with two-record synthetic DBFs; targeted and full-rewrite
+set/clear mutations; byte-for-byte preservation; and a reachable missing-bitmap
+PRG mutation. Traceability row `RQ-CF-DBF-NULLFLAGS-MUTATION-001` and
+`changelog.d/2026-12-01-7372-nullflags-mutation-bounds.md` are added. GNU 15.2
+Debug build and focused CTest `test_dbf_null_hardening` pass; the broader
+`test_dbf_null_hardening`, `test_dbf_table`, `test_vfp_assets`, and
+`test_prg_engine_table_mutation` gates pass 4/4. Contributor-signoff, changelog
+fragment, and native-test-isolation contracts pass. The issue-intake and safety
+traceability workflow contracts could not run because this host's `/snap/bin/pwsh`
+fails at startup with `snap-confine ... cap_dac_override not found`; these are
+environment-blocked, not project assertion failures. `git diff --check` and
+`python3 scripts/assemble_changelog.py --check` pass. NEXT: rerun the focused
+regression after adding the two-record collateral-write control, run available
+remaining local contracts, record exact-head evidence, then sign+DCO commit,
+push, open a PR, obtain exact-head Codex review, and require strict-green hosted
+checks with all conversations resolved.
 
-The initial post-retarget DCO check used stale base `c872fe4f5d67317f0615c325790f8ca90fc9902b` and failed on merged commit `a04e3ba4`; the correct base range was verified locally. The prior `5da2bdfe` run passed the earlier pseudo-localization and most platform checks, but `cve-sbom-gate` failed because the runner received HTTP 618 downloading Syft's checksum asset (no project-code failure). Linux GCC and three Windows MSVC shards were still running in the last status snapshot. The new head was pushed after that run; wait for its fresh hosted checks and exact-head Codex review. Do not merge until all required checks pass, a clean exact-head review is received, and review conversations are resolved. NEXT: inspect the new check/review results at the next scheduled turn; investigate real code failures narrowly, and treat another Syft HTTP 618 as external infrastructure unless evidence says otherwise.
+A separate Mono/WinForms smoke pass on merged `origin/main` reported
+localization assertions failing under Mono and a Windows command-wrapper
+percent-path assertion failure. These remain unverified cross-runtime findings,
+not confirmed product defects; defer triage until the active #7372 slice
+completes.
 
-The original managed/native fallback constraints remain: regionless Spanish follows the documented native `es`/English path, while managed UI may select installed `es-419` at its host boundary. Do not change runtime fallback policy without new owner direction. #7282 remains open pending fresh repeated Windows evidence retaining per-operation error detail; its diagnostic-only instrumentation is not a reliability fix.
-
-Preserve foreign canonical untracked `AGENTS.md`, `corpus/`, `docs/vm-gui-control.md`, `.agent-channel/messages/376cda17-205d-4f9f-92e3-4f6413b468ad.json`, Python caches, all unrelated worktrees/stashes, and existing evidence.
+Preserve foreign canonical untracked `AGENTS.md`, `corpus/`,
+`docs/vm-gui-control.md`, `.agent-channel/messages/376cda17-205d-4f9f-92e3-4f6413b468ad.json`,
+Python caches, all unrelated worktrees/stashes, and existing evidence.
 
 ## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
 

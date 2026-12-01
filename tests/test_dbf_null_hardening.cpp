@@ -468,6 +468,127 @@ void test_nullflags_bitmap_width_and_record_bounds_fail_closed() {
     fs::remove_all(dir, ignored);
 }
 
+void test_mutations_reject_missing_or_short_nullflags_bitmap_before_writing() {
+    struct InvalidBitmapCase {
+        std::string label;
+        std::size_t nullable_count;
+        std::function<void(std::string&)> corrupt;
+    };
+
+    const std::vector<InvalidBitmapCase> cases = {
+        {
+            "missing",
+            1U,
+            [](std::string& bytes) {
+                const std::size_t descriptor = 32U + 32U;
+                bytes[descriptor + 11U] = 'C';
+            }
+        },
+        {
+            "zero_length",
+            1U,
+            [](std::string& bytes) {
+                const std::size_t descriptor = 32U + 32U;
+                bytes[descriptor + 16U] = 0;
+            }
+        },
+        {
+            "short_nonzero",
+            9U,
+            [](std::string& bytes) {
+                const std::size_t descriptor = 32U + (9U * 32U);
+                bytes[descriptor + 16U] = 1;
+            }
+        },
+        {
+            "out_of_record",
+            1U,
+            [](std::string& bytes) {
+                const std::size_t descriptor = 32U + 32U;
+                write_le_u32(bytes, descriptor + 12U, le_u16(bytes, 10U));
+            }
+        }
+    };
+
+    for (const InvalidBitmapCase& invalid_case : cases) {
+        const fs::path root = fresh_dir("mutation_bitmap_" + invalid_case.label);
+        const fs::path source = root / "source.dbf";
+        const bool created = create_nullable_bitmap_fixture(source, invalid_case.nullable_count);
+        expect(created, invalid_case.label + ": fixture creation should succeed");
+        if (!created) {
+            std::error_code ignored;
+            fs::remove_all(root, ignored);
+            continue;
+        }
+        const auto appended = copperfin::vfp::append_blank_record_to_file(source.string());
+        expect(appended.ok, invalid_case.label + ": second record creation should succeed: " + appended.error);
+        if (!appended.ok) {
+            std::error_code ignored;
+            fs::remove_all(root, ignored);
+            continue;
+        }
+
+        std::string malformed_bytes = slurp(source);
+        invalid_case.corrupt(malformed_bytes);
+        const auto check_api = [&](const std::string& path_suffix, auto mutation, bool is_null) {
+            const fs::path path = root / (path_suffix + ".dbf");
+            write_binary(path, malformed_bytes);
+            const auto result = mutation(path.string(), is_null);
+            expect(!result.ok,
+                invalid_case.label + " " + path_suffix + (is_null ? " set-NULL" : " clear-NULL") +
+                    " mutation must reject an invalid bitmap");
+            expect(contains(result.error, "_NullFlags") &&
+                   (contains(result.error, "bitmap") || contains(result.error, "mapa de bits")),
+                invalid_case.label + " " + path_suffix + " should return the structured bitmap diagnostic: " + result.error);
+            expect(slurp(path) == malformed_bytes,
+                invalid_case.label + " " + path_suffix + (is_null ? " set-NULL" : " clear-NULL") +
+                    " must preserve the DBF byte-for-byte");
+        };
+
+        for (const bool is_null : {true, false}) {
+            check_api("targeted", [is_null](const std::string& path, bool) {
+                return copperfin::vfp::replace_record_field_value(
+                    path, 0U, "F00", is_null ? "" : "X", false, is_null);
+            }, is_null);
+            check_api("full_rewrite", [is_null](const std::string& path, bool) {
+                return copperfin::vfp::replace_record_field_value_full_rewrite(
+                    path, 0U, "F00", is_null ? "" : "X", false, is_null);
+            }, is_null);
+        }
+
+        std::error_code ignored;
+        fs::remove_all(root, ignored);
+    }
+
+    const fs::path prg_root = fresh_dir("mutation_bitmap_missing_prg");
+    const fs::path prg_table_path = prg_root / "missing.dbf";
+    const bool prg_fixture_created = create_nullable_bitmap_fixture(prg_table_path, 1U);
+    expect(prg_fixture_created, "missing bitmap PRG fixture creation should succeed");
+    if (prg_fixture_created) {
+        std::string malformed_bytes = slurp(prg_table_path);
+        malformed_bytes[32U + 32U + 11U] = 'C';
+        write_binary(prg_table_path, malformed_bytes);
+
+        std::string message;
+        const bool completed = run_script(
+            prg_root,
+            "USE missing\n"
+            "REPLACE F00 WITH .NULL.\n"
+            "TABLEUPDATE(.T.)\n"
+            "USE\n",
+            message);
+        expect(!completed,
+            "missing bitmap PRG mutation should surface the structured write failure: " + message);
+        expect(contains(message, "_NullFlags") &&
+               (contains(message, "bitmap") || contains(message, "mapa de bits")),
+            "missing bitmap PRG mutation should identify the invalid bitmap in its diagnostic: " + message);
+        expect(slurp(prg_table_path) == malformed_bytes,
+            "missing bitmap PRG mutation must preserve the DBF byte-for-byte");
+    }
+    std::error_code ignored;
+    fs::remove_all(prg_root, ignored);
+}
+
 void test_null_blanks_the_dbf_slot_for_every_field_type() {
     const fs::path dir = fresh_dir("slots");
     std::string message;
@@ -999,6 +1120,7 @@ int main() {
     copperfin::test_support::ScopedEnvironmentValue isolated_scrub_setting("COPPERFIN_DBF_MEMO_SCRUB");
     test_ordinary_overlapping_field_layout_fails_closed();
     test_nullflags_bitmap_width_and_record_bounds_fail_closed();
+    test_mutations_reject_missing_or_short_nullflags_bitmap_before_writing();
     test_nullflags_duplicate_and_overlapping_descriptors_fail_closed();
     test_null_blanks_the_dbf_slot_for_every_field_type();
     test_assigning_a_value_after_null_clears_the_flag();
