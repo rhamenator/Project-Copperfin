@@ -301,7 +301,7 @@ void test_sql_result_cursors_and_ole_actions() {
     expect(book != state.globals.end(), "OLE method calls should return a placeholder value");
 
     if (alias != state.globals.end()) {
-        expect(copperfin::runtime::format_value(alias->second) == "sqlcust", "SQLEXEC cursor alias should be selectable like a normal work area");
+        expect(copperfin::runtime::format_value(alias->second) == "SQLCUST", "SQLEXEC cursor alias should be selectable like a normal work area");
     }
     if (count != state.globals.end()) {
         expect(copperfin::runtime::format_value(count->second) == "3", "synthetic SQL result cursors should expose row counts");
@@ -362,7 +362,7 @@ void test_sql_result_cursor_mutation_parity() {
         "REPLACE NAME WITH 'DELTA', AMOUNT WITH 40\n"
         "cAppendedName = NAME\n"
         "nAppendedAmount = AMOUNT\n"
-        "SET ORDER TO NAME\n"
+        "SET ORDER TO EXPRESSION NAME\n"
         "lSeekDelta = SEEK('DELTA')\n"
         "nSeekRec = RECNO()\n"
         "cSeekName = NAME\n"

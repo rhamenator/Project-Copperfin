@@ -1115,7 +1115,20 @@
                 *cursor_lost = false;
             }
             const CursorPositionSnapshot original = capture_cursor_snapshot(cursor);
-            if (!trim_copy(order_designator).empty() && !activate_order(cursor, order_designator, descending_override))
+            // SEEK's optional one-off order argument intentionally retains the
+            // existing temporary-expression extension. An explicit TAG clause,
+            // however, must resolve to an already loaded tag rather than fall
+            // back to a temporary expression.
+            const std::string trimmed_order_designator = trim_copy(order_designator);
+            const bool explicit_tag = starts_with_insensitive(trimmed_order_designator, "TAG ");
+            const bool explicit_order = starts_with_insensitive(trimmed_order_designator, "ORDER ");
+            const bool explicit_order_selection = explicit_tag || explicit_order;
+            const std::string resolved_order_designator = explicit_order
+                ? trim_copy(trimmed_order_designator.substr(6U))
+                : order_designator;
+            if (!trim_copy(order_designator).empty() &&
+                !activate_order(
+                    cursor, resolved_order_designator, descending_override, !explicit_order_selection, false))
             {
                 if (error_message != nullptr)
                 {
@@ -1235,7 +1248,6 @@
                 }
                 return false;
             }
-            const std::string runtime_error = last_error_message;
             if (!rushmore_seek_detail.empty())
             {
                 events.push_back({.category = "runtime.rushmore", .detail = rushmore_seek_detail});
@@ -1267,11 +1279,6 @@
                 }
             }
             restore_cursor_order_snapshot(cursor, original);
-
-            if (!found && error_message != nullptr && !runtime_error.empty())
-            {
-                *error_message = runtime_error;
-            }
 
             return found;
         }

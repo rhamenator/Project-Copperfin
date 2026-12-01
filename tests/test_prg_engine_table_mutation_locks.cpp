@@ -801,8 +801,8 @@ void test_clear_all_does_not_leave_stale_relations_for_reused_work_areas() {
         main_path,
         "USE '" + parent_path.string() + "' ALIAS Parent IN 1\n"
         "USE '" + child_path.string() + "' ALIAS Child IN 2\n"
-        "SET ORDER TO AGE IN Parent\n"
-        "SET ORDER TO AGE IN Child\n"
+        "SET ORDER TO EXPRESSION AGE IN Parent\n"
+        "SET ORDER TO EXPRESSION AGE IN Child\n"
         "SELECT Parent\n"
         "SET RELATION TO AGE INTO Child\n"
         "CLEAR ALL\n"

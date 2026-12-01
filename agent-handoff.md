@@ -2,38 +2,35 @@
 
 ## Active slice — localization review gate (#7247; queued #7248)
 
-The owner-authorized #7353 and #7354 blockers are merged; current `origin/main`
-is `f38b3ab0292ec0815ce4412318e9e72b29c9665e`. Continue in
-`/home/rich/.codex/worktrees/locale-full-review/Project-Copperfin` on
-`feat/locale-full-review`, PR #7247, based on `main`. Signed+DCO fix commit
-`7bf9be608a18552dd41c94a3ccfd072c14d8f51d` updates only test expectations to
-match revised reviewed locale catalogs; it does not change production code,
-catalogs, or test assertions. It also addresses Codex thread
-`PRRT_kwDOR7wYLc69A3mI` (comment 4725792956), which must be replied to and
-resolved after confirming the final pushed head.
+PR #7374 merged to `main` as `bbfcf552e306db0f2421a66ea7ccd6f2853fe855`.
+The localization branch `feat/locale-full-review` now includes that exact
+mainline head. The current active PR remains #7247, with #7248 stacked on its
+feature branch. Commit `579967d19` updates native catalog-dependent test
+expectations, marks the en-GB planning catalog present but unqualified, adds
+the native isolation classification for the locale review fixture, and records
+the change in a changelog fragment. No production behavior or catalog wording
+was changed by this correction. A three-way JSON merge preserved the new
+#7374 DBF-overlap catalog candidates and their unreviewed ledger entries.
 
-The GNU Debug focused CTest selection passed 10/10 in 253.86 seconds on the
-source changes; the consolidated log is
-`build/Testing/Temporary/LastTest.log` (SHA-256
-`30c2b1063e6c6ecc0047f88ab323717c0284d7224967a121cef911f065553575`). The
-managed UI failure from old head `cf8d6e8` is retained at
-`build/evidence/old-head-managed-ui-46117753585/`; its standalone smoke log
-(SHA-256 `b4301105492a9033ef1ffca57788c3b5e173ef4be8a2b8100a6cd3fda51fc357`)
-identified four stale Spanish expectations, now corrected. Mono is absent and
-the .NET Framework 4.7.2 targeting pack is unavailable locally; fresh hosted
-managed UI checks are required. Old-head audit/sanitizer/stress evidence remains
-in runs `46117753773` and `46117753611`; new CI must establish final-head
-results. The source/test/changelog patch SHA-256 before the handoff update was
-`e9aeeb758f1671741aef1ed14635229353b9987604f7c534e829ccb4f98e5544`.
+Focused GNU Debug CTest after the merge: eight of nine selected targets pass.
+`test_prg_engine` fails only because this local Snap-confined session cannot
+launch the compatibility corpus exporter (`cap_dac_override` is unavailable);
+its three resulting assertions are environment-blocked. The other eight tests,
+including the corrected catalog-dependent tests, pass. Full hosted Linux,
+macOS, Windows, sanitizer, and managed UI checks are required on the pushed
+exact head. The locale review fixture, post-v1 registry, and native isolation contract
+pass. The review-status checker reports en-GB 7 untriaged/unreviewed entries
+and no validation errors. `git diff --check` and JSON parsing of both merged
+locale catalogs and review ledgers pass.
 
-NEXT: push this handoff checkpoint, then request Codex review on the resulting
-exact PR head, reply to and resolve the addressed thread, and block on all fresh
-required hosted checks. Merge only after a clean exact-head authorized review,
-all required checks green, and zero unresolved conversations. PR #7248 remains
-stacked on #7247 and `DIRTY`; do not retarget or rebase it until #7247 merges.
-Then update #7248, obtain fresh review/checks, and afterward resume queued VFP9
-order/SEEK #6334 and print-expression #6413. The correction/build/CTest/commit
-stage took about 17 minutes on 2026-11-28.
+NEXT: finish the merge commit and handoff, push the updated #7247 branch, request
+Codex review on its exact head, and require fresh hosted checks. Resolve the
+existing Codex comment thread after its addressed expectations are verified.
+Do not merge #7247 until a clean exact-head review, all required checks green,
+and zero unresolved conversations. Once #7247 merges, retarget/rebase #7248 to
+current `main`, then obtain fresh exact-head review and checks before merge.
+Keep #7282 open pending reproducible Windows evidence; do not close it based on
+its diagnostic-only instrumentation.
 
 ## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
 

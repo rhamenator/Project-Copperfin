@@ -3,6 +3,8 @@
 // Additional permission: Copperfin Application, Runtime, and Toolchain Exception 1.0; see LICENSE.
 
 #include "copperfin/vfp/asset_inspector.h"
+
+#include "dbf_field_layout.h"
 #include "copperfin/localization/localization.h"
 #include "copperfin/platform/json.h"
 #include "copperfin/platform/path.h"
@@ -848,18 +850,13 @@ void validate_dbf_field_descriptors(
         computed_record_length += static_cast<std::uint32_t>(field.length);
     }
 
-    for (std::size_t index = 1; index < sorted_fields.size(); ++index) {
-        const std::uint32_t previous_end =
-            sorted_fields[index - 1U].offset + static_cast<std::uint32_t>(sorted_fields[index - 1U].length);
-        if (sorted_fields[index].offset < previous_end) {
-            append_validation_issue(
-                result,
-                AssetValidationSeverity::error,
-                "dbf.field_layout_overlap",
-                path,
-                asset_inspector_text("Vfp.AssetInspector.Validation.DbfFieldLayoutOverlap"));
-            break;
-        }
+    if (detail::find_dbf_field_layout_overlap(sorted_fields).has_value()) {
+        append_validation_issue(
+            result,
+            AssetValidationSeverity::error,
+            "dbf.field_layout_overlap",
+            path,
+            asset_inspector_text("Vfp.AssetInspector.Validation.DbfFieldLayoutOverlap"));
     }
 
     if (computed_record_length != header.record_length) {

@@ -1,0 +1,1 @@
+- 2026-11-30: Reject Visual FoxPro tables whose `_NullFlags` bitmap is too short for nullable fields or extends beyond the record.

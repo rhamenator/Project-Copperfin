@@ -709,6 +709,7 @@ foreach(runtime_host_test_target IN ITEMS
             test_runtime_host_audit_containment.cpp
             test_runtime_host_audit_contracts.cpp
             test_runtime_host_audit_main.cpp
+            prg_engine_test_support.cpp
         )
     endif()
     add_executable(${runtime_host_test_target} ${runtime_host_test_sources})
@@ -4710,6 +4711,22 @@ copperfin_add_test(test_dbf_primary_regular_file_admission cf_xbase_runtime
     prg_engine_test_support.cpp
 )
 
+# RQ-CF-VFP-INDEX-REGULAR-FILE-001: index probes reject POSIX FIFOs without
+# blocking and bind regular-file admission to the opened object.
+copperfin_add_test(test_vfp_index_file_admission cf_vfp_assets
+    test_vfp_index_file_admission.cpp
+)
+target_compile_definitions(test_vfp_index_file_admission PRIVATE
+    COPPERFIN_TEST_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+)
+
+# RQ-CF-PRG-APPEND-FROM-REGULAR-FILE-001: text imports reject special files
+# before a blocking open and leave the destination unchanged.
+copperfin_add_test(test_prg_engine_append_from_regular_file_admission cf_xbase_runtime
+    test_prg_engine_append_from_regular_file_admission.cpp
+    prg_engine_test_support.cpp
+)
+
 copperfin_add_test(test_vfp_sidecar_path cf_design_model
     test_vfp_sidecar_path.cpp
 )
@@ -5707,6 +5724,9 @@ copperfin_add_test(test_prg_engine_work_areas cf_xbase_runtime
     test_prg_engine_work_areas.cpp
     prg_engine_test_support.cpp
 )
+target_compile_definitions(test_prg_engine_work_areas PRIVATE
+    COPPERFIN_TEST_SOURCE_ROOT="${PROJECT_SOURCE_DIR}"
+)
 # Exceeds the default 180s Windows CI budget on a resource-constrained hosted
 # machine (observed 202.50s); same rationale as test_studio_host_json above.
 set_tests_properties(test_prg_engine_work_areas PROPERTIES TIMEOUT 300)
@@ -5742,6 +5762,9 @@ copperfin_add_test(test_prg_engine_seek_index cf_xbase_runtime
     test_prg_engine_seek_index_seek_02.cpp
     test_prg_engine_seek_index_seek_03.cpp
     prg_engine_test_support.cpp
+)
+target_compile_definitions(test_prg_engine_seek_index PRIVATE
+    COPPERFIN_TEST_SOURCE_ROOT="${PROJECT_SOURCE_DIR}"
 )
 if(WIN32)
     add_library(copperfin_declared_dll_fixture SHARED

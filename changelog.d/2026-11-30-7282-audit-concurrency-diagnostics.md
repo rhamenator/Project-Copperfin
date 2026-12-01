@@ -1,0 +1,1 @@
+- 2026-11-30: Preserve localized audit append errors while exposing nonlocalized Windows operation diagnostics and fuller concurrency-test failure details.

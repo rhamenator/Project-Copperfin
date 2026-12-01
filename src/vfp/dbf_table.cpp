@@ -3,10 +3,12 @@
 // Additional permission: Copperfin Application, Runtime, and Toolchain Exception 1.0; see LICENSE.
 
 #include "copperfin/vfp/dbf_table.h"
+
+#include "dbf_field_layout.h"
 #include "copperfin/vfp/dbf_text_encoding.h"
 
 #include "dbf_table_raw_mutation.h"
-#include "dbf_regular_file_reader.h"
+#include "../platform/regular_file_reader.h"
 #include "../security/secure_clear.h"
 #include "../security/sha256_native.h"
 
@@ -496,6 +498,104 @@ constexpr std::uint8_t dbf_field_flag_binary_column = 0x04U;
 constexpr char dbf_null_flags_field_type = '0';
 constexpr const char* dbf_null_flags_field_name = "_NullFlags";
 
+template <typename FieldDescriptor>
+bool is_null_flags_descriptor(const FieldDescriptor& field) {
+    return field.type == dbf_null_flags_field_type &&
+        ascii_lowercase_copy(trim_both(field.name)) == ascii_lowercase_copy(dbf_null_flags_field_name);
+}
+
+std::string dbf_record_byte_range(std::uint64_t start, std::uint64_t end_exclusive) {
+    if (end_exclusive <= start) {
+        return std::to_string(start) + ".." + std::to_string(start);
+    }
+    return std::to_string(start) + ".." + std::to_string(end_exclusive - 1U);
+}
+
+std::string safe_dbf_field_name(std::string name) {
+    for (char& character : name) {
+        const unsigned char byte = static_cast<unsigned char>(character);
+        if (byte < 0x20U || byte > 0x7EU) {
+            character = '?';
+        }
+    }
+    return name;
+}
+
+template <typename FieldDescriptor>
+std::optional<std::string> field_layout_overlap_error(
+    const std::vector<FieldDescriptor>& fields) {
+    const auto overlap = detail::find_dbf_field_layout_overlap(fields);
+    if (!overlap.has_value()) {
+        return std::nullopt;
+    }
+    return dbf_table_text(
+        "Vfp.DbfTable.Error.FieldLayoutConflict",
+        localization::PlaceholderMap{
+            {"firstFieldName", safe_dbf_field_name(fields[overlap->first_field_index].name)},
+            {"secondFieldName", safe_dbf_field_name(fields[overlap->second_field_index].name)},
+            {"byteRange", dbf_record_byte_range(overlap->first_byte, overlap->end_byte_exclusive)}});
+}
+
+// Keep the hidden bitmap's byte ownership unambiguous anywhere a VFP table
+// crosses a read or write boundary. The parser and raw mutation paths use
+// different descriptor types, so this shared structural check is templated
+// over their common fields instead of trusting either decoder's lookup order.
+template <typename FieldDescriptor>
+std::optional<std::string> null_flags_layout_error(
+    const std::vector<FieldDescriptor>& fields,
+    std::uint16_t record_length) {
+    std::vector<const FieldDescriptor*> null_flags_fields;
+    for (const FieldDescriptor& field : fields) {
+        if (is_null_flags_descriptor(field)) {
+            null_flags_fields.push_back(&field);
+        }
+    }
+
+    if (null_flags_fields.empty()) {
+        return std::nullopt;
+    }
+    if (null_flags_fields.size() > 1U) {
+        std::string ranges;
+        for (const FieldDescriptor* field : null_flags_fields) {
+            if (!ranges.empty()) {
+                ranges += ", ";
+            }
+            const std::uint64_t start = field->offset;
+            ranges += dbf_record_byte_range(start, start + field->length);
+        }
+        return dbf_table_text(
+            "Vfp.DbfTable.Error.NullFlagsLayoutConflict",
+            {{"fieldName", "_NullFlags"}, {"byteRange", ranges}});
+    }
+
+    const FieldDescriptor& bitmap = *null_flags_fields.front();
+    const std::uint64_t bitmap_start = bitmap.offset;
+    const std::uint64_t bitmap_end = bitmap_start + bitmap.length;
+    if (bitmap_start == 0U && bitmap_end > 0U) {
+        return dbf_table_text(
+            "Vfp.DbfTable.Error.NullFlagsLayoutConflict",
+            {{"fieldName", "byte 0"}, {"byteRange", "0..0"}});
+    }
+
+    for (const FieldDescriptor& field : fields) {
+        if (is_null_flags_descriptor(field) || field.length == 0U) {
+            continue;
+        }
+        const std::uint64_t field_start = field.offset;
+        const std::uint64_t field_end = field_start + field.length;
+        const std::uint64_t record_end = record_length;
+        const std::uint64_t overlap_start = std::max({bitmap_start, field_start, static_cast<std::uint64_t>(1U)});
+        const std::uint64_t overlap_end = std::min({bitmap_end, field_end, record_end});
+        if (overlap_start < overlap_end) {
+            return dbf_table_text(
+                "Vfp.DbfTable.Error.NullFlagsLayoutConflict",
+                {{"fieldName", safe_dbf_field_name(field.name)},
+                 {"byteRange", dbf_record_byte_range(overlap_start, overlap_end)}});
+        }
+    }
+    return std::nullopt;
+}
+
 enum class DbfMemoStorageFormat {
     visual_foxpro,
     dbase_iii,
@@ -827,18 +927,27 @@ bool table_uses_memo_sidecar(
 }
 
 template <typename FieldDescriptor>
-std::optional<std::string> ambiguous_table_sidecar_error(
+std::optional<std::string> table_mutation_preflight_error(
     const std::string& path,
     const DbfHeader& header,
     const std::vector<FieldDescriptor>& fields) {
-    if (!table_uses_memo_sidecar(header, fields)) {
-        return std::nullopt;
+    if (header.format_family() == DbfFormatFamily::visual_foxpro) {
+        if (const auto layout_error = null_flags_layout_error(fields, header.record_length);
+            layout_error.has_value()) {
+            return layout_error;
+        }
     }
-    const SidecarPathResolution resolution = resolve_memo_sidecar_path(path);
-    if (!resolution.ambiguous) {
-        return std::nullopt;
+    if (const auto layout_error = field_layout_overlap_error(fields);
+        layout_error.has_value()) {
+        return layout_error;
     }
-    return ambiguous_sidecar_error(resolution);
+    if (table_uses_memo_sidecar(header, fields)) {
+        const SidecarPathResolution resolution = resolve_memo_sidecar_path(path);
+        if (resolution.ambiguous) {
+            return ambiguous_sidecar_error(resolution);
+        }
+    }
+    return std::nullopt;
 }
 
 bool supports_table_field_storage(char field_type) {
@@ -1595,7 +1704,7 @@ std::optional<DbfWriteResult> append_blank_record_to_file_targeted(const std::st
     }
     descriptor_input.close();
     const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(header_bytes);
-    if (const auto error = ambiguous_table_sidecar_error(path, header, fields); error.has_value()) {
+    if (const auto error = table_mutation_preflight_error(path, header, fields); error.has_value()) {
         return DbfWriteResult{.ok = false, .error = *error, .record_count = header.record_count};
     }
 
@@ -2134,6 +2243,45 @@ FieldDescriptorParseResult parse_dbf_field_descriptor_block(
             return result;
         }
     }
+
+    // #7226/#6094: the hidden VFP bitmap is authoritative and must have
+    // enough bits, remain inside the record, and own bytes distinct from the
+    // deletion marker and user fields. Duplicate descriptors are ambiguous
+    // because the parser and mutation code historically selected different
+    // occurrences.
+    if (header.format_family() == DbfFormatFamily::visual_foxpro) {
+        if (const auto error = null_flags_layout_error(result.fields, header.record_length);
+            error.has_value()) {
+            result.error = *error;
+            return result;
+        }
+
+        std::size_t nullable_field_count = 0U;
+        const DbfFieldDescriptor* null_flags_field = nullptr;
+        for (const DbfFieldDescriptor& field : result.fields) {
+            if (is_null_flags_descriptor(field)) {
+                null_flags_field = &field;
+            } else if (field.nullable) {
+                ++nullable_field_count;
+            }
+        }
+        if (null_flags_field != nullptr) {
+            const std::size_t required_bitmap_bytes = (nullable_field_count + 7U) / 8U;
+            const std::size_t bitmap_offset = null_flags_field->offset;
+            const std::size_t bitmap_length = null_flags_field->length;
+            const std::size_t record_size = header.record_length;
+            if (bitmap_length < required_bitmap_bytes || bitmap_offset > record_size ||
+                bitmap_length > record_size - bitmap_offset) {
+                result.error = dbf_table_text("Vfp.DbfTable.Error.NullFlagsBitmapInvalid");
+                return result;
+            }
+        }
+    }
+    if (const auto layout_error = field_layout_overlap_error(result.fields);
+        layout_error.has_value()) {
+        result.error = *layout_error;
+        return result;
+    }
     result.ok = true;
     return result;
 }
@@ -2259,7 +2407,8 @@ DbfTableParseResult parse_dbf_table_from_file(
         resolved_memo_sidecar_path = selected_sidecar_path(memo_resolution);
     }
 
-    detail::RegularFileReadResult input = detail::read_regular_file(
+    copperfin::platform::detail::RegularFileReadResult input =
+        copperfin::platform::detail::read_regular_file(
         platform::path_from_utf8_string(path));
     if (!input.ok) {
         return {.ok = false, .error = dbf_table_text("Vfp.DbfTable.Error.OpenTableFailed")};
@@ -2422,7 +2571,8 @@ DbfFieldsOnlyParseResult parse_dbf_fields_from_file(const std::string& path) {
     // The stored header length is a uint16. Read at most that entire range
     // from one admitted descriptor/handle so the fixed-header probe and the
     // descriptor block cannot observe different replacement objects.
-    detail::RegularFileReadResult input = detail::read_regular_file(
+    copperfin::platform::detail::RegularFileReadResult input =
+        copperfin::platform::detail::read_regular_file(
         platform::path_from_utf8_string(path),
         std::numeric_limits<std::uint16_t>::max());
     if (!input.ok) {
@@ -3128,8 +3278,14 @@ bool load_raw_dbf_mutation_state(
         return false;
     }
 
-    std::vector<bool> occupied(state.header.record_length, false);
-    occupied[0] = true;
+    if (state.header.format_family() == DbfFormatFamily::visual_foxpro) {
+        if (const auto error = null_flags_layout_error(state.fields, state.header.record_length);
+            error.has_value()) {
+            failure = failed_raw_record_mutation(*error, state.header.record_count);
+            return false;
+        }
+    }
+
     for (const auto& field : state.fields) {
         if (field.length == 0U || field.offset == 0U ||
             field.offset >= state.header.record_length ||
@@ -3139,15 +3295,11 @@ bool load_raw_dbf_mutation_state(
                 state.header.record_count);
             return false;
         }
-        for (std::size_t offset = field.offset; offset < field.offset + field.length; ++offset) {
-            if (occupied[offset]) {
-                failure = failed_raw_record_mutation(
-                    dbf_table_text("Vfp.DbfTable.Error.RecordLayoutExceedsSize"),
-                    state.header.record_count);
-                return false;
-            }
-            occupied[offset] = true;
-        }
+    }
+    if (const auto layout_error = field_layout_overlap_error(state.fields);
+        layout_error.has_value()) {
+        failure = failed_raw_record_mutation(*layout_error, state.header.record_count);
+        return false;
     }
 
     const bool requires_sidecar =
@@ -3971,7 +4123,7 @@ DbfWriteResult append_blank_record_to_file_full_rewrite(const std::string& path)
         return {.ok = false, .error = header_result.error};
     }
     const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
-    if (const auto error = ambiguous_table_sidecar_error(
+    if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
     }
@@ -4049,7 +4201,7 @@ std::optional<DbfWriteResult> replace_record_field_value_targeted(
     descriptor_input.close();
 
     const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(header_bytes);
-    if (const auto error = ambiguous_table_sidecar_error(path, header, fields); error.has_value()) {
+    if (const auto error = table_mutation_preflight_error(path, header, fields); error.has_value()) {
         return DbfWriteResult{.ok = false, .error = *error, .record_count = header.record_count};
     }
     const auto field = find_raw_field(fields, field_name);
@@ -4270,7 +4422,7 @@ static DbfWriteResult replace_record_field_value_impl(
         return {.ok = false, .error = header_result.error};
     }
     const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
-    if (const auto error = ambiguous_table_sidecar_error(
+    if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
     }
@@ -4542,7 +4694,7 @@ DbfWriteResult set_record_deleted_flag(
         return {.ok = false, .error = header_result.error};
     }
     const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
-    if (const auto error = ambiguous_table_sidecar_error(
+    if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
     }
@@ -4580,7 +4732,7 @@ DbfWriteResult truncate_dbf_table_file(const std::string& path, std::size_t reco
         return {.ok = false, .error = header_result.error};
     }
     const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
-    if (const auto error = ambiguous_table_sidecar_error(
+    if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
     }
@@ -4625,7 +4777,7 @@ DbfWriteResult pack_dbf_table_file(const std::string& path) {
         return {.ok = false, .error = header_result.error};
     }
     const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
-    if (const auto error = ambiguous_table_sidecar_error(
+    if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
     }
@@ -4726,7 +4878,7 @@ DbfWriteResult zap_dbf_table_file(const std::string& path) {
         return {.ok = false, .error = header_result.error};
     }
     const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
-    if (const auto error = ambiguous_table_sidecar_error(
+    if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
     }

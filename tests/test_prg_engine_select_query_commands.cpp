@@ -64,8 +64,8 @@ void test_select_query_into_array_commands() {
         }
     };
 
-    check("cbefore", "OtherRows");
-    check("cafter", "OtherRows");
+    check("cbefore", "OTHERROWS");
+    check("cafter", "OTHERROWS");
     check("nsearchcount", "1");
     check("ntally", "1");
     check("nobjectcount", "1");
@@ -330,11 +330,11 @@ void test_create_table_free_dynamic_target() {
     };
 
     check("lcreated", "true");
-    check("caliascreated", "dynamic_ref");
+    check("caliascreated", "DYNAMIC_REF");
     check("nfieldcount", "3");
     check("nrecordcount", "1");
     check("lcreatednofree", "true");
-    check("caliasnofree", "dynamic_ref_nofree");
+    check("caliasnofree", "DYNAMIC_REF_NOFREE");
     check("nfieldcountnofree", "2");
     const auto table_result = copperfin::vfp::parse_dbf_table_from_file(table_path.string() + ".dbf", 5U);
     expect(table_result.ok, "dynamic CREATE TABLE FREE output should remain readable: " + table_result.error);

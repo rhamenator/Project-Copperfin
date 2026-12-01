@@ -1578,13 +1578,101 @@ bool parse_file_storage_statement(const std::string& line, Statement& statement)
         }
         return true;
     }
-    if (!line.empty() && (line[0] == '?' || (line.size() >= 2U && line[0] == '?' && line[1] == '?'))) {
+    if (!line.empty() && line[0] == '?') {
         statement.kind = StatementKind::print_command;
-        std::size_t start = 1U;
-        while (start < line.size() && line[start] == '?') {
-            ++start;
+        statement.print_starts_new_line = line.size() < 2U || line[1] != '?';
+        const std::size_t start = statement.print_starts_new_line ? 1U : 2U;
+        const std::string print_tail = trim_copy(line.substr(start));
+        if (print_tail.empty()) {
+            statement.print_expressions.emplace_back();
+        } else {
+            std::size_t expression_start = 0U;
+            int parenthesis_depth = 0;
+            int bracket_depth = 0;
+            int brace_depth = 0;
+            char quote = '\0';
+            bool bracket_literal = false;
+            // A bracket literal starts where an operand is expected; after an
+            // identifier or completed operand, '[' opens a subscript instead.
+            const auto bracket_starts_literal = [&print_tail](const std::size_t opening_index) {
+                std::size_t previous_index = opening_index;
+                while (previous_index > 0U &&
+                       std::isspace(static_cast<unsigned char>(print_tail[previous_index - 1U])) != 0) {
+                    --previous_index;
+                }
+                if (previous_index == 0U) {
+                    return true;
+                }
+
+                const char previous = print_tail[previous_index - 1U];
+                if (previous == '(' || previous == '{' || previous == '[' || previous == ',' || previous == '+' ||
+                    previous == '-' || previous == '*' || previous == '/' || previous == '%' ||
+                    previous == '=' || previous == '<' || previous == '>' || previous == '!' ||
+                    previous == '$' || previous == '#' || previous == '^') {
+                    return true;
+                }
+
+                std::size_t token_start = previous_index;
+                while (token_start > 0U) {
+                    const unsigned char token_character =
+                        static_cast<unsigned char>(print_tail[token_start - 1U]);
+                    if (std::isalnum(token_character) == 0 && token_character != '_') {
+                        break;
+                    }
+                    --token_start;
+                }
+                const std::string preceding_word = uppercase_copy(
+                    print_tail.substr(token_start, previous_index - token_start));
+                return preceding_word == "AND" || preceding_word == "OR" ||
+                    preceding_word == "NOT" || preceding_word == "XOR" ||
+                    preceding_word == "MOD" || preceding_word == "IN";
+            };
+            for (std::size_t index = 0U; index < print_tail.size(); ++index) {
+                const char ch = print_tail[index];
+                if (bracket_literal) {
+                    if (ch == ']') {
+                        if (index + 1U < print_tail.size() && print_tail[index + 1U] == ']') {
+                            ++index;
+                        } else {
+                            bracket_literal = false;
+                            --bracket_depth;
+                        }
+                    }
+                    continue;
+                }
+                if (quote != '\0') {
+                    if (ch == quote) {
+                        if (index + 1U < print_tail.size() && print_tail[index + 1U] == quote) {
+                            ++index;
+                        } else {
+                            quote = '\0';
+                        }
+                    }
+                    continue;
+                }
+                if (ch == '\'' || ch == '"') {
+                    quote = ch;
+                } else if (ch == '(') {
+                    ++parenthesis_depth;
+                } else if (ch == ')' && parenthesis_depth > 0) {
+                    --parenthesis_depth;
+                } else if (ch == '[') {
+                    ++bracket_depth;
+                    bracket_literal = bracket_starts_literal(index);
+                } else if (ch == ']' && bracket_depth > 0) {
+                    --bracket_depth;
+                } else if (ch == '{') {
+                    ++brace_depth;
+                } else if (ch == '}' && brace_depth > 0) {
+                    --brace_depth;
+                } else if (ch == ',' && parenthesis_depth == 0 && bracket_depth == 0 && brace_depth == 0) {
+                    statement.print_expressions.push_back(trim_copy(print_tail.substr(expression_start, index - expression_start)));
+                    expression_start = index + 1U;
+                }
+            }
+            statement.print_expressions.push_back(trim_copy(print_tail.substr(expression_start)));
         }
-        statement.expression = trim_copy(line.substr(start));
+        statement.expression = statement.print_expressions.front();
         return true;
     }
     return false;
@@ -2715,6 +2803,9 @@ Program parse_program_impl(
             statement.expression = tail_start == std::string::npos ? body : trim_copy(body.substr(0U, tail_start));
             statement.secondary_expression = extract_command_clause(body, "IN", {"ORDER", "TAG", "ASCENDING", "DESCENDING"});
             statement.tertiary_expression = extract_command_clause(body, "ORDER", {"TAG", "IN", "ASCENDING", "DESCENDING"});
+            if (!statement.tertiary_expression.empty()) {
+                statement.tertiary_expression = "ORDER " + statement.tertiary_expression;
+            }
             if (statement.tertiary_expression.empty()) {
                 const std::string tag_name = extract_command_clause(body, "TAG", {"ORDER", "IN", "ASCENDING", "DESCENDING"});
                 if (!tag_name.empty()) {
@@ -2813,9 +2904,21 @@ Program parse_program_impl(
             std::string remaining_scope_text;
             const AggregateScopeClause scope = parse_aggregate_scope_clause(scope_text, remaining_scope_text);
             if (remaining_scope_text != trim_copy(scope_text)) {
-                if (scope.kind == AggregateScopeKind::rest_records) {
+                switch (scope.kind) {
+                case AggregateScopeKind::all_records:
+                    statement.identifier = "all";
+                    break;
+                case AggregateScopeKind::rest_records:
                     statement.identifier = "rest";
+                    break;
+                case AggregateScopeKind::next_records:
+                    statement.identifier = "next";
+                    break;
+                case AggregateScopeKind::record:
+                    statement.identifier = "record";
+                    break;
                 }
+                statement.quaternary_expression = scope.raw_value;
             }
             statement.expression = extract_command_clause(body, "FOR", {"WHILE", "IN"});
             statement.tertiary_expression = extract_command_clause(body, "WHILE", {"IN"});
@@ -3330,9 +3433,25 @@ Program parse_program_impl(
             statement.expression = trim_copy(line.substr(15U));
         } else if (starts_with_insensitive(line, "SET ORDER TO ")) {
             statement.kind = StatementKind::set_order;
-            const std::string body = trim_copy(line.substr(13U));
+            std::string body = trim_copy(line.substr(13U));
             const std::size_t tail_start = find_first_keyword_top_level(body, {"IN", "ASCENDING", "DESCENDING"});
-            statement.expression = tail_start == std::string::npos ? body : trim_copy(body.substr(0U, tail_start));
+            const std::string order_designator =
+                tail_start == std::string::npos ? body : trim_copy(body.substr(0U, tail_start));
+            statement.expression = order_designator;
+            // Split standard SET ORDER clauses before the Copperfin extension
+            // marker so a real tag named EXPRESSION remains selectable with
+            // IN/ASCENDING/DESCENDING clauses.
+            const std::string expression_extension_operand =
+                starts_with_insensitive(order_designator, "EXPRESSION ")
+                    ? trim_copy(order_designator.substr(11U))
+                    : std::string{};
+            const bool expression_extension_is_of_clause =
+                starts_with_insensitive(expression_extension_operand, "OF ") ||
+                expression_extension_operand == "OF";
+            if (!expression_extension_operand.empty() && !expression_extension_is_of_clause) {
+                statement.quaternary_expression = "expression";
+                statement.expression = expression_extension_operand;
+            }
             statement.secondary_expression = extract_command_clause(body, "IN", {"ASCENDING", "DESCENDING"});
             if (find_keyword_top_level(body, "DESCENDING") != std::string::npos) {
                 statement.tertiary_expression = "DESCENDING";
