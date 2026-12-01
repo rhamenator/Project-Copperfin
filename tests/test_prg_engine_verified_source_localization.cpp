@@ -53,7 +53,7 @@ std::string run_missing_source_case(const std::string& locale, bool include_sour
 void test_verified_source_errors_are_localized()
 {
     const std::string spanish_source = run_missing_source_case("es-419", false);
-    expect(spanish_source == "La fuente verificada del paquete no esta disponible: " +
+    expect(spanish_source == "El código fuente verificado del paquete no está disponible: " +
                (std::filesystem::temp_directory_path() / "copperfin_verified_source_es-419" / "main.prg").lexically_normal().string(),
            "strict missing main source should use the Spanish catalog while preserving its path");
     expect(spanish_source.find("verified source text unavailable") == std::string::npos,
@@ -66,7 +66,7 @@ void test_verified_source_errors_are_localized()
                                           "copperfin_verified_source_pt-BR" / "main.prg")
                                              .lexically_normal()
                                              .string();
-    expect(portuguese_include == "A origem INCLUDE verificada do pacote nao esta disponivel: missing.h (incluido de " +
+    expect(portuguese_include == "A origem INCLUDE verificada do pacote não está disponível: missing.h (incluído de " +
                expected_including_path + ", linha 1)",
            "strict missing include source should use the Portuguese catalog while preserving its location");
     expect(portuguese_include.find("verified include source unavailable") == std::string::npos,

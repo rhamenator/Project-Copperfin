@@ -401,7 +401,7 @@ internal static partial class Program
                HasTabPageText(portugueseControl, "Lista de tarefas") &&
                HasTabPageText(portugueseControl, "Referências de código") &&
                HasTabPageText(portugueseControl, "Explorador de dados") &&
-               HasTabPageText(portugueseControl, "Navegador de objetos") &&
+               HasTabPageText(portugueseControl, "Pesquisador de objetos") &&
                HasTabPageText(portugueseControl, "Ferramentas") &&
                HasTabPageText(portugueseControl, "Construtores") &&
                HasTabPageText(portugueseControl, "Cobertura") &&
@@ -437,7 +437,7 @@ internal static partial class Program
         Expect(spanishDebuggerTabs is not null &&
                spanishDebuggerTabs.TabPages.Cast<TabPage>().Select(page => page.Text).SequenceEqual(new[]
                {
-                   "Pila de llamadas", "Locales", "Globales", "Eventos de ejecución", "Expresiones vigiladas", "Puntos de interrupción"
+                   "Pila de llamadas", "Locales", "Globales", "Eventos en tiempo de ejecución", "Expresiones vigiladas", "Puntos de interrupción"
                }) &&
                spanishDebuggerCallStack.Columns[0].Text == "Rutina" &&
                spanishDebuggerCallStack.Columns[1].Text == "Ubicación",
@@ -467,7 +467,7 @@ internal static partial class Program
         Expect(portugueseDebuggerTabs is not null &&
                portugueseDebuggerTabs.TabPages.Cast<TabPage>().Select(page => page.Text).SequenceEqual(new[]
                {
-                   "Pilha de chamadas", "Locais", "Globais", "Eventos de runtime", "Expressões observadas", "Pontos de interrupção"
+                   "Pilha de chamadas", "Variáveis locais", "Variáveis globais", "Eventos em tempo de execução", "Expressões observadas", "Pontos de interrupção"
                }) &&
                portugueseDebuggerCallStack.Columns[0].Text == "Rotina" &&
                portugueseDebuggerCallStack.Columns[1].Text == "Localização",
@@ -678,7 +678,7 @@ internal static partial class Program
                    spanishDetails.IndexOf("Configuraciones eliminadas: 3", StringComparison.Ordinal) >= 0 &&
                    spanishDetails.IndexOf("Objetos sin sección: 1", StringComparison.Ordinal) >= 0 &&
                    spanishDetails.IndexOf("Objetos eliminados: 4", StringComparison.Ordinal) >= 0 &&
-                   spanishDetails.IndexOf("Expresión de orden activa: customer.country", StringComparison.Ordinal) >= 0 &&
+                   spanishDetails.IndexOf("Expresión de ordenación activa: customer.country", StringComparison.Ordinal) >= 0 &&
                    spanishDetails.IndexOf("Orientación: 0", StringComparison.Ordinal) >= 0 &&
                    spanishDetails.IndexOf("Tamaño de papel: 1", StringComparison.Ordinal) >= 0 &&
                    spanishDetails.IndexOf("Largo del papel: 2794", StringComparison.Ordinal) >= 0 &&
@@ -699,7 +699,7 @@ internal static partial class Program
                    spanishDetails.IndexOf("Intercalar: 1", StringComparison.Ordinal) >= 0 &&
                    spanishDetails.IndexOf("Margen izquierdo: 15", StringComparison.Ordinal) >= 0 &&
                    spanishDetails.IndexOf("Margen derecho: 25", StringComparison.Ordinal) >= 0 &&
-                   spanishDetails.IndexOf("Limites de vista previa:", StringComparison.Ordinal) >= 0 &&
+                   spanishDetails.IndexOf("Límites de la vista previa:", StringComparison.Ordinal) >= 0 &&
                    spanishDetails.IndexOf("Limites de vista previa eliminada:", StringComparison.Ordinal) >= 0,
                 "Spanish report layout shell summary should localize file details, report counts, and root sort/printer/grid/page-setup metadata");
 
@@ -830,13 +830,13 @@ internal static partial class Program
         using var spanishControl = new CopperfinAssetEditorControl(new CopperfinLocalization("es-419"));
         Expect(string.Equals(InvokeAssetEditorString(spanishControl, "BuildUndoCommandText", "Reordenar"), "Deshacer Reordenar", StringComparison.Ordinal) &&
                InvokeAssetEditorString(spanishControl, "BuildUndoExecutingStatus", "Reordenar").IndexOf("Ejecutando deshacer del comando: Reordenar", StringComparison.Ordinal) >= 0 &&
-               InvokeAssetEditorString(spanishControl, "BuildUndoFailedStatus", "sin pila").IndexOf("Falló el deshacer del comando: sin pila", StringComparison.Ordinal) >= 0 &&
+               InvokeAssetEditorString(spanishControl, "BuildUndoFailedStatus", "sin pila").IndexOf("Error al deshacer el comando: sin pila", StringComparison.Ordinal) >= 0 &&
                InvokeAssetEditorString(spanishControl, "BuildUndoCompletedStatus", "Reordenar", snapshot).IndexOf("Instantánea cargada: 2 filas de objetos, 7 campos", StringComparison.Ordinal) >= 0,
             "Spanish undo status text should localize command labels and formatted status messages");
         Expect(InvokeAssetEditorString(spanishControl, "BuildSnapshotUnavailableStatus", "host no disponible").IndexOf("Instantánea no disponible: host no disponible", StringComparison.Ordinal) >= 0 &&
                InvokeAssetEditorString(spanishControl, "BuildSnapshotLoadedStatus", snapshot).IndexOf("Instantánea cargada: 2 filas de objetos, 7 campos, 3 índices complementarios. Deshacer disponible: Reordenar.", StringComparison.Ordinal) >= 0 &&
-               InvokeAssetEditorString(spanishControl, "BuildPropertyApplyingStatus", "WIDTH").IndexOf("Aplicando cambio de WIDTH", StringComparison.Ordinal) >= 0 &&
-               InvokeAssetEditorString(spanishControl, "BuildPropertyUpdateFailedStatus", "campo protegido").IndexOf("Falló la actualización de propiedad: campo protegido", StringComparison.Ordinal) >= 0 &&
+               InvokeAssetEditorString(spanishControl, "BuildPropertyApplyingStatus", "WIDTH").IndexOf("Aplicando el cambio de WIDTH", StringComparison.Ordinal) >= 0 &&
+               InvokeAssetEditorString(spanishControl, "BuildPropertyUpdateFailedStatus", "campo protegido").IndexOf("Error al actualizar la propiedad: campo protegido", StringComparison.Ordinal) >= 0 &&
                InvokeAssetEditorString(spanishControl, "BuildPropertyUpdatedStatus", "WIDTH", snapshot).IndexOf("Se actualizó WIDTH. Instantánea cargada: 2 filas de objetos, 7 campos. Deshacer disponible: Reordenar.", StringComparison.Ordinal) >= 0,
             "Spanish snapshot and property status text should localize formatted messages");
 
@@ -851,7 +851,7 @@ internal static partial class Program
             }
         };
         spanishPropertyGrid.SelectedObject = CopperfinDesignerSelection.FromSnapshot("report", reportObject, new CopperfinLocalization("es-419"));
-        Expect(InvokeAssetEditorString(spanishControl, "BuildPropertyApplyingStatus", "WIDTH").IndexOf("Aplicando cambio de Ancho", StringComparison.Ordinal) >= 0 &&
+        Expect(InvokeAssetEditorString(spanishControl, "BuildPropertyApplyingStatus", "WIDTH").IndexOf("Aplicando el cambio de Ancho", StringComparison.Ordinal) >= 0 &&
                InvokeAssetEditorString(spanishControl, "BuildPropertyUpdatedStatus", "EXPR", snapshot).IndexOf("Se actualizó Expresión.", StringComparison.Ordinal) >= 0,
             "Spanish report object status text should use localized property labels when report-object selection is active");
 
@@ -868,7 +868,7 @@ internal static partial class Program
             GroupingExpression = "customer.country"
         };
         spanishPropertyGrid.SelectedObject = CopperfinDesignerSelection.FromReportSection(reportSection, new CopperfinLocalization("es-419"));
-        Expect(InvokeAssetEditorString(spanishControl, "BuildPropertyApplyingStatus", "EXPR").IndexOf("Aplicando cambio de Expresión", StringComparison.Ordinal) >= 0,
+        Expect(InvokeAssetEditorString(spanishControl, "BuildPropertyApplyingStatus", "EXPR").IndexOf("Aplicando el cambio de Expresión", StringComparison.Ordinal) >= 0,
             "Spanish report section status text should use localized section property labels when section selection is active");
 
         using var portugueseControl = new CopperfinAssetEditorControl(new CopperfinLocalization("pt-BR"));

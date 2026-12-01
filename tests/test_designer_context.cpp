@@ -525,11 +525,11 @@ int main() {
            "#2369: selection-context builder error prose should resolve through localizable catalog keys");
     expect(
         spanish_catalog.translate("Studio.SelectionBuilderLaunch.Error.BuilderIdRequired") ==
-            "Una solicitud de inicio de builder con contexto de seleccion requiere un id de builder.",
+            "Para iniciar un Builder según el contexto de selección, se requiere un ID de Builder.",
         "#2649: es-419 selection-builder launch-id error should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.SelectionBuilderDispatch.Error.ExecutionCatalogRequiresBuilder") ==
-            "Una solicitud de catalogo de ejecucion de dispatch de builder con contexto de seleccion requiere al menos un builder.",
+            "Para consultar el catálogo de ejecución según el contexto de selección, se requiere al menos un Builder.",
         "#2649: es-419 selection-builder dispatch execution-catalog error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.SelectionBuilderInvocationAdmission.Error.CatalogRequiresBuilder") ==
@@ -537,7 +537,7 @@ int main() {
         "#2649: pt-BR selection-builder invocation-admission catalog error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.SelectionBuilderLaunch.Error.BuilderUnavailableForContext") ==
-            "O builder solicitado nao esta disponivel para o contexto selecionado do Studio.",
+            "O builder solicitado não está disponível para o contexto selecionado do Studio.",
         "#2649: pt-BR selection-builder unavailable-for-context error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.SelectionBuilderLaunch.Error.CatalogRequiresBuilder") ==
@@ -1140,11 +1140,11 @@ int main() {
         "#2644: es-419 designer dispatch gate error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.DesignerInvocationAdmission.Error.ValidatedLaunchSurfaceRequired") ==
-            "Uma solicitacao de admissao de invocacao de designer exige pelo menos uma superficie de inicializacao validada.",
+            "Uma solicitação de admissão de invocação de designer exige pelo menos uma superfície de inicialização validada.",
         "#2644: pt-BR designer invocation-admission gate error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.DesignerDispatch.Error.InvocationAdmissionRequired") ==
-            "Uma solicitacao de dispatch de designer exige pelo menos uma admissao de invocacao.",
+            "Uma solicitação de dispatch de designer exige pelo menos uma admissão de invocação.",
         "#2644: pt-BR designer dispatch gate error should localize through the catalog");
     expect(
         count_missing_locale_keys(spanish_catalog, "es-419", designer_gate_error_keys) == 0U,
@@ -1173,11 +1173,11 @@ int main() {
         "#2616: es-419 designer dispatch catalog-entry toolbox-dispatch error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.DesignerDispatch.CatalogEntry.Error.ErrorFreeDispatchRequired") ==
-            "Uma entrada de catalogo de execucao de dispatch de designer exige um plano de dispatch sem erros.",
+            "Uma entrada de catálogo de execução de dispatch de designer exige um plano de dispatch sem erros.",
         "#2616: pt-BR designer dispatch catalog-entry error-free-dispatch error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.DesignerDispatch.CatalogEntry.Error.NonExecutedBuilderDispatchesRequired") ==
-            "Uma entrada de catalogo de execucao de dispatch de designer exige dispatches de builder nao executados.",
+            "Uma entrada de catálogo de execução de dispatch de designer exige dispatches de builder não executados.",
         "#2616: pt-BR designer dispatch catalog-entry builder-dispatch error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.DesignerDispatch.CatalogEntry.Error.NonDryRunDispatchRequired") ==
@@ -1211,11 +1211,11 @@ int main() {
         "#2617: es-419 designer dispatch toolbox-executor error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.DesignerDispatch.Execution.Error.ErrorFreeDispatchRequired") ==
-            "Uma solicitacao de execucao de dispatch de designer exige um plano de dispatch sem erros.",
+            "Uma solicitação de execução de dispatch de designer exige um plano de dispatch sem erros.",
         "#2617: pt-BR designer dispatch error-free-dispatch error should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.DesignerDispatch.Execution.Error.EditorExecutorRequired") ==
-            "Uma solicitacao de execucao de dispatch de designer exige um executor de acoes do editor.",
+            "Uma solicitação de execução de dispatch de designer exige um executor de ações do editor.",
         "#2617: pt-BR designer dispatch editor-executor error should localize through the catalog");
     expect(
         pseudo_catalog.translate("Studio.DesignerDispatch.Execution.Error.NonDryRunDispatchRequired") ==

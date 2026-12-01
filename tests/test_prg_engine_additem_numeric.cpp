@@ -323,8 +323,8 @@ void public_cases(const std::string& mode,int selected){
   invoke_case(path,mode,selected,cls,2,r.source,legacy?r.legacy:r.modern,false,"o.Sorted=.T.\no.RowSourceType=0\n");
  for(const auto& locale:std::vector<std::vector<std::string>>{
   {"en-US","Function argument value, type, or count is invalid."},
-  {"es-419","El valor, tipo o numero de un argumento de funcion no es valido."},
-  {"pt-BR","O valor, tipo ou numero de um argumento de funcao e invalido."},
+  {"es-419","El valor, el tipo o el número de argumentos de la función no es válido."},
+  {"pt-BR","O valor, o tipo ou a quantidade de argumentos da função é inválido."},
   {"qps-ploc","[!! Füñçţïøñ årĝümëñţ vålüë, ţÿþë, ør çøüñţ ïš ïñvålïð. !!]"}}){
   set_env_value("COPPERFIN_LOCALE",locale[0],true);
   for(const std::string cls:{"ListBox","ComboBox"}){

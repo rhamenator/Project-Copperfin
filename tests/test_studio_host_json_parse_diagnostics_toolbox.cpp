@@ -159,7 +159,7 @@ void test_studio_host_toolbox_parse_diagnostics_localize(const std::string& stud
         "\"toolboxInvocationAdmission\": null",
         "#2583: es-419 unknown-selection diagnostics should preserve JSON payload contracts");
     expect_contains(process.stdout_text,
-        "Token de contexto de seleccion desconocido: unknown",
+        "Token de contexto de selección desconocido: unknown",
         "#2583: es-419 unknown-selection diagnostics should localize selection-context token prose");
     expect_not_contains(process.stdout_text,
         "Unknown selection context token: unknown",
@@ -215,7 +215,7 @@ void test_studio_host_toolbox_parse_diagnostics_localize(const std::string& stud
     expect(process.exit_code == 2,
         "#2583: pt-BR unknown-option diagnostics should preserve parse-failure exit status");
     expect_contains(process.stdout_text,
-        "Opcao desconhecida de selection-toolbox-dispatch-catalog: --toolbox-context",
+        "Opção desconhecida de selection-toolbox-dispatch-catalog: --toolbox-context",
         "#2583: pt-BR unknown-option diagnostics should localize command-option prose");
     expect_not_contains(process.stdout_text,
         "Unknown selection-toolbox-dispatch-catalog option: --toolbox-context",
@@ -236,7 +236,7 @@ void test_studio_host_toolbox_parse_diagnostics_localize(const std::string& stud
     expect(process.exit_code == 2,
         "#2583: es-419 missing-launch-command diagnostics should preserve parse-failure exit status");
     expect_contains(process.stdout_text,
-        "No se proporciono un comando de lanzamiento de la caja de herramientas.",
+        "No se proporcionó un comando de inicio de la caja de herramientas.",
         "#2583: es-419 missing-launch-command diagnostics should localize toolbox launch-command prose");
     expect_not_contains(process.stdout_text,
         "No toolbox launch command was provided.",

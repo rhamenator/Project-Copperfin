@@ -214,19 +214,19 @@ int main() {
             "#4246: en-US registry should preserve the report designer VFP-equivalent identifier");
         expect(english_report->vfp9_equivalent_display == english_report->vfp9_equivalent,
             "#4246: en-US registry display should match the invariant report designer identifier");
-        expect(spanish_report->title == "Disenador De Reportes",
+        expect(spanish_report->title == "Diseñador de informes",
             "#2648: es-419 registry should localize the report designer title");
         expect(
             spanish_report->modern_editor_direction ==
-                "parecerse mas a SSRS y a las herramientas actuales de reportes de Visual Studio con contornos mas fuertes, inspectores, vista previa en vivo y paneles mas claros de bandas/propiedades",
+                "acercarse a SSRS y a las herramientas actuales de informes de Visual Studio, con contornos de secciones más claros, inspectores, vista previa en tiempo real y paneles de bandas y propiedades mejor definidos",
             "#2648: es-419 registry should localize report designer direction prose");
         expect(spanish_report->vfp9_equivalent ==
                 "FRX/FRT designer, ReportBuilder.app, ReportPreview.app, ReportOutput.app",
             "#4246: es-419 registry should preserve the report designer VFP-equivalent identifier");
         expect(spanish_report->vfp9_equivalent_display ==
-                "disenador de FRX/FRT, ReportBuilder.app, ReportPreview.app, ReportOutput.app",
+                "diseñador de FRX/FRT, ReportBuilder.app, ReportPreview.app y ReportOutput.app",
             "#4246: es-419 registry should localize the report designer VFP-equivalent display");
-        expect(portuguese_project->title == "Gerenciador De Projetos",
+        expect(portuguese_project->title == "Gerenciador de Projetos",
             "#2648: pt-BR registry should localize the project manager title");
         expect(
             portuguese_project->parity_scope ==

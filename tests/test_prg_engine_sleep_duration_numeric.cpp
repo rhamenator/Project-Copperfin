@@ -111,7 +111,7 @@ void localized_metadata_and_defaults() {
  write_text(path,"SET NUMERICBEHAVIOR TO "+mode+"\nENTER CRITICAL guard\nnCode=0\nlMetadata=.F.\ncMessage=''\nTRY\nSLEEP 1E300\nCATCH TO oError\nnCode=oError.ErrorNo\ncMessage=oError.Message\n=AERROR(aError)\nlMetadata=ERROR()==11 AND aError[1,1]==11 AND aError[1,2]==cMessage\nENDTRY\nEXIT CRITICAL guard\nSET NUMERICBEHAVIOR TO COPPERFIN\nRETURN\n");
  auto session=PrgRuntimeSession::create(make_runtime_session_options(path,dir,false));const auto s=session.run(DebugResumeAction::continue_run);
  expect(s.completed,"SLEEP localized completion");expect(value(s,"ncode")=="11"&&value(s,"lmetadata")=="true","SLEEP ERROR/AERROR metadata");
- const auto message=value(s,"cmessage");const std::string expected=language=="es-419"?"SLEEP: duracion no valida":language=="pt-BR"?"SLEEP: duracao invalida":"SLEEP: invalid duration";
+ const auto message=value(s,"cmessage");const std::string expected=language=="es-419"?"SLEEP: duración no válida":language=="pt-BR"?"SLEEP: duração inválida":"SLEEP: invalid duration";
  expect(language=="qps-ploc"?message.starts_with("[!! ")&&message.ends_with(" !!]")&&message!=expected:message==expected,"SLEEP localized invalid duration "+language+" got "+message);
  expect(std::none_of(s.events.begin(),s.events.end(),[](const auto& e){return e.category=="runtime.sleep"||e.category=="runtime.critical.blocking_violation";}),"SLEEP locale rejects before waiting/block event");
  std::error_code ec;fs::remove_all(dir,ec);

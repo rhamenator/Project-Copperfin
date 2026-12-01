@@ -218,7 +218,7 @@ void test_studio_host_builder_parse_diagnostics_localize(const std::string& stud
         "\"builderLaunchPlan\": null",
         "#2577: es-419 ambiguous builder-context diagnostics should preserve JSON payload contracts");
     expect_contains(process.stdout_text,
-        "Las solicitudes de plan de lanzamiento del builder no pueden proporcionar --builder-context y --selection-context al mismo tiempo.",
+        "Las solicitudes de plan de inicio del Builder no pueden proporcionar --builder-context y --selection-context al mismo tiempo.",
         "#2577: es-419 ambiguous builder-context diagnostics should localize builder request conflict prose");
     expect_not_contains(process.stdout_text,
         "Builder launch-plan requests cannot provide both --builder-context and --selection-context.",
@@ -244,7 +244,7 @@ void test_studio_host_builder_parse_diagnostics_localize(const std::string& stud
         "\"builderLaunchPlan\": null",
         "#2577: pt-BR ambiguous builder-context diagnostics should preserve JSON payload contracts");
     expect_contains(process.stdout_text,
-        "Solicitacoes de plano de lancamento do builder nao podem fornecer --builder-context e --selection-context ao mesmo tempo.",
+        "As solicitações de plano de inicialização do builder não podem fornecer --builder-context e --selection-context ao mesmo tempo.",
         "#2577: pt-BR ambiguous builder-context diagnostics should localize builder request conflict prose");
     expect_not_contains(process.stdout_text,
         "Builder launch-plan requests cannot provide both --builder-context and --selection-context.",
@@ -259,7 +259,7 @@ void test_studio_host_builder_parse_diagnostics_localize(const std::string& stud
     expect(process.exit_code == 2,
         "#2578: es-419 unknown builder-context diagnostics should preserve parse-failure exit status");
     expect_contains(process.stdout_text,
-        "Token de contexto del builder desconocido: unknown",
+        "Token de contexto de Builder desconocido: unknown",
         "#2578: es-419 unknown builder-context diagnostics should localize builder-context token prose");
     expect_not_contains(process.stdout_text,
         "Unknown builder context token: unknown",
@@ -274,7 +274,7 @@ void test_studio_host_builder_parse_diagnostics_localize(const std::string& stud
     expect(process.exit_code == 2,
         "#2578: pt-BR missing-context diagnostics should preserve parse-failure exit status");
     expect_contains(process.stdout_text,
-        "Nenhum contexto do builder ou de selecao foi fornecido.",
+        "Nenhum contexto do builder ou de seleção foi fornecido.",
         "#2578: pt-BR missing-context diagnostics should localize missing builder-or-selection context prose");
     expect_not_contains(process.stdout_text,
         "No builder or selection context was provided.",
@@ -481,7 +481,7 @@ void test_studio_host_editor_action_parse_diagnostics_localize(const std::string
         "\"editorActionLaunchPlan\": null",
         "#2580: es-419 unknown-context diagnostics should preserve JSON payload contracts");
     expect_contains(process.stdout_text,
-        "Token de contexto de seleccion desconocido: unknown",
+        "Token de contexto de selección desconocido: unknown",
         "#2580: es-419 unknown-context diagnostics should localize selection-context token prose");
     expect_not_contains(process.stdout_text,
         "Unknown selection context token: unknown",
@@ -527,7 +527,7 @@ void test_studio_host_editor_action_parse_diagnostics_localize(const std::string
     expect(process.exit_code == 2,
         "#2580: es-419 unknown-option diagnostics should preserve parse-failure exit status");
     expect_contains(process.stdout_text,
-        "Opcion desconocida de editor-action-launch-catalog: --admit-editor-invocation",
+        "Opción desconocida de editor-action-launch-catalog: --admit-editor-invocation",
         "#2580: es-419 unknown-option diagnostics should localize command-option prose");
     expect_not_contains(process.stdout_text,
         "Unknown editor-action-launch-catalog option: --admit-editor-invocation",
@@ -672,7 +672,7 @@ void test_studio_host_designer_parse_diagnostics_localize(const std::string& stu
         "\"designerLaunchSurfaces\": null",
         "#2581: es-419 unknown-selection diagnostics should preserve JSON payload contracts");
     expect_contains(process.stdout_text,
-        "Token de contexto de seleccion desconocido: unknown",
+        "Token de contexto de selección desconocido: unknown",
         "#2581: es-419 unknown-selection diagnostics should localize selection-context token prose");
     expect_not_contains(process.stdout_text,
         "Unknown selection context token: unknown",
@@ -713,7 +713,7 @@ void test_studio_host_designer_parse_diagnostics_localize(const std::string& stu
     expect(process.exit_code == 2,
         "#2581: es-419 unknown-option diagnostics should preserve parse-failure exit status");
     expect_contains(process.stdout_text,
-        "Opcion desconocida de designer-launch-surface-catalog: --selection-context",
+        "Opción de designer-launch-surface-catalog desconocida: --selection-context",
         "#2581: es-419 unknown-option diagnostics should localize command-option prose");
     expect_not_contains(process.stdout_text,
         "Unknown designer-launch-surface-catalog option: --selection-context",
@@ -733,7 +733,7 @@ void test_studio_host_designer_parse_diagnostics_localize(const std::string& stu
     expect(process.exit_code == 2,
         "#2581: pt-BR missing-launch-command diagnostics should preserve parse-failure exit status");
     expect_contains(process.stdout_text,
-        "Nenhum comando de lancamento da acao do editor do designer foi fornecido.",
+        "Nenhum comando de inicialização da ação do editor do designer foi fornecido.",
         "#2581: pt-BR missing-launch-command diagnostics should localize designer editor-action launch-command prose");
     expect_not_contains(process.stdout_text,
         "No designer editor action launch command was provided.",

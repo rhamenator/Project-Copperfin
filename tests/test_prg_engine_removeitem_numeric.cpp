@@ -195,8 +195,8 @@ void public_cases(const std::string& mode,int selected) {
   public_case(path,mode,selected,"ListBox",dense,r.expression,legacy?r.legacy:r.modern,false,true);
  for(const auto& locale:std::vector<std::vector<std::string>>{
   {"en-US","Function argument value, type, or count is invalid.","Subscript is outside defined range."},
-  {"es-419","El valor, tipo o numero de un argumento de funcion no es valido.","El subíndice está fuera del intervalo definido."},
-  {"pt-BR","O valor, tipo ou numero de um argumento de funcao e invalido.","O subscrito está fora do intervalo definido."},
+  {"es-419","El valor, el tipo o el número de argumentos de la función no es válido.","El subíndice está fuera del intervalo definido."},
+  {"pt-BR","O valor, o tipo ou a quantidade de argumentos da função é inválido.","O subscrito está fora do intervalo definido."},
   {"qps-ploc","[!! Füñçţïøñ årĝümëñţ vålüë, ţÿþë, ør çøüñţ ïš ïñvålïð. !!]","[!! Šµþšçŕïþţ ïš øµţšïðë ðëƒïñëð ŕåñğë. !!]"}}) {
   set_env_value("COPPERFIN_LOCALE",locale[0],true);
   for(const std::string cls:{"ListBox","ComboBox"}) {
