@@ -2948,8 +2948,7 @@ internal sealed class CopperfinLocalization
                     return externalLocalized;
                 }
             }
-            if (string.Equals(Locale, BritishEnglishLocale, StringComparison.Ordinal) &&
-                string.Equals(locale, "en-US", StringComparison.Ordinal))
+            if (string.Equals(locale, BritishEnglishLocale, StringComparison.Ordinal))
             {
                 var embeddedBritishCatalog = embeddedCatalogs.GetOrAdd(BritishEnglishLocale,
                     candidate => CopperfinExternalLocaleCatalog.LoadEmbedded(candidate) ?? EmptyExternalCatalog);

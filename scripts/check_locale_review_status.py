@@ -19,7 +19,7 @@ from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 STATUS_ROOT = ROOT / "docs" / "localization-reviews"
-PROTECTED_SYNTAX = re.compile(r"<[A-Za-z][A-Za-z0-9_-]*>|(?<!\w)--[A-Za-z][A-Za-z0-9-]*|\bCOPPERFIN_[A-Z0-9_]+\b")
+PROTECTED_SYNTAX = re.compile(r"<[A-Za-z][A-Za-z0-9_-]*>|(?<!\w)--[A-Za-z][\w-]*|\bCOPPERFIN_[A-Z0-9_]+\b")
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
 INVENTORY_ENTRY = re.compile(r"[a-z][A-Za-z0-9-]* (source|unreviewed|pseudo)\Z")
 HAS_DIRECTORY_FDS = all(

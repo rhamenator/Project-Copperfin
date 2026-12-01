@@ -1,52 +1,18 @@
 # Agent Handoff
 
-## Active slice — localization review gate (#7247; #7248)
+## Active slice — global regional localization overlays (#7248)
 
-PR #7374 merged to `main` as `bbfcf552e306db0f2421a66ea7ccd6f2853fe855`;
-the primary `/home/rich/dev/Project-Copperfin` `main` checkout is fast-forwarded
-to that commit and its untracked assets remain untouched.
+PR #7247 merged to `main` at merge commit `a04e3ba4d7fd8929c059fd92bcf12bca9eef6a73`, from signed exact head `c872fe4f5d67317f0615c325790f8ca90fc9902b`. Its Codex review receipt explicitly reviewed `c872fe4f5d` and reported no major issues; all 30 hosted checks passed and all review threads were resolved. `/home/rich/dev/Project-Copperfin` is fast-forwarded to that merge; its existing untracked owner assets remain untouched.
 
-PR #7247 is based on `main`, branch `feat/locale-full-review`, exact pushed head
-`e33d7bfb8505f2c333d3315cdd6df6100e6f81d3`. It includes fixes for the
-three Copilot review findings on the prior head. Their threads are resolved with
-replies citing the signed fix and tests. A fresh Codex review was requested on
-e33d7bfb; required hosted checks are running, with no failures in the latest
-snapshot. The pre-fix combined branch's GNU Debug selection passed 9/10: only
-`test_prg_engine` was environment-blocked because this Snap session lacks
-`cap_dac_override`; the other nine catalog/runtime/DBF tests passed. No release
-readiness is claimed.
+PR #7248 remains open on `feat/locale-global-ltr`, with previous exact head `e331425e74507b76bc36a48d5e5471e48e590c80` and old base `feat/locale-full-review`. The PR was DIRTY while stacked. A merge of `origin/main` at `a04e3ba4d7fd8929c059fd92bcf12bca9eef6a73` is staged, resolving handoff and review-status-script conflicts while retaining strict regional-overlay inventory validation and the mainline nonblank-reason gate. Review of the other auto-merged changes found one test call using the obsolete `review_locales()` name; it now calls `reviewed_locales()`. The pre-existing draft-stable-keys changelog fragment was brought into the current dated/indented format.
 
-PR #7248 is still stacked on #7247 and its base branch has advanced from its
-current parent head `75cc2a75a737d928742930b71f0948910db40826` to #7247 head
-e33d7bfb. GitHub reports it `DIRTY` until #7247 advances/merges. Commit
-`209bd8d7f0818b0b49b006b94cb3a61d5995f716` fixes the stale positional draft
-validator, adds an insertion/source-change regression, updates the coverage
-README and traceability, and adds a changelog fragment. The review finding is
-replied to and resolved. `python3 scripts/check_locale_drafts.py`, focused
-Python locale checks, and CTest `test_locale_drafts_stable_keys` pass; CTest ran
-from `/mnt/build-artifacts/copperfin/locale-global-ltr-debug-20261130/`. This
-handoff checkpoint will change the PR head; push it, request a fresh Codex
-review on that resulting exact head, and await hosted checks. Keep #7248 stacked
-until #7247 merges; then rebase/retarget to current `main` and refresh review
-and checks.
+Verification on the merged tree: `python3 scripts/assemble_changelog.py --check` (312 fragments), `python3 scripts/check_locale_drafts.py`, `python3 tests/test_locale_drafts.py`, `python3 tests/test_locale_review_gate.py`, `python3 tests/test_locale_review_status.py`, and `python3 scripts/check_locale_review_status.py` all pass. The configured `locale-global-ltr-debug-20261130` build successfully built `test_localization`; CTest `test_localization` passed 1/1 in 15.85s. `dotnet run --project vsix/Copperfin.LanguageServiceTests/Copperfin.LanguageServiceTests.csproj --configuration Release` passed. `scripts/run-designer-smoke-portable.sh --filter SmokeStandaloneStudio` built and ran the Mono/WinForms smoke suite; all UI smoke tests passed (one non-fatal CS8602 nullable warning and GTK module notices). `git diff --cached --check` is clean. Changes have not yet been committed or pushed.
 
-Local review leads alleging a native neutral-`es` fallback defect conflict
-with explicit #7074 policy in `docs/localization.md` and traceability: regionless
-Spanish falls back to `es`/English, while managed UI maps neutral `es` to
-installed `es-419` at the native-host boundary. Do not change native behavior
-without new owner policy. The external-catalog loading lead is guarded by IO/JSON
-exception handling; dictionary-cache factories have no side effects.
+NEXT: create a signed DCO merge commit, push the child branch, retarget PR #7248 to `main`, then request fresh exact-head Codex review and require green hosted checks and resolved conversations before merging. The PR base must not remain stacked on the parent branch.
 
-Keep #7282 open pending reproducible Windows evidence; its diagnostic-only
-instrumentation is not a reliability fix. Needed evidence is a fresh/repeated
-Windows run with per-operation Win32 error detail and a retained reproduction
-of the invalid audit chain/count. If the repro does not recur, do not infer that
-the race is fixed from one pass; alternatively the owner must explicitly accept
-the intermittent audit-loss risk before closing it.
+The original managed/native fallback constraints remain: regionless Spanish follows the documented native `es`/English path, while managed UI may select installed `es-419` at its host boundary. Do not change runtime fallback policy without new owner direction. #7282 remains open pending fresh repeated Windows evidence retaining per-operation error detail; its diagnostic-only instrumentation is not a reliability fix.
 
-Preserve foreign canonical untracked `AGENTS.md`, `corpus/`,
-`docs/vm-gui-control.md`, `.agent-channel/messages/376cda17-205d-4f9f-92e3-4f6413b468ad.json`,
-Python caches, all unrelated worktrees/stashes and existing evidence.
+Preserve foreign canonical untracked `AGENTS.md`, `corpus/`, `docs/vm-gui-control.md`, `.agent-channel/messages/376cda17-205d-4f9f-92e3-4f6413b468ad.json`, Python caches, all unrelated worktrees/stashes, and existing evidence.
 
 ## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
 

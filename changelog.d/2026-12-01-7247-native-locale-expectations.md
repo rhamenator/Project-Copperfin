@@ -1,0 +1,1 @@
+- 2026-12-01: Synchronize native host localization regression expectations with the current reviewed es-419 and pt-BR catalog wording; runtime behavior is unchanged.
