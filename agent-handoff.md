@@ -25,11 +25,14 @@ pass. The review-status checker reports en-GB with seven untriaged/unreviewed
 entries; no release readiness is claimed. Full hosted Linux, macOS, Windows,
 sanitizer, and managed UI checks are required.
 
-PR #7248 remains based on `feat/locale-full-review` and had become `DIRTY` after
-the #7247 update. Its local `feat/locale-global-ltr` branch is being synced to
-exact #7247 head `75cc2a75a737d928742930b71f0948910db40826`. The handoff and
-traceability rows are the only merge conflicts; both are being combined. A
-GNU Debug build of `test_localization` and focused CTests `test_localization`,
+PR #7248 remains stacked on `feat/locale-full-review`, now synced to exact
+#7247 head `75cc2a75a737d928742930b71f0948910db40826`. Its merge commit is
+`ed892c8e6d5760aceb6b41c7eca6785920cb7fe9`; the handoff and traceability rows
+were the only conflicts and both were combined. Hosted checks have started
+with no failures in the current snapshot, and Codex review was requested on
+that exact head (the request becomes stale if this handoff update changes the
+head). A GNU Debug build of `test_localization` and focused CTests
+`test_localization`,
 `test_locale_review_gate_fixture`, `test_post_v1_locale_registry`, and
 `test_native_test_isolation_contract` pass 4/4. Locale Python gate, review-
 status checker, and `git diff --check` pass. Build and CTest evidence are under
@@ -43,8 +46,8 @@ change native behavior without new owner policy. The external-catalog loading
 lead is guarded by IO/JSON exception handling; dictionary-cache factories have
 no side effects.
 
-NEXT: finish and push the #7248 branch sync, request Codex review on its exact
-new head, and require fresh hosted checks. Keep #7248 stacked until #7247 has
+NEXT: push this handoff checkpoint, request Codex review on the resulting
+exact #7248 head, and require fresh hosted checks. Keep #7248 stacked until #7247 has
 clean exact-head review, all required checks green, and zero unresolved
 conversations, then retarget #7248 to `main` and obtain fresh review/checks.
 Keep #7282 open pending reproducible Windows evidence; its diagnostic-only
