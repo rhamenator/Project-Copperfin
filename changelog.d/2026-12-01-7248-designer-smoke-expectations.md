@@ -1,0 +1,1 @@
+- 2026-12-01: Align localized designer smoke expectations with the current Spanish and Brazilian Portuguese catalog wording.
