@@ -302,11 +302,11 @@ void test_dbf_cdx_header_errors_resolve_through_localization_catalog() {
         "#2379: CDX invalid-header error should resolve through the en-US catalog");
     expect(
         spanish_catalog.translate("Vfp.DbfHeader.Error.ShortHeader") ==
-            "El archivo es menor que el tamano minimo del encabezado DBF (32 bytes).",
+            "El archivo es menor que el tamaño mínimo del encabezado DBF (32 bytes).",
         "#2602: DBF header short-input error should resolve through the es-419 catalog");
     expect(
         portuguese_catalog.translate("Vfp.CdxHeader.Error.InvalidValues") ==
-            "Os valores do cabecalho nao parecem pertencer a um arquivo de indice da familia CDX.",
+            "Os valores do cabeçalho não parecem pertencer a um arquivo de índice da família CDX.",
         "#2602: CDX invalid-header error should resolve through the pt-BR catalog");
     expect(
         pseudo_catalog.translate("Vfp.DbfHeader.Error.ShortHeader") !=
@@ -451,7 +451,7 @@ void test_asset_inspector_errors_resolve_through_localization_catalog() {
         "#2602: asset inspector DBC path errors should resolve through the es-419 catalog");
     expect(
         portuguese_catalog.translate("Vfp.AssetInspector.Validation.IndexCompanionParseFailed", error_placeholder) ==
-            "Existe um arquivo de indice complementar, mas nao foi possivel analisa-lo: inner parse failure",
+            "Existe um arquivo de índice complementar, mas não foi possível analisá-lo: inner parse failure",
         "#2602: asset inspector validation placeholders should resolve through the pt-BR catalog");
     expect(
         pseudo_catalog.translate("Vfp.AssetInspector.Validation.MemoSidecarMissing") !=

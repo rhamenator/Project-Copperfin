@@ -155,8 +155,8 @@ void localized_metadata() {
    "cGuard=PRMBAR('parent',1)\nRELEASE POPUP parent\nUSE IN guard\nSET NUMERICBEHAVIOR TO COPPERFIN\nRETURN\n");
   const auto state=PrgRuntimeSession::create(make_runtime_session_options(path,dir,false)).run(DebugResumeAction::continue_run);
   expect(state.completed&&value(state,"ncode")==std::to_string(code)&&value(state,"lmetadata")=="true","selection localized metadata "+language+(action?" ACTION":" DO"));
-  const std::string expected=language=="es-419"?(lookup?"ON SELECTION BAR: no se encontro la barra":"ON SELECTION BAR: identificador de barra no valido"):
-   language=="pt-BR"?(lookup?"ON SELECTION BAR: barra nao encontrada":"ON SELECTION BAR: identificador de barra invalido"):
+  const std::string expected=language=="es-419"?(lookup?"ON SELECTION BAR: no se encontró la barra":"ON SELECTION BAR: identificador de barra no válido"):
+   language=="pt-BR"?(lookup?"ON SELECTION BAR: barra não encontrada":"ON SELECTION BAR: identificador de barra inválido"):
    (lookup?"ON SELECTION BAR: bar not found":"ON SELECTION BAR: invalid bar identifier");
   const auto message=value(state,"cmessage");
   expect(language=="qps-ploc"?message.starts_with("[!! ")&&message.ends_with(" !!]")&&message!=expected:message==expected,"selection localized message "+language+" got "+message);

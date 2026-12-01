@@ -164,9 +164,9 @@ void localized_metadata() {
   expect(state.completed&&value(state,"ncode")==std::to_string(code)&&value(state,"lmetadata")=="true","mark localized metadata "+language);
   const std::string expected=code==1612?
    (language=="es-419"?"SET MARK OF BAR: barra no encontrada":
-    language=="pt-BR"?"SET MARK OF BAR: barra nao encontrada":"SET MARK OF BAR: bar not found"):
-   (language=="es-419"?"SET MARK OF BAR: identificador de barra no valido":
-    language=="pt-BR"?"SET MARK OF BAR: identificador de barra invalido":"SET MARK OF BAR: invalid bar identifier");
+    language=="pt-BR"?"SET MARK OF BAR: barra não encontrada":"SET MARK OF BAR: bar not found"):
+   (language=="es-419"?"SET MARK OF BAR: identificador de barra no válido":
+    language=="pt-BR"?"SET MARK OF BAR: identificador de barra inválido":"SET MARK OF BAR: invalid bar identifier");
   const auto message=value(state,"cmessage");
   expect(language=="qps-ploc"?message.starts_with("[!! ")&&message.ends_with(" !!]")&&message!=expected:message==expected,"mark localized message "+language+" got "+message);
   expect(value(state,"cguard")=="one|.F.","mark localized state guard");

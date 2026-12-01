@@ -374,11 +374,11 @@ void test_index_probe_errors_resolve_through_localization_catalog() {
         "#5484: NTX invalid-header error should resolve through the en-US catalog");
     expect(
         spanish_catalog.translate("Vfp.IndexProbe.Error.UnknownExtension") ==
-            "Extension de indice desconocida.",
+            "Extensión de índice desconocida.",
         "#2602: index probe extension errors should resolve through the es-419 catalog");
     expect(
         portuguese_catalog.translate("Vfp.IndexProbe.Error.VisualFoxProIdxHeaderTooSmall") ==
-            "O arquivo e menor que o tamanho do cabecalho Visual FoxPro IDX de 512 bytes.",
+            "O arquivo é menor que o tamanho do cabeçalho Visual FoxPro IDX de 512 bytes.",
         "#2602: Visual FoxPro IDX short-header errors should resolve through the pt-BR catalog");
     expect(
         pseudo_catalog.translate("Vfp.IndexProbe.Error.VisualFoxProIdxHeaderTooSmall") !=

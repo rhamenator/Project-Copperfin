@@ -123,7 +123,7 @@ void public_case(const fs::path& path,const std::string& mode,int selected,const
     expect(value(state,"cbefore")==context&&value(state,"cafter")==context,"BYTE mode/session/cursor "+tag);
     expect(value(state,"creset")=="1|COPPERFIN|","BYTE cleanup/reset "+tag);
     if(expected)expect(value(state,"cmessage").empty(),"BYTE successful message "+tag);
-    if(!expected_message.empty())expect(value(state,"cmessage")==expected_message,"BYTE selected localized message "+tag);
+    if(!expected_message.empty())expect(value(state,"cmessage")==expected_message,"BYTE selected localized message "+tag+" expected '"+expected_message+"' got '"+value(state,"cmessage")+"'");
 }
 void public_cases(const std::string& mode,int selected) {
     const auto unique=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
@@ -145,7 +145,7 @@ void public_cases(const std::string& mode,int selected) {
         public_case(path,mode,selected,cast("'x'"),{},std::string{},1);
         for(const auto& row:std::vector<std::pair<std::string,std::string>>{
                 {"en-US","Function argument value, type, or count is invalid."},
-                {"es-419","El valor, tipo o cantidad del argumento de la función no es válido."},
+                {"es-419","El valor, el tipo o el número de argumentos de la función no es válido."},
                 {"pt-BR","O valor, o tipo ou a quantidade de argumentos da função é inválido."},
                 {"qps-ploc","[!! Füñçţïøñ årĝümëñţ vålüë, ţÿþë, ør çøüñţ ïš ïñvålïð. !!]"}}) {
             set_env_value("COPPERFIN_LOCALE",row.first,true);

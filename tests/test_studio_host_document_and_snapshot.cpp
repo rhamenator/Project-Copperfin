@@ -69,7 +69,7 @@ void test_open_document_path_error_resolves_through_localization_catalog() {
         english_catalog.translate("Studio.DocumentOpen.Error.PathRequired") == "No path was provided.",
         "#2393: missing document path diagnostic should resolve through the en-US catalog");
     expect(
-        spanish_catalog.translate("Studio.DocumentOpen.Error.PathRequired") == "No se proporciono una ruta.",
+        spanish_catalog.translate("Studio.DocumentOpen.Error.PathRequired") == "No se proporcionó una ruta.",
         "#2645: missing document path diagnostic should resolve through the es-419 catalog");
     expect(
         portuguese_catalog.translate("Studio.DocumentOpen.Error.PathRequired") ==

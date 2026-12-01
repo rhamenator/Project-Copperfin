@@ -362,10 +362,10 @@ void test_project_workspace_catalog_entries_cover_placeholder_locales() {
         spanish_catalog.translate("Studio.ProjectWorkspace.ItemType.ProjectHeader") == "Encabezado del proyecto",
         "#2611: es-419 project-workspace project-header type should localize through the catalog");
     expect(
-        portuguese_catalog.translate("Studio.ProjectWorkspace.Group.Reports") == "Relatorios",
+        portuguese_catalog.translate("Studio.ProjectWorkspace.Group.Reports") == "Relatórios",
         "#2611: pt-BR project-workspace reports group should localize through the catalog");
     expect(
-        portuguese_catalog.translate("Studio.ProjectWorkspace.ItemType.Label") == "Rotulo",
+        portuguese_catalog.translate("Studio.ProjectWorkspace.ItemType.Label") == "Rótulo",
         "#2611: pt-BR project-workspace label type should localize through the catalog");
     expect(
         spanish_catalog.translate("Studio.ProjectWorkspace.BuildTarget.WindowsExecutable") ==
@@ -381,11 +381,11 @@ void test_project_workspace_catalog_entries_cover_placeholder_locales() {
         "#2622: es-419 project-workspace VFP library build target should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ProjectWorkspace.BuildTarget.WindowsDynamicLinkLibrary") ==
-            "Biblioteca de vinculo dinamico do Windows x64",
+            "Biblioteca de vínculo dinâmico do Windows x64",
         "#2622: pt-BR project-workspace DLL build target should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ProjectWorkspace.BuildTarget.NativeExecutable") ==
-            "Executavel nativo x64",
+            "Executável nativo x64",
         "#2622: pt-BR project-workspace native executable build target should localize through the catalog");
     expect(
         portuguese_catalog.translate("Studio.ProjectWorkspace.BuildTarget.VisualFoxProTokenizedProgram") ==
@@ -467,13 +467,13 @@ void test_build_project_workspace_localizes_titles_without_changing_ids() {
     const auto portuguese_workspace = copperfin::studio::build_project_workspace(document, portuguese_catalog);
     expect(portuguese_workspace.entries.size() == 3U, "#2611: pt-BR project workspace should preserve entry detection");
     if (portuguese_workspace.entries.size() >= 3U) {
-        expect(portuguese_workspace.entries[1].type_title == "Formulario",
+        expect(portuguese_workspace.entries[1].type_title == "Formulário",
             "#2611: pt-BR project workspace should localize form type titles");
-        expect(portuguese_workspace.entries[1].group_title == "Formularios",
+        expect(portuguese_workspace.entries[1].group_title == "Formulários",
             "#2611: pt-BR project workspace should localize forms group titles");
-        expect(portuguese_workspace.entries[2].type_title == "Relatorio",
+        expect(portuguese_workspace.entries[2].type_title == "Relatório",
             "#2611: pt-BR project workspace should localize report type titles");
-        expect(portuguese_workspace.entries[2].group_title == "Relatorios",
+        expect(portuguese_workspace.entries[2].group_title == "Relatórios",
             "#2611: pt-BR project workspace should localize reports group titles");
         expect(portuguese_workspace.entries[2].group_id == "reports",
             "#2611: pt-BR project workspace should preserve invariant reports group ids");

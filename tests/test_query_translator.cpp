@@ -67,7 +67,7 @@ void test_platform_query_diagnostics_resolve_through_localization_catalog() {
         "#2594: query translator diagnostics should resolve through the es-419 catalog");
     expect(
         portuguese_catalog.translate("Platform.QueryTranslator.Error.SelectFromOnly") ==
-            "Somente a traducao SQL deterministica de primeira passagem de SELECT...FROM e suportada.",
+            "Somente a tradução SQL de primeira passagem de SELECT...FROM é compatível.",
         "#2594: query translator diagnostics should resolve through the pt-BR catalog");
     expect(
         pseudo_catalog.translate("Platform.QueryTranslator.Error.SelectFromOnly") !=
