@@ -7,33 +7,28 @@ the primary `/home/rich/dev/Project-Copperfin` `main` checkout is fast-forwarded
 to that commit and its untracked assets remain untouched.
 
 PR #7247 is based on `main`, branch `feat/locale-full-review`, exact pushed head
-`e33d7bfb8505f2c333d3315cdd6df6100e6f81d3`. It includes the #7374 catalog
-merge, native expectation fixes, and review fixes for inventory role and
-duplicate validation, Python-optional isolation classification, and protected
-long-option token matching. Focused Python review tests and live catalog gate
-pass; CMake config with Python discovery disabled passes. Its fresh Codex review
-has been requested on the exact current head. Hosted required checks are
-starting/running; no merge until the exact-head review is clean, all required
-checks are green, and all review threads are resolved.
+`e33d7bfb8505f2c333d3315cdd6df6100e6f81d3`. It includes fixes for the
+three Copilot review findings on the prior head. Their threads are resolved with
+replies citing the signed fix and tests. A fresh Codex review was requested on
+e33d7bfb; required hosted checks are running, with no failures in the latest
+snapshot. The pre-fix combined branch's GNU Debug selection passed 9/10: only
+`test_prg_engine` was environment-blocked because this Snap session lacks
+`cap_dac_override`; the other nine catalog/runtime/DBF tests passed. No release
+readiness is claimed.
 
-The combined branch's earlier GNU Debug selection passed 9/10 tests. The sole
-local failure was `test_prg_engine` unable to launch the compatibility corpus
-exporter because this Snap session lacks `cap_dac_override`; it is an
-environment-blocked result, not a product pass. The other nine catalog/runtime/
-DBF tests passed. No release readiness is claimed.
-
-PR #7248 is still stacked on #7247. Current branch `feat/locale-global-ltr`
-contains #7247 head `75cc2a75a737d928742930b71f0948910db40826`; it does not yet
-contain #7247's newer review fixes. A current Codex review comment on its prior
-head found `check_locale_drafts.py` tied batches to mutable catalog positions
-and failing at `de-DE-025.json`. The repair now validates each batch's explicit
-source keys/text and relative source order, adds a regression for an inserted
-source key while rejecting changed text, and updates the reported denominator
-to current catalog size. The documented draft validator and focused stable-key
-CTest pass. Changelog and traceability now record the regression. Commit/push
-this work, request fresh Codex review on the exact new #7248 head, and await
-hosted checks. Keep #7248 stacked until #7247 merges; then retarget/rebase to
-`main` and refresh its exact-head review/checks.
+PR #7248 is still stacked on #7247 and its base branch has advanced from its
+current parent head `75cc2a75a737d928742930b71f0948910db40826` to #7247 head
+e33d7bfb. GitHub reports it `DIRTY` until #7247 advances/merges. Commit
+`209bd8d7f0818b0b49b006b94cb3a61d5995f716` fixes the stale positional draft
+validator, adds an insertion/source-change regression, updates the coverage
+README and traceability, and adds a changelog fragment. The review finding is
+replied to and resolved. `python3 scripts/check_locale_drafts.py`, focused
+Python locale checks, and CTest `test_locale_drafts_stable_keys` pass; CTest ran
+from `/mnt/build-artifacts/copperfin/locale-global-ltr-debug-20261130/`. This
+handoff checkpoint will change the PR head; push it, request a fresh Codex
+review on that resulting exact head, and await hosted checks. Keep #7248 stacked
+until #7247 merges; then rebase/retarget to current `main` and refresh review
+and checks.
 
 Local review leads alleging a native neutral-`es` fallback defect conflict
 with explicit #7074 policy in `docs/localization.md` and traceability: regionless
