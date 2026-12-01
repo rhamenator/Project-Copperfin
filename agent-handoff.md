@@ -3,34 +3,46 @@
 ## Active slice — localization review gate (#7247; queued #7248)
 
 PR #7374 merged to `main` as `bbfcf552e306db0f2421a66ea7ccd6f2853fe855`.
-The localization branch `feat/locale-full-review` now includes that exact
-mainline head. The current active PR remains #7247, with #7248 stacked on its
-feature branch. Commit `579967d19` updates native catalog-dependent test
-expectations, marks the en-GB planning catalog present but unqualified, adds
-the native isolation classification for the locale review fixture, and records
-the change in a changelog fragment. No production behavior or catalog wording
-was changed by this correction. A three-way JSON merge preserved the new
-#7374 DBF-overlap catalog candidates and their unreviewed ledger entries.
+The localization branch `feat/locale-full-review` includes that exact mainline
+head. PR #7247 is based on `main`; PR #7248 remains stacked on #7247. The
+localization correction commit `579967d19` updates native catalog-dependent
+test expectations, marks the en-GB planning catalog present but unqualified,
+adds the native isolation classification for the locale review fixture, and
+records the change in a changelog fragment. It changes no production behavior
+or existing catalog wording. Three-way JSON merging preserved #7374's DBF
+field-overlap catalog candidates and unreviewed ledger entries. Five new
+source keys are present in en-GB as explicitly untriaged/unreviewed entries.
 
-Focused GNU Debug CTest after the merge: eight of nine selected targets pass.
-`test_prg_engine` fails only because this local Snap-confined session cannot
-launch the compatibility corpus exporter (`cap_dac_override` is unavailable);
-its three resulting assertions are environment-blocked. The other eight tests,
-including the corrected catalog-dependent tests, pass. Full hosted Linux,
-macOS, Windows, sanitizer, and managed UI checks are required on the pushed
-exact head. The locale review fixture, post-v1 registry, and native isolation contract
-pass. The review-status checker reports en-GB 7 untriaged/unreviewed entries
-and no validation errors. `git diff --check` and JSON parsing of both merged
-locale catalogs and review ledgers pass.
+Focused GNU Debug CTest on the combined branch passes 9/10 selected tests.
+`test_prg_engine` cannot launch the compatibility corpus exporter in this
+Snap-confined session (`cap_dac_override` unavailable); its three assertions
+are environment-blocked. The other nine catalog/runtime/DBF tests pass. The
+locale review fixture, post-v1 registry, and native isolation contract pass
+3/3. `python3 tests/test_locale_review_gate.py`,
+`python3 scripts/check_locale_review_status.py`, `git diff --check`, and JSON
+parsing of the merged catalogs and ledgers pass. The review-status checker
+reports en-GB with 7 untriaged/unreviewed entries; no release readiness is
+claimed. Hosted Linux, macOS, Windows, sanitizer, and managed UI checks are
+required for the current pushed head.
 
-NEXT: finish the merge commit and handoff, push the updated #7247 branch, request
-Codex review on its exact head, and require fresh hosted checks. Resolve the
-existing Codex comment thread after its addressed expectations are verified.
-Do not merge #7247 until a clean exact-head review, all required checks green,
-and zero unresolved conversations. Once #7247 merges, retarget/rebase #7248 to
-current `main`, then obtain fresh exact-head review and checks before merge.
-Keep #7282 open pending reproducible Windows evidence; do not close it based on
-its diagnostic-only instrumentation.
+Current exact PR head is recoverable from live #7247 metadata. A Codex review
+was requested on `04b3856528b771912d35f5de5bf7154f8e06966d` before the latest
+handoff-only update, so that review must be treated as stale if this checkpoint
+changes the head. Push the checkpoint and request Codex review on the exact new
+head. Then require all fresh hosted checks and zero unresolved conversations
+before merging #7247. Once #7247 merges, retarget/rebase #7248 to current `main`,
+then obtain a fresh exact-head review and checks before merging it.
+
+For #7248, previously posted local-review leads about neutral `es` and
+regionless `es-Latn` inheriting `es-419` conflict with the explicit #7074
+fallback policy in `docs/localization.md` and traceability: regionless Spanish
+falls back to `es`/English, while the managed UI maps neutral `es` to its
+installed `es-419` host locale. Do not change native behavior without new owner
+policy. The separate concern about lazy external-catalog loading is guarded by
+file/JSON exception handling; dictionary cache factories have no side effects.
+
+Keep #7282 open pending reproducible Windows evidence; do not close it based
+on its diagnostic-only instrumentation.
 
 ## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
 
