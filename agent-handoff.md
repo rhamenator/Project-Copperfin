@@ -6,12 +6,15 @@ PR #7374 merged to `main` as `bbfcf552e306db0f2421a66ea7ccd6f2853fe855`.
 The localization branch `feat/locale-full-review` includes that exact mainline
 head. PR #7247 is based on `main`; PR #7248 remains stacked on #7247. The
 localization correction commit `579967d19` updates native catalog-dependent
-test expectations, marks the en-GB planning catalog present but unqualified,
-adds the native isolation classification for the locale review fixture, and
-records the change in a changelog fragment. It changes no production behavior
-or existing catalog wording. Three-way JSON merging preserved #7374's DBF
-field-overlap catalog candidates and unreviewed ledger entries. Five new
-source keys are present in en-GB as explicitly untriaged/unreviewed entries.
+test expectations and marks the en-GB planning catalog present but unqualified.
+Three-way JSON merging preserved #7374's DBF field-overlap catalog candidates
+and unreviewed ledger entries. Five new source keys are present in en-GB as
+explicitly untriaged/unreviewed entries. Follow-up hosted review on merged head
+`04b3856528b771912d35f5de5bf7154f8e06966d` found three further defects:
+incomplete locale inventory role/uniqueness checks, unconditional isolation
+classification for a Python-only test, and protected option matching that
+omitted underscore/Unicode suffixes. These are now fixed with regression cases;
+no product runtime behavior changes.
 
 Focused GNU Debug CTest on the combined branch passes 9/10 selected tests.
 `test_prg_engine` cannot launch the compatibility corpus exporter in this
@@ -20,18 +23,21 @@ are environment-blocked. The other nine catalog/runtime/DBF tests pass. The
 locale review fixture, post-v1 registry, and native isolation contract pass
 3/3. `python3 tests/test_locale_review_gate.py`,
 `python3 scripts/check_locale_review_status.py`, `git diff --check`, and JSON
-parsing of the merged catalogs and ledgers pass. The review-status checker
+parsing of the merged catalogs and ledgers pass. New negative tests cover the
+required inventory roles, duplicate locale entries, and protected option
+mutations. The review-status checker
 reports en-GB with 7 untriaged/unreviewed entries; no release readiness is
 claimed. Hosted Linux, macOS, Windows, sanitizer, and managed UI checks are
-required for the current pushed head.
+required for the current pushed head. A separate CMake configure with Python
+package discovery disabled also succeeds, exercising the absent-Python
+test-isolation path.
 
-Current exact PR head is recoverable from live #7247 metadata. A Codex review
-was requested on `04b3856528b771912d35f5de5bf7154f8e06966d` before the latest
-handoff-only update, so that review must be treated as stale if this checkpoint
-changes the head. Push the checkpoint and request Codex review on the exact new
-head. Then require all fresh hosted checks and zero unresolved conversations
-before merging #7247. Once #7247 merges, retarget/rebase #7248 to current `main`,
-then obtain a fresh exact-head review and checks before merging it.
+The pre-fix #7247 head `75cc2a75a737d928742930b71f0948910db40826` had an exact
+Codex review, but its follow-up review comments required the changes above.
+Commit and push these fixes, request Codex on the exact new head, and require
+all fresh hosted checks plus resolved review conversations before merging #7247.
+Once #7247 merges, retarget/rebase #7248 to current `main`, then obtain a fresh
+exact-head review and checks before merging it.
 
 For #7248, previously posted local-review leads about neutral `es` and
 regionless `es-Latn` inheriting `es-419` conflict with the explicit #7074
@@ -40,6 +46,11 @@ falls back to `es`/English, while the managed UI maps neutral `es` to its
 installed `es-419` host locale. Do not change native behavior without new owner
 policy. The separate concern about lazy external-catalog loading is guarded by
 file/JSON exception handling; dictionary cache factories have no side effects.
+The latest #7248 follow-up found that `check_locale_drafts.py` ties draft batches
+to mutable catalog positions and now fails at `de-DE-025.json`. Replace those
+positional slices with explicit key/source validation, add a regression for an
+inserted source key, refresh documented coverage counts, and rerun the draft
+validator before requesting its fresh review.
 
 Keep #7282 open pending reproducible Windows evidence; do not close it based
 on its diagnostic-only instrumentation.

@@ -224,16 +224,18 @@ function(copperfin_configure_native_test_isolation)
     # The locale review fixture creates a unique temporary project tree and
     # invokes the checker only within that tree. Its subprocesses are bounded
     # and do not use samples, the network, or shared resources.
-    copperfin_set_test_isolation(test_locale_review_gate_fixture
-        PARALLEL_SAFE
-        FILESYSTEM test-owned-unique
-        ENVIRONMENT none
-        CHILD_PROCESSES bounded
-        NETWORK none
-        SAMPLES none
-        PLATFORM configured
-        AUDIT complete
-    )
+    if(TEST test_locale_review_gate_fixture)
+        copperfin_set_test_isolation(test_locale_review_gate_fixture
+            PARALLEL_SAFE
+            FILESYSTEM test-owned-unique
+            ENVIRONMENT none
+            CHILD_PROCESSES bounded
+            NETWORK none
+            SAMPLES none
+            PLATFORM configured
+            AUDIT complete
+        )
+    endif()
 
     copperfin_set_test_isolation(test_mcp_host
         PARALLEL_SAFE

@@ -65,12 +65,26 @@ def expect_rejected(module: object, *arguments: str) -> None:
             signal.signal(signal.SIGALRM, previous_handler)
 
 
+def expect_inventory_rejected(module: object, inventory: Path, contents: str) -> None:
+    inventory.write_text(contents, encoding="utf-8", newline="\n")
+    try:
+        module.review_locales()
+    except ValueError:
+        return
+    raise AssertionError(f"invalid locale inventory was accepted: {contents!r}")
+
+
 def main() -> int:
     sys.dont_write_bytecode = True
     spec = importlib.util.spec_from_file_location("locale_review_status", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
+
+    assert module.protected_syntax("--federation-target_db") == {
+        "--federation-target_db": 1}
+    assert module.protected_syntax("--federation-targeté") == {
+        "--federation-targeté": 1}
 
     try:
         module.reject_duplicate_keys([("duplicate", 1), ("duplicate", 2)])
@@ -89,6 +103,22 @@ def main() -> int:
         with (root / "resources" / "locales" / "inventory.txt").open(
                 "w", encoding="utf-8", newline="\n") as stream:
             stream.write("version 1\nen-US source\ntest-locale unreviewed\nqps-ploc pseudo\n")
+        inventory_path = root / "resources" / "locales" / "inventory.txt"
+        expect_inventory_rejected(
+            module, inventory_path,
+            "version 1\nen-US source\ntest-locale unreviewed\ntest-locale pseudo\nqps-ploc pseudo\n")
+        expect_inventory_rejected(
+            module, inventory_path,
+            "version 1\nen-US source\ntest-locale pseudo\nqps-ploc pseudo\n")
+        expect_inventory_rejected(
+            module, inventory_path,
+            "version 1\nen-US unreviewed\ntest-locale unreviewed\nqps-ploc pseudo\n")
+        expect_inventory_rejected(
+            module, inventory_path,
+            "version 1\nen-US source\ntest-locale unreviewed\nqps-ploc unreviewed\n")
+        inventory_path.write_text(
+            "version 1\nen-US source\ntest-locale unreviewed\nqps-ploc pseudo\n",
+            encoding="utf-8", newline="\n")
         source = {"Reviewed": "Source", "Pending": "Pending"}
         translated = {"Reviewed": "Translation", "Pending": "Pending"}
         write_json(root / "resources/locales/en-US/strings.json", source)

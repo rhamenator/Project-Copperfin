@@ -19,7 +19,7 @@ from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 STATUS_ROOT = ROOT / "docs" / "localization-reviews"
-PROTECTED_SYNTAX = re.compile(r"<[A-Za-z][A-Za-z0-9_-]*>|(?<!\w)--[A-Za-z][A-Za-z0-9-]*|\bCOPPERFIN_[A-Z0-9_]+\b")
+PROTECTED_SYNTAX = re.compile(r"<[A-Za-z][A-Za-z0-9_-]*>|(?<!\w)--[A-Za-z][\w-]*|\bCOPPERFIN_[A-Z0-9_]+\b")
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
 INVENTORY_ENTRY = re.compile(r"[a-z][A-Za-z0-9-]* (source|unreviewed|pseudo)\Z")
 HAS_DIRECTORY_FDS = all(
@@ -303,14 +303,25 @@ def review_locales() -> tuple[str, ...]:
     if not lines or lines[0] != "version 1":
         raise ValueError("Malformed locale inventory header")
     entries = []
+    roles = {}
     for line in lines[1:]:
         if not INVENTORY_ENTRY.fullmatch(line):
             raise ValueError(f"Malformed locale inventory entry: {line}")
         locale, role = line.split(" ")
+        if locale in roles:
+            raise ValueError(f"Locale inventory contains duplicate locale: {locale}")
+        roles[locale] = role
         if role == "unreviewed":
             entries.append(locale)
-    if not entries or len(entries) != len(set(entries)):
-        raise ValueError("Review locale inventory has duplicate or no unreviewed locales")
+    if roles.get("en-US") != "source":
+        raise ValueError("Locale inventory must declare en-US as source")
+    if roles.get("qps-ploc") != "pseudo":
+        raise ValueError("Locale inventory must declare qps-ploc as pseudo")
+    if any(locale not in ("en-US", "qps-ploc") and role != "unreviewed"
+           for locale, role in roles.items()):
+        raise ValueError("Every non-source, non-pseudo locale must be unreviewed")
+    if not entries:
+        raise ValueError("Review locale inventory has no unreviewed locales")
     return tuple(entries)
 
 
