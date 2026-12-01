@@ -121,6 +121,8 @@ def main() -> None:
                 "version 1\nen-US source\nde unreviewed\nde-AT overlay de-DE\nqps-ploc pseudo\n",
                 "version 1\nen-US source\nde unreviewed\nde-Latn unreviewed\n"
                 "de-Latn-AT overlay de\nqps-ploc pseudo\n",
+                "version 1\nen-US source\nen unreviewed\n"
+                "en-AU overlay en\nqps-ploc pseudo\n",
                 "version 1\nen-US source\nde unreviewed\nde-u unreviewed\nde-u-co overlay de-u\nqps-ploc pseudo\n",
                 "version 1\nen-US source\nde unreviewed\npt-BR unreviewed\npt overlay pt-BR\nqps-ploc pseudo\n"):
             (root / "resources/locales/inventory.txt").write_text(inventory, encoding="utf-8")
@@ -128,6 +130,8 @@ def main() -> None:
             assert invalid.returncode != 0, inventory
             if "de-Latn-AT overlay de\n" in inventory:
                 assert "nearest packaged fallback catalog (expected de-Latn)" in invalid.stdout
+            if "\nen-AU overlay en\n" in inventory:
+                assert "different nearest packaged fallback catalogs (managed en-US, native en)" in invalid.stdout
         write_json(root / "resources/locales/es-419/strings.json", translated)
         for regional in ("es-MX", "es-Latn-MX"):
             write_json(root / f"resources/locales/{regional}/strings.json", {})

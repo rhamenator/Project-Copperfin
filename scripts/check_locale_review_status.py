@@ -331,12 +331,18 @@ def reviewed_locales() -> dict[str, tuple[str, str | None]]:
     for locale, (role, parent) in locales.items():
         if role != "overlay":
             continue
-        nearest = next((candidate for candidate in runtime_fallback_candidates(locale)
-                        if candidate != locale and candidate in roles), None)
-        if nearest != parent or roles.get(nearest) == "overlay":
+        managed_nearest = next((candidate for candidate in runtime_fallback_candidates(locale)
+                                if candidate != locale and candidate in roles), None)
+        native_nearest = next((candidate for candidate in native_fallback_candidates(locale)
+                               if candidate != locale and candidate in roles), None)
+        if managed_nearest != native_nearest:
+            raise ValueError(
+                f"Invalid locale inventory entry: {locale} has different nearest packaged "
+                f"fallback catalogs (managed {managed_nearest}, native {native_nearest})")
+        if managed_nearest != parent or roles.get(managed_nearest) == "overlay":
             raise ValueError(
                 f"Invalid locale inventory entry: {locale} overlay parent is not the nearest "
-                f"packaged fallback catalog (expected {nearest})")
+                f"packaged fallback catalog (expected {managed_nearest})")
     return locales
 
 
@@ -348,7 +354,10 @@ def runtime_fallback_candidates(locale: str) -> list[str]:
         if candidate and candidate not in chain:
             chain.append(candidate)
 
-    add(locale)
+    # `en` is the compiled source-text alias, so English regional requests
+    # must try an installed en-US catalog before falling back to that alias.
+    if locale != "en":
+        add(locale)
     if locale == "es":
         add("es-419")
     latin_american_spanish = is_latin_american_spanish(locale)
@@ -362,11 +371,37 @@ def runtime_fallback_candidates(locale: str) -> list[str]:
             break
         if latin_american_spanish and parent == "es":
             add("es-419")
-        add(parent)
+        if parent != "en":
+            add(parent)
     add("en-US")
     if locale == "pt":
         chain.insert(chain.index("en-US"), "pt-BR")
     add("en")
+    return chain
+
+
+def native_fallback_candidates(locale: str) -> list[str]:
+    """Mirror the native catalog loader's subtag and en-US fallback ordering."""
+    chain = []
+
+    def add(candidate: str) -> None:
+        if candidate and candidate not in chain:
+            chain.append(candidate)
+
+    add(locale)
+    latin_american_spanish = is_latin_american_spanish(locale)
+    parent = locale
+    while "-" in parent:
+        parent = parent.rsplit("-", 1)[0]
+        last_separator = parent.rfind("-")
+        if len(parent) - last_separator - 1 == 1:
+            parent = parent[:last_separator] if last_separator >= 0 else ""
+        if not parent:
+            break
+        if latin_american_spanish and parent == "es":
+            add("es-419")
+        add(parent)
+    add("en-US")
     return chain
 
 
