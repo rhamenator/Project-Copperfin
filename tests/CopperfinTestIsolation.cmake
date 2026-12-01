@@ -235,6 +235,19 @@ function(copperfin_configure_native_test_isolation)
         AUDIT complete
     )
 
+    if(TEST test_locale_drafts_stable_keys)
+        copperfin_set_test_isolation(test_locale_drafts_stable_keys
+            PARALLEL_SAFE
+            FILESYSTEM test-owned-unique
+            ENVIRONMENT none
+            CHILD_PROCESSES none
+            NETWORK none
+            SAMPLES none
+            PLATFORM portable
+            AUDIT complete
+        )
+    endif()
+
     copperfin_set_test_isolation(test_mcp_host
         PARALLEL_SAFE
         FILESYSTEM none

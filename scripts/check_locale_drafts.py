@@ -24,6 +24,7 @@ def digest(value: str) -> str:
 
 def validate_directory(path: Path, source: dict[str, str]) -> None:
     source_keys = list(source)
+    source_positions = {key: index for index, key in enumerate(source_keys)}
     drafts: dict[tuple[str, str], str] = {}
     batch_numbers: dict[str, set[int]] = {}
     for batch_path in sorted(path.glob("*.json")):
@@ -34,12 +35,29 @@ def validate_directory(path: Path, source: dict[str, str]) -> None:
         batch = json.loads(batch_path.read_text(encoding="utf-8"))
         if batch.get("locale") != locale:
             raise ValueError(f"Locale mismatch: {batch_path}")
-        expected_keys = source_keys[number * 40:(number + 1) * 40]
-        expected_input = [(key, source[key]) for key in expected_keys]
-        actual_input = [(row["key"], row["source"]) for row in batch["input"]]
-        entries = batch["entries"]
-        if actual_input != expected_input or [row["key"] for row in entries] != expected_keys:
-            raise ValueError(f"Source order or text mismatch: {batch_path}")
+        input_rows = batch.get("input")
+        entries = batch.get("entries")
+        if not isinstance(input_rows, list) or not isinstance(entries, list) or not input_rows:
+            raise ValueError(f"Draft batch must contain input and entries arrays: {batch_path}")
+        input_keys = []
+        for row in input_rows:
+            if not isinstance(row, dict) or not isinstance(row.get("key"), str) or \
+                    not isinstance(row.get("source"), str):
+                raise ValueError(f"Malformed source row: {batch_path}")
+            key = row["key"]
+            if key not in source or source[key] != row["source"]:
+                raise ValueError(f"Source key or text mismatch: {batch_path}:{key}")
+            input_keys.append(key)
+        if len(input_keys) > 40 or len(input_keys) != len(set(input_keys)):
+            raise ValueError(f"Draft batch has too many or duplicate source keys: {batch_path}")
+        ordered_keys = sorted(input_keys, key=source_positions.__getitem__)
+        if input_keys != ordered_keys:
+            raise ValueError(f"Source key order mismatch: {batch_path}")
+        if any(not isinstance(row, dict) or not isinstance(row.get("key"), str) or
+               row.get("key") not in source
+               for row in entries) or [row["key"] for row in entries] != input_keys:
+            raise ValueError(f"Draft keys do not match explicit source keys: {batch_path}")
+        expected_keys = input_keys
         if number in batch_numbers.setdefault(locale, set()):
             raise ValueError(f"Duplicate batch: {batch_path}")
         batch_numbers[locale].add(number)

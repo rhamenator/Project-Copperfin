@@ -3,55 +3,55 @@
 ## Active slice — localization review gate (#7247; #7248)
 
 PR #7374 merged to `main` as `bbfcf552e306db0f2421a66ea7ccd6f2853fe855`;
-the primary `/home/rich/dev/Project-Copperfin` main checkout is fast-forwarded
-to that commit and its untracked assets remain untouched. PR #7247 is based on
-`main`, branch `feat/locale-full-review`, exact pushed head
-`75cc2a75a737d928742930b71f0948910db40826`. A fresh Codex review is requested
-on that head. Current hosted CI has no failures; checks are still pending.
+the primary `/home/rich/dev/Project-Copperfin` `main` checkout is fast-forwarded
+to that commit and its untracked assets remain untouched.
 
-The #7247 correction commit `579967d19` aligns native test expectations to the
-reviewed catalogs, marks en-GB present but unqualified, adds isolation metadata
-for the locale review fixture, and adds a changelog fragment. No production
-behavior or prior catalog wording changed. Five source keys from #7374 are now
-present in en-GB as explicitly untriaged/unreviewed entries. Three-way JSON
-merging preserved #7374's unreviewed DBF-overlap catalog candidates and ledgers.
+PR #7247 is based on `main`, branch `feat/locale-full-review`, exact pushed head
+`e33d7bfb8505f2c333d3315cdd6df6100e6f81d3`. It includes the #7374 catalog
+merge, native expectation fixes, and review fixes for inventory role and
+duplicate validation, Python-optional isolation classification, and protected
+long-option token matching. Focused Python review tests and live catalog gate
+pass; CMake config with Python discovery disabled passes. Its fresh Codex review
+has been requested on the exact current head. Hosted required checks are
+starting/running; no merge until the exact-head review is clean, all required
+checks are green, and all review threads are resolved.
 
-Focused GNU Debug CTest for the combined #7247 branch passes 9/10 selected
-tests. The one local failure is `test_prg_engine` unable to launch the
-compatibility corpus exporter because Snap lacks `cap_dac_override`; the other
-nine catalog/runtime/DBF tests pass. Locale review fixture, post-v1 registry,
-native isolation contract, locale Python gate, and review-status validation
-pass. The review-status checker reports en-GB with seven untriaged/unreviewed
-entries; no release readiness is claimed. Full hosted Linux, macOS, Windows,
-sanitizer, and managed UI checks are required.
+The combined branch's earlier GNU Debug selection passed 9/10 tests. The sole
+local failure was `test_prg_engine` unable to launch the compatibility corpus
+exporter because this Snap session lacks `cap_dac_override`; it is an
+environment-blocked result, not a product pass. The other nine catalog/runtime/
+DBF tests passed. No release readiness is claimed.
 
-PR #7248 remains stacked on `feat/locale-full-review`, now synced to exact
-#7247 head `75cc2a75a737d928742930b71f0948910db40826`. Its merge commit is
-`ed892c8e6d5760aceb6b41c7eca6785920cb7fe9`; the handoff and traceability rows
-were the only conflicts and both were combined. Hosted checks have started
-with no failures in the current snapshot, and Codex review was requested on
-that exact head (the request becomes stale if this handoff update changes the
-head). A GNU Debug build of `test_localization` and focused CTests
-`test_localization`,
-`test_locale_review_gate_fixture`, `test_post_v1_locale_registry`, and
-`test_native_test_isolation_contract` pass 4/4. Locale Python gate, review-
-status checker, and `git diff --check` pass. Build and CTest evidence are under
-`/mnt/build-artifacts/copperfin/locale-global-ltr-debug-20261130/`.
+PR #7248 is still stacked on #7247. Current branch `feat/locale-global-ltr`
+contains #7247 head `75cc2a75a737d928742930b71f0948910db40826`; it does not yet
+contain #7247's newer review fixes. A current Codex review comment on its prior
+head found `check_locale_drafts.py` tied batches to mutable catalog positions
+and failing at `de-DE-025.json`. The repair now validates each batch's explicit
+source keys/text and relative source order, adds a regression for an inserted
+source key while rejecting changed text, and updates the reported denominator
+to current catalog size. The documented draft validator and focused stable-key
+CTest pass. Changelog and traceability now record the regression. Commit/push
+this work, request fresh Codex review on the exact new #7248 head, and await
+hosted checks. Keep #7248 stacked until #7247 merges; then retarget/rebase to
+`main` and refresh its exact-head review/checks.
 
-Existing local-review leads alleging a native neutral-`es` fallback defect
-conflict with the explicit #7074 policy in `docs/localization.md` and
-traceability: regionless Spanish falls back to `es`/English, while managed UI
-maps neutral `es` to installed `es-419` at the native-host boundary. Do not
-change native behavior without new owner policy. The external-catalog loading
-lead is guarded by IO/JSON exception handling; dictionary-cache factories have
-no side effects.
+Local review leads alleging a native neutral-`es` fallback defect conflict
+with explicit #7074 policy in `docs/localization.md` and traceability: regionless
+Spanish falls back to `es`/English, while managed UI maps neutral `es` to
+installed `es-419` at the native-host boundary. Do not change native behavior
+without new owner policy. The external-catalog loading lead is guarded by IO/JSON
+exception handling; dictionary-cache factories have no side effects.
 
-NEXT: push this handoff checkpoint, request Codex review on the resulting
-exact #7248 head, and require fresh hosted checks. Keep #7248 stacked until #7247 has
-clean exact-head review, all required checks green, and zero unresolved
-conversations, then retarget #7248 to `main` and obtain fresh review/checks.
 Keep #7282 open pending reproducible Windows evidence; its diagnostic-only
-instrumentation is not a reliability fix.
+instrumentation is not a reliability fix. Needed evidence is a fresh/repeated
+Windows run with per-operation Win32 error detail and a retained reproduction
+of the invalid audit chain/count. If the repro does not recur, do not infer that
+the race is fixed from one pass; alternatively the owner must explicitly accept
+the intermittent audit-loss risk before closing it.
+
+Preserve foreign canonical untracked `AGENTS.md`, `corpus/`,
+`docs/vm-gui-control.md`, `.agent-channel/messages/376cda17-205d-4f9f-92e3-4f6413b468ad.json`,
+Python caches, all unrelated worktrees/stashes and existing evidence.
 
 ## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
 
