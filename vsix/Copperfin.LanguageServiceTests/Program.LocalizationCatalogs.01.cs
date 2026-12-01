@@ -136,6 +136,7 @@ internal static partial class Program
             var neutralPortuguese = new CopperfinLocalization("pt", root);
             var neutralEnglish = new CopperfinLocalization(null, root);
             var britishEnglish = new CopperfinLocalization("en-GB", root);
+            var britishEnglishExtension = new CopperfinLocalization("en-GB-x-custom", root);
             var nativeHostStart = new System.Diagnostics.ProcessStartInfo();
             CopperfinStudioHostBridge.ApplyLocalizationEnvironment(nativeHostStart, neutralPortuguese);
             var nativeSpanishHostStart = new System.Diagnostics.ProcessStartInfo();
@@ -172,12 +173,13 @@ internal static partial class Program
                        new[] { "es", "es-419", "en-US", "en" }),
                 "#7071: neutral Spanish should retain the shipped es-419 fallback");
             Expect(neutralEnglish.Text("Studio.CloseMenu") == "English installed close" &&
-                   britishEnglish.Text("Studio.CloseMenu") == "English installed close" &&
+                   britishEnglish.Text("Studio.CloseMenu") == "&Close" &&
+                   britishEnglishExtension.Text("Studio.CloseMenu") == "&Close" &&
                    CopperfinLocalization.LocaleFallbackChain(null).SequenceEqual(
                        new[] { "en-US", "en" }) &&
                    CopperfinLocalization.LocaleFallbackChain("en-GB").SequenceEqual(
                        new[] { "en-GB", "en-US", "en" }),
-                "#7071: installed English catalogs should precede the final compiled en alias");
+                "#7071: the embedded en-GB catalog should win at its fallback step before broader English catalogs");
             Expect(CopperfinLocalization.LocaleFallbackChain("es-Latn-MX").SequenceEqual(
                        new[] { "es-Latn-MX", "es-Latn", "es-419", "es", "en-US", "en" }) &&
                    CopperfinLocalization.CatalogEntries("es-MX")["Studio.ExitMenu"] == "&Salir" &&
@@ -197,6 +199,11 @@ internal static partial class Program
                    CopperfinLocalization.NormalizeLocale("zh-cmn-hANS-cn") == "zh-cmn-Hans-CN" &&
                    CopperfinLocalization.NormalizeLocale("fr/../es-419") == "en-US",
                 "#7071: fallback is bounded and malformed filesystem-like tags cannot become catalog paths");
+
+            Write("en-GB", "{\"Studio.CloseMenu\":\"External British close\"}");
+            var installedBritish = new CopperfinLocalization("en-GB", root);
+            Expect(installedBritish.Text("Studio.CloseMenu") == "External British close",
+                "#7071: an installed en-GB catalog should precede the embedded en-GB catalog");
         }
         finally
         {

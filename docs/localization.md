@@ -89,7 +89,7 @@ exact/script/language catalogs and then `en-US`; they do not inherit the Latin
 American pack. This is a fallback policy, not an assertion that `es-419` is
 linguistically unsuitable for every speaker outside the listed regions.
 
-Missing keys fall back through the locale chain. If no catalog provides a key, the lookup returns the stable key rather than blank text.
+For each candidate in that chain, the installed catalog for the candidate is checked before its compiled fallback. The embedded en-GB VSIX catalog is checked at the en-GB candidate, before lookup advances to broader English candidates; an installed exact en-GB catalog overrides the embedded resource. Missing keys continue through the locale chain. If no catalog provides a key, the lookup returns the stable key rather than blank text.
 
 ## Placeholders
 
