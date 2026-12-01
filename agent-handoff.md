@@ -32,12 +32,17 @@ required for the current pushed head. A separate CMake configure with Python
 package discovery disabled also succeeds, exercising the absent-Python
 test-isolation path.
 
-The pre-fix #7247 head `75cc2a75a737d928742930b71f0948910db40826` had an exact
-Codex review, but its follow-up review comments required the changes above.
-Commit and push these fixes, request Codex on the exact new head, and require
-all fresh hosted checks plus resolved review conversations before merging #7247.
-Once #7247 merges, retarget/rebase #7248 to current `main`, then obtain a fresh
-exact-head review and checks before merging it.
+The exact #7247 head `e33d7bfb8505f2c333d3315cdd6df6100e6f81d3` received an
+exact-head Codex review plus a follow-up finding that the embedded en-GB catalog
+was reached only after external en-US. Signed commit
+`5f7cf29c07946ec2e1aef341e1c628ee9730c661` moves embedded lookup to the en-GB
+fallback candidate, preserves exact external en-GB precedence, and tests both
+en-GB and en-GB-x-custom when an external en-US catalog is present. `dotnet run
+--project vsix/Copperfin.LanguageServiceTests/Copperfin.LanguageServiceTests.csproj`
+passes. Reply to and resolve the old finding, checkpoint this evidence, push the
+resulting head, request fresh Codex review, and require all hosted checks plus
+resolved review threads before merging #7247. Once #7247 merges, retarget/rebase
+#7248 to current `main`, then obtain a fresh exact-head review and checks.
 
 For #7248, previously posted local-review leads about neutral `es` and
 regionless `es-Latn` inheriting `es-419` conflict with the explicit #7074
@@ -46,11 +51,13 @@ falls back to `es`/English, while the managed UI maps neutral `es` to its
 installed `es-419` host locale. Do not change native behavior without new owner
 policy. The separate concern about lazy external-catalog loading is guarded by
 file/JSON exception handling; dictionary cache factories have no side effects.
-The latest #7248 follow-up found that `check_locale_drafts.py` ties draft batches
-to mutable catalog positions and now fails at `de-DE-025.json`. Replace those
-positional slices with explicit key/source validation, add a regression for an
-inserted source key, refresh documented coverage counts, and rerun the draft
-validator before requesting its fresh review.
+The #7248 `check_locale_drafts.py` positional-batch finding is fixed in signed
+commit `209bd8d7f0818b0b49b006b94cb3a61d5995f716`; explicit key/source validation,
+a source-insertion regression, current coverage counts, and the documented
+validator pass. Its thread was answered and resolved. A later Copilot review
+on the prior head found stale translated wording in designer smoke expectations;
+update those assertions in #7248 and run the focused managed smoke tests. Keep
+#7248 stacked until #7247 merges, then refresh its review and hosted checks.
 
 Keep #7282 open pending reproducible Windows evidence; do not close it based
 on its diagnostic-only instrumentation.
