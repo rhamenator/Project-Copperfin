@@ -1,66 +1,41 @@
 # Agent Handoff
 
-## Active slice — localization review gate (#7247; queued #7248)
+## Active slice — localization review gate (#7247; #7248)
 
-PR #7374 merged to `main` as `bbfcf552e306db0f2421a66ea7ccd6f2853fe855`.
-The localization branch `feat/locale-full-review` includes that exact mainline
-head. PR #7247 is based on `main`; PR #7248 remains stacked on #7247. The
-localization correction commit `579967d19` updates native catalog-dependent
-test expectations and marks the en-GB planning catalog present but unqualified.
-Three-way JSON merging preserved #7374's DBF field-overlap catalog candidates
-and unreviewed ledger entries. Five new source keys are present in en-GB as
-explicitly untriaged/unreviewed entries. Follow-up hosted review on merged head
-`04b3856528b771912d35f5de5bf7154f8e06966d` found three further defects:
-incomplete locale inventory role/uniqueness checks, unconditional isolation
-classification for a Python-only test, and protected option matching that
-omitted underscore/Unicode suffixes. These are now fixed with regression cases;
-no product runtime behavior changes.
+PR #7374 merged to main as bbfcf552e306db0f2421a66ea7ccd6f2853fe855.
+The current #7247 implementation/checkpoint head is
+982fbeaf6fccf9bd1ef30c2d2df4ce9d18056dcf on feat/locale-full-review, based on main. It includes the
+embedded en-GB fallback fix and repairs two malformed changelog fragments.
+python3 scripts/assemble_changelog.py --check passes all 306 fragments;
+locale review-status tests, review-gate tests, and the live status validator
+pass. A Linux build of Copperfin.DesignerSmokeTests is blocked because this
+host lacks .NET Framework 4.7.2 reference assemblies; hosted Windows validation
+is required. The prior exact-head Codex review and checks were for 13d4231,
+so request a fresh review and use only results matching the new pushed head.
+#7247 cannot merge until its exact-head review is clean, all required hosted
+checks pass, and all review conversations are resolved.
 
-Focused GNU Debug CTest on the combined branch passes 9/10 selected tests.
-`test_prg_engine` cannot launch the compatibility corpus exporter in this
-Snap-confined session (`cap_dac_override` unavailable); its three assertions
-are environment-blocked. The other nine catalog/runtime/DBF tests pass. The
-locale review fixture, post-v1 registry, and native isolation contract pass
-3/3. `python3 tests/test_locale_review_gate.py`,
-`python3 scripts/check_locale_review_status.py`, `git diff --check`, and JSON
-parsing of the merged catalogs and ledgers pass. New negative tests cover the
-required inventory roles, duplicate locale entries, and protected option
-mutations. The review-status checker
-reports en-GB with 7 untriaged/unreviewed entries; no release readiness is
-claimed. Hosted Linux, macOS, Windows, sanitizer, and managed UI checks are
-required for the current pushed head. A separate CMake configure with Python
-package discovery disabled also succeeds, exercising the absent-Python
-test-isolation path.
+PR #7248 remains stacked on #7247. Its pushed implementation head is
+2847a9e09; it fixes the stable-key draft validator and updates Spanish and
+Brazilian Portuguese designer-smoke expectations to match the current
+catalogs. python3 scripts/check_locale_drafts.py passed before the latest
+stacked-base changes. Its Codex review request was for 2847a9e09; refresh it
+after #7247 merges and #7248 is rebased/retargeted to main. The local .NET
+Framework build limitation above also applies to this Windows Forms smoke test.
 
-The exact #7247 head `e33d7bfb8505f2c333d3315cdd6df6100e6f81d3` received an
-exact-head Codex review plus a follow-up finding that the embedded en-GB catalog
-was reached only after external en-US. Signed commit
-`5f7cf29c07946ec2e1aef341e1c628ee9730c661` moves embedded lookup to the en-GB
-fallback candidate, preserves exact external en-GB precedence, and tests both
-en-GB and en-GB-x-custom when an external en-US catalog is present. `dotnet run
---project vsix/Copperfin.LanguageServiceTests/Copperfin.LanguageServiceTests.csproj`
-passes. Reply to and resolve the old finding, checkpoint this evidence, push the
-resulting head, request fresh Codex review, and require all hosted checks plus
-resolved review threads before merging #7247. Once #7247 merges, retarget/rebase
-#7248 to current `main`, then obtain a fresh exact-head review and checks.
+Keep #7282 open pending reproducible Windows evidence: repeated Windows runs
+must retain per-operation Win32 error detail and demonstrate whether the
+invalid audit chain/count recurs. A single passing retry is not proof the race
+is fixed; otherwise explicit owner acceptance of intermittent audit-loss risk
+is required before closing it.
 
-For #7248, previously posted local-review leads about neutral `es` and
-regionless `es-Latn` inheriting `es-419` conflict with the explicit #7074
-fallback policy in `docs/localization.md` and traceability: regionless Spanish
-falls back to `es`/English, while the managed UI maps neutral `es` to its
-installed `es-419` host locale. Do not change native behavior without new owner
-policy. The separate concern about lazy external-catalog loading is guarded by
-file/JSON exception handling; dictionary cache factories have no side effects.
-The #7248 `check_locale_drafts.py` positional-batch finding is fixed in signed
-commit `209bd8d7f0818b0b49b006b94cb3a61d5995f716`; explicit key/source validation,
-a source-insertion regression, current coverage counts, and the documented
-validator pass. Its thread was answered and resolved. A later Copilot review
-on the prior head found stale translated wording in designer smoke expectations;
-update those assertions in #7248 and run the focused managed smoke tests. Keep
-#7248 stacked until #7247 merges, then refresh its review and hosted checks.
+## Next action
 
-Keep #7282 open pending reproducible Windows evidence; do not close it based
-on its diagnostic-only instrumentation.
+Request Codex review on the resulting exact #7247 head, resolve actionable
+findings, and wait for all required hosted checks. Merge only with clean
+exact-head review evidence and no unresolved conversations. Then rebase
+#7248 onto current main, rerun its required verification, request fresh
+exact-head review, and require strict-green hosted checks before merge.
 
 ## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
 
