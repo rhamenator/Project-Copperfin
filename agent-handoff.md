@@ -3,27 +3,33 @@
 ## Active slice — localization review gate (#7247; #7248)
 
 PR #7374 merged to main as bbfcf552e306db0f2421a66ea7ccd6f2853fe855.
-The current #7247 implementation head is
-e1c25072fc89d9d0c01d5c579ed0769d7199021b on feat/locale-full-review, based
-on main. It includes the embedded en-GB fallback fix, correctly formatted both
-localization changelog fragments, and syncs Spanish/Brazilian Portuguese
-designer smoke assertions to the catalogs. The changelog validator passes all
-306 fragments; locale review-status tests, review-gate tests, and the live
-status validator pass. Local build of Copperfin.DesignerSmokeTests is blocked
-because this Linux host lacks .NET Framework 4.7.2 reference assemblies;
-hosted Windows designer validation is required. Review and CI evidence from
-13d4231 and 982fbeaf6 are stale; refresh both for the current pushed head.
-#7247 cannot merge until its exact-head review is clean, all required hosted
-checks pass, and all review conversations are resolved.
+The #7247 implementation code is at signed commit
+5279c95fe058fc6c9aa5e73cef28b1b6577d3b11 on feat/locale-full-review, based
+on main. It includes the embedded en-GB fallback fix, valid dated-bullet
+changelog fragments, and current Spanish/Brazilian Portuguese designer-smoke
+expectations. Commit 5279 also corrects two overbroad test-expectation edits
+identified by the stacked PR's review: the pt-BR object-browser placeholder
+retains its own catalog phrase, and deleted-preview output asserts its summary
+entry rather than a property label. Changelog validation passes all 306
+fragments; locale review-status tests, release-gate tests, and the live status
+validator pass. The Linux host lacks .NET Framework 4.7.2 reference assemblies,
+so Windows designer-smoke execution must be confirmed by hosted CI.
+The last review/checkpoint head 02f21c5 is stale. Push this correction and
+checkpoint, request fresh Codex review on the resulting #7247 head, and accept
+only exact-head review/check evidence. Do not merge until review is clean, all
+required hosted checks pass, and every review conversation is resolved.
 
-PR #7248 remains stacked on #7247 at pushed head 2847a9e09. It fixes the
-stable-key draft validator and carries the designer-smoke expectation update
-now included in #7247 at e1c25072. After #7247 merges, rebase/retarget #7248
-to main, retain its draft-validator fix, and remove duplicated smoke-test
-changes and the now-redundant smoke-test-only changelog fragment. Its prior
-Codex review request was for 2847a9e09 and must be refreshed after rebase.
-The current exact-stack draft validator and regression pass; changelog
-validation will pass after the corrected parent fragments are incorporated.
+PR #7248 is stacked on #7247. Its latest pushed head is
+e331425e74507b76bc36a48d5e5471e48e590c80. It includes the stable-key draft
+validator and entry-specific localized smoke expectations. The two latest
+Codex findings about the pt-BR placeholder and deleted-preview summary were
+verified against JSON plus compiled fallback, fixed in e331, replied to, and
+resolved. The fresh Codex review was requested on e331; the PR remains DIRTY
+until its parent merges. After #7247 merges, rebase/retarget #7248 onto main,
+rerun required verification, drop duplicate smoke-test edits and their
+redundant smoke-only changelog fragment (the parent contains that fix), then
+request a fresh exact-head review and require strict-green hosted checks.
+Python draft validation and its stable-key regression pass on the child branch.
 
 Keep #7282 open pending reproducible Windows evidence: repeated Windows runs
 must retain per-operation Win32 error detail and demonstrate whether the
@@ -33,12 +39,11 @@ is required before closing it.
 
 ## Next action
 
-Push the parent smoke-test/changelog fix and this checkpoint, request fresh
-Codex review on the resulting exact #7247 head, then resolve actionable
-findings and wait for all required hosted checks. Merge only with clean
-exact-head review evidence and no unresolved conversations. Then rebase
-#7248 onto current main, rerun its required verification, request fresh
-exact-head review, and require strict-green hosted checks before merge.
+Push the #7247 correction and this handoff checkpoint. Request fresh exact-head
+Codex review, then wait for review and CI. Resolve actionable findings and
+merge only with a clean exact-head review, every required check green, and no
+unresolved conversations. Then rebase #7248 to current main and repeat its
+verification/review gates before merge.
 
 ## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
 
