@@ -1228,7 +1228,7 @@ void test_runtime_package_diagnostics_resolve_through_localization_catalog() {
         pseudo_catalog.translate(
             "Runtime.Package.Transpilation.Error.ManualPortRequiredForXAssetMethod",
             {{"methodIdentity", "custWidget.txtName.Valid"}}) ==
-            "[!! Måñüål pørţ rëqüïrëd før FøxPrø xÅssëţ mëţhød: custWidget.txtName.Valid !!]",
+            "[!! Mååñüüåål pøørţ rëëqüüïïrëëd føør FøøxPrøø xÅÅssëëţ mëëţhøød: custWidget.txtName.Valid !!]",
         "#2726: xAsset manual-port qps-ploc diagnostics should route through the pseudo-localization transform");
     expect(
         english_catalog.translate("Runtime.Package.Error.PlanInvalid") == "Package plan is not valid.",

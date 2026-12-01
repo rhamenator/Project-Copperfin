@@ -68,7 +68,7 @@ def expect_rejected(module: object, *arguments: str) -> None:
 def expect_inventory_rejected(module: object, inventory: Path, contents: str) -> None:
     inventory.write_text(contents, encoding="utf-8", newline="\n")
     try:
-        module.review_locales()
+        module.reviewed_locales()
     except ValueError:
         return
     raise AssertionError(f"invalid locale inventory was accepted: {contents!r}")
@@ -426,7 +426,7 @@ def main() -> int:
                 "w", encoding="utf-8", newline="\n") as stream:
             stream.write("version 1\nmalformed inventory entry with extra fields\n")
         try:
-            module.review_locales()
+            module.reviewed_locales()
         except ValueError:
             pass
         else:

@@ -1,0 +1,1 @@
+- 2026-12-01: Reject regional overlay review evidence when native and managed fallback chains select different nearest packaged catalogs.
