@@ -2793,6 +2793,7 @@
   "Vfp.DbfTable.Error.MemoFieldWidthTooSmall": "Campos Memo exigem largura de pelo menos 4 bytes.",
   "Vfp.DbfTable.Error.MemoSidecarPathMissing": "Não foi possível inferir um caminho de arquivo complementar de memo para a tabela.",
   "Vfp.DbfTable.Error.NullFlagsBitmapInvalid": "O mapa de bits _NullFlags da tabela está incompleto ou fora do registro.",
+  "Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded": "Um DBF aceita no máximo 2.040 campos anuláveis em seu bitmap _NullFlags de 255 bytes.",
   "Vfp.DbfTable.Error.NullFlagsLayoutConflict": "O descritor _NullFlags entra em conflito com {fieldName} no intervalo de bytes do registro {byteRange}.",
   "Vfp.DbfTable.Error.NumericValueTooLarge": "O valor numérico ({valueLength} caracteres) é grande demais para o campo {fieldName} ({fieldLength} caracteres de largura) no registro {recordNumber} de {path}. Valor: {valuePreview}",
   "Vfp.DbfTable.Error.OpaqueValueInvalid": "Campos opacos/binários exigem texto bruto que caiba na largura do campo ou uma carga hexadecimal com prefixo 0x.",

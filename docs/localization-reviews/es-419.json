@@ -22344,6 +22344,14 @@
       "reviewStatus": "ai-reviewed",
       "reviewProvenance": "2026-11-03-full-review-es-419-codex.json#es-419/Vfp.DbfTable.Error.MemoSidecarPathMissing"
     },
+    "Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded": {
+      "sourceSha256": "ae6e6d2994db08416cc233282957e05e2666d75ad291b1c523b7f25ce9c5f04b",
+      "sourceStatus": "current",
+      "translationSha256": "017c1e0a7dd0cefd835ddcd83c1f098068053c365f9f9c79fbfa908ddc4c6209",
+      "translationStatus": "candidate",
+      "reviewStatus": "unreviewed",
+      "reviewProvenance": null
+    },
     "Vfp.DbfTable.Error.NullFlagsBitmapInvalid": {
       "sourceSha256": "31716eacd8c58343a7eac182ac7bcab8ef99bd9ec5f2a9f08483630c5f5eb562",
       "sourceStatus": "current",

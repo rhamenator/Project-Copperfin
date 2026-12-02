@@ -16,6 +16,7 @@
 #include <functional>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -114,6 +115,121 @@ bool create_nullable_bitmap_fixture(const fs::path &path, std::size_t nullable_c
     }
     const auto created = copperfin::vfp::create_dbf_table_file(path.string(), fields, {row});
     return created.ok;
+}
+
+void test_writer_nullflags_capacity_boundary() {
+    constexpr std::size_t maximum_bitmap_bytes = std::numeric_limits<std::uint8_t>::max();
+    constexpr std::size_t maximum_nullable_fields = maximum_bitmap_bytes * 8U;
+    const fs::path dir = fresh_dir("writer_nullflags_capacity");
+
+    const auto make_fields = [](std::size_t count) {
+        std::vector<copperfin::vfp::DbfFieldDescriptor> fields;
+        fields.reserve(count);
+        for (std::size_t index = 0U; index < count; ++index) {
+            fields.push_back({
+                .name = nullable_field_name(index),
+                .type = 'N',
+                .length = 1U,
+                .nullable = true
+            });
+        }
+        return fields;
+    };
+    const auto make_null_row = [](std::size_t count) {
+        return std::vector<std::string>(count, "NULL");
+    };
+
+    const fs::path supported_path = dir / "supported.dbf";
+    const auto supported_fields = make_fields(maximum_nullable_fields);
+    const auto supported = copperfin::vfp::create_dbf_table_file(
+        supported_path.string(), supported_fields, {make_null_row(maximum_nullable_fields)});
+    expect(supported.ok,
+        "writer capacity: 2,040 nullable fields should fit the 255-byte descriptor: " + supported.error);
+
+    if (supported.ok) {
+        const std::string bytes = slurp(supported_path);
+        const auto parsed = copperfin::vfp::parse_dbf_table_from_file(supported_path.string());
+        expect(parsed.ok, "writer capacity: the 2,040-field control should parse: " + parsed.error);
+
+        std::size_t bitmap_offset = 0U;
+        std::size_t bitmap_length = 0U;
+        for (const auto &field : parsed.table.fields) {
+            if (field.name == "_NullFlags") {
+                bitmap_offset = field.offset;
+                bitmap_length = field.length;
+                break;
+            }
+        }
+        expect(bitmap_length == maximum_bitmap_bytes,
+            "writer capacity: 2,040 nullable fields should serialize a 255-byte bitmap");
+        if (bitmap_length == maximum_bitmap_bytes) {
+            const std::size_t bitmap_start = static_cast<std::size_t>(le_u16(bytes, 8U)) + bitmap_offset;
+            expect(bitmap_start <= bytes.size() && bitmap_length <= bytes.size() - bitmap_start,
+                "writer capacity: the full bitmap should lie within the serialized record");
+            if (bitmap_start <= bytes.size() && bitmap_length <= bytes.size() - bitmap_start) {
+                for (std::size_t index = 0U; index < bitmap_length; ++index) {
+                    expect(static_cast<unsigned char>(bytes[bitmap_start + index]) == 0xFFU,
+                        "writer capacity: each of the 2,040 NULL bits should be serialized");
+                }
+            }
+        }
+
+        bool first_null = false;
+        bool last_null = false;
+        if (parsed.ok && !parsed.table.records.empty()) {
+            for (const auto &value : parsed.table.records.front().values) {
+                if (value.field_name == nullable_field_name(0U)) {
+                    first_null = value.is_null;
+                }
+                if (value.field_name == nullable_field_name(maximum_nullable_fields - 1U)) {
+                    last_null = value.is_null;
+                }
+            }
+        }
+        expect(first_null, "writer capacity: the first parsed field should remain NULL");
+        expect(last_null, "writer capacity: the last parsed field should remain NULL");
+    }
+
+    const fs::path unsupported_path = dir / "unsupported.dbf";
+    auto unsupported_fields = make_fields(maximum_nullable_fields + 1U);
+    unsupported_fields.push_back({.name = "NOTES", .type = 'M', .length = 4U});
+    auto unsupported_row = make_null_row(maximum_nullable_fields + 1U);
+    unsupported_row.emplace_back("memo payload");
+    const auto unsupported = copperfin::vfp::create_dbf_table_file(
+        unsupported_path.string(), unsupported_fields, {unsupported_row});
+    expect(!unsupported.ok,
+        "writer capacity: 2,041 nullable fields must fail rather than wrap the bitmap width");
+    expect(contains(unsupported.error, "_NullFlags"),
+        "writer capacity: the rejected-schema diagnostic should identify _NullFlags");
+    expect(contains(unsupported.error, "255"),
+        "writer capacity: the rejected-schema diagnostic should identify the 255-byte capacity");
+    expect(!fs::exists(unsupported_path),
+        "writer capacity: rejected creation must not publish a DBF file");
+    expect(!fs::exists(dir / "unsupported.fpt"),
+        "writer capacity: rejected creation must not publish an FPT sidecar");
+
+    if (supported.ok) {
+        const std::string original_bytes = slurp(supported_path);
+        const auto rewrite = copperfin::vfp::add_dbf_table_field(
+            supported_path.string(),
+            {.name = nullable_field_name(maximum_nullable_fields),
+             .type = 'N',
+             .length = 1U,
+             .nullable = true});
+        expect(!rewrite.ok,
+            "writer capacity: schema rewrite adding a 2,041st nullable field must fail");
+        expect(contains(rewrite.error, "_NullFlags"),
+            "writer capacity: schema-rewrite diagnostic should identify _NullFlags");
+        expect(contains(rewrite.error, "255"),
+            "writer capacity: schema-rewrite diagnostic should identify the 255-byte capacity");
+        expect(slurp(supported_path) == original_bytes,
+            "writer capacity: rejected schema rewrite must preserve the original DBF bytes");
+        expect(!fs::exists(dir / "supported.fpt"),
+            "writer capacity: rejected schema rewrite must not create an FPT sidecar");
+    }
+
+    std::error_code ignored;
+    fs::remove_all(dir, ignored);
 }
 
 std::string create_nullflags_layout_fixture(const fs::path &path) {
@@ -1159,6 +1275,7 @@ int main() {
     // COPPERFIN_DBF_MEMO_SCRUB=off) must not change the default-behavior cases below. The variable is
     // cleared for the whole run and the caller's value is restored on exit.
     copperfin::test_support::ScopedEnvironmentValue isolated_scrub_setting("COPPERFIN_DBF_MEMO_SCRUB");
+    test_writer_nullflags_capacity_boundary();
     test_ordinary_overlapping_field_layout_fails_closed();
     test_nullflags_bitmap_width_and_record_bounds_fail_closed();
     test_mutations_reject_missing_or_short_nullflags_bitmap_before_writing();

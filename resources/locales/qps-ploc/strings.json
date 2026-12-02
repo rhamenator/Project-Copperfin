@@ -1968,6 +1968,7 @@
   "Vfp.DbfTable.Error.NumericValueTooLarge": "Numeric value ({valueLength} characters) is too large for field {fieldName} ({fieldLength} characters wide) in record {recordNumber} of {path}. Value: {valuePreview}",
   "Vfp.DbfTable.Error.OpaqueValueInvalid": "Opaque/binary fields require either raw text that fits the field width or a 0x-prefixed hex payload.",
   "Vfp.DbfTable.Error.NullFlagsBitmapInvalid": "The table's _NullFlags bitmap is incomplete or lies outside the record.",
+  "Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded": "ÐƁƑ šûppøŕţš åţ møšť 2,040 ñûľľåƀľë ƒïëľďš ïñ ïţš 255-ƀÿţë _NullƑľåğš ƀïţmåp.",
   "Vfp.DbfTable.Error.NullFlagsLayoutConflict": "The _NullFlags descriptor conflicts with {fieldName} at record byte range {byteRange}.",
   "Vfp.DbfTable.Error.FieldLayoutConflict": "ÐBƑ ƒïëľďš {firstFieldName} åñď {secondFieldName} øṽëŕľåþ åţ ŕëçøŕď ƀÿţë ŕåñĝë {byteRange}.",
   "Vfp.DbfTable.Error.OpenTableFailed": "Unable to open table file.",
