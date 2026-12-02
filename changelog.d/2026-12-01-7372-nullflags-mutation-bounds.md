@@ -1,0 +1,1 @@
+- 2026-12-01: Reject Visual FoxPro DBF field updates, staged append/reorder operations, and schema rewrites when nullable fields have a missing, undersized, or out-of-record `_NullFlags` bitmap, preserving the table bytes on failure.

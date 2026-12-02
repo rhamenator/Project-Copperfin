@@ -596,6 +596,42 @@ std::optional<std::string> null_flags_layout_error(
     return std::nullopt;
 }
 
+// Mutation entry points decode raw descriptors without going through the
+// validating DBF parser. Keep bitmap coverage and record containment in their
+// shared preflight so a bad descriptor cannot turn a NULL-bit update into a
+// no-op or write into the following record.
+template <typename FieldDescriptor>
+std::optional<std::string> null_flags_bitmap_bounds_error(
+    const std::vector<FieldDescriptor>& fields,
+    std::uint16_t record_length) {
+    const FieldDescriptor* bitmap = nullptr;
+    std::size_t nullable_field_count = 0U;
+    for (const FieldDescriptor& field : fields) {
+        if (is_null_flags_descriptor(field)) {
+            bitmap = &field;
+        } else if (field.nullable) {
+            ++nullable_field_count;
+        }
+    }
+
+    if (bitmap == nullptr) {
+        if (nullable_field_count == 0U) {
+            return std::nullopt;
+        }
+        return dbf_table_text("Vfp.DbfTable.Error.NullFlagsBitmapInvalid");
+    }
+
+    const std::size_t required_bitmap_bytes = (nullable_field_count + 7U) / 8U;
+    const std::size_t bitmap_offset = static_cast<std::size_t>(bitmap->offset);
+    const std::size_t bitmap_length = static_cast<std::size_t>(bitmap->length);
+    const std::size_t record_size = static_cast<std::size_t>(record_length);
+    if (bitmap_length < required_bitmap_bytes || bitmap_offset > record_size ||
+        bitmap_length > record_size - bitmap_offset) {
+        return dbf_table_text("Vfp.DbfTable.Error.NullFlagsBitmapInvalid");
+    }
+    return std::nullopt;
+}
+
 enum class DbfMemoStorageFormat {
     visual_foxpro,
     dbase_iii,
@@ -935,6 +971,10 @@ std::optional<std::string> table_mutation_preflight_error(
         if (const auto layout_error = null_flags_layout_error(fields, header.record_length);
             layout_error.has_value()) {
             return layout_error;
+        }
+        if (const auto bitmap_error = null_flags_bitmap_bounds_error(fields, header.record_length);
+            bitmap_error.has_value()) {
+            return bitmap_error;
         }
     }
     if (const auto layout_error = field_layout_overlap_error(fields);
@@ -3126,6 +3166,18 @@ static DbfWriteResult rewrite_dbf_table_schema(
     const std::vector<DbfFieldDescriptor>& fields,
     const std::vector<std::optional<std::size_t>>& source_field_indices,
     const std::vector<bool>& preserve_raw_source_fields) {
+    if (table.header.format_family() == DbfFormatFamily::visual_foxpro) {
+        if (const auto error = null_flags_bitmap_bounds_error(
+                table.fields, table.header.record_length);
+            error.has_value()) {
+            return {
+                .ok = false,
+                .error = *error,
+                .record_count = table.records.size()
+            };
+        }
+    }
+
     // #6047: every caller here builds `fields` from `table.fields` verbatim,
     // which intentionally still includes an existing physical `_NullFlags`
     // bitmap field (kept unfiltered in `table.fields` for exactly this kind
@@ -3280,6 +3332,12 @@ bool load_raw_dbf_mutation_state(
 
     if (state.header.format_family() == DbfFormatFamily::visual_foxpro) {
         if (const auto error = null_flags_layout_error(state.fields, state.header.record_length);
+            error.has_value()) {
+            failure = failed_raw_record_mutation(*error, state.header.record_count);
+            return false;
+        }
+        if (const auto error = null_flags_bitmap_bounds_error(
+                state.fields, state.header.record_length);
             error.has_value()) {
             failure = failed_raw_record_mutation(*error, state.header.record_count);
             return false;
