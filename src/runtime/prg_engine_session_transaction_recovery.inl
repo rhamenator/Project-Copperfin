@@ -89,13 +89,13 @@
                     }
                 }
 
-                (void)entry_ok;
-                if (entry.acquired_exclusive_lock)
+                if (!entry_ok && entry.acquired_exclusive_lock)
                 {
                     // #6451: release the resource lock this transaction has
                     // held (blocking any other runtime instance's writes to
-                    // it) since its first write, whether or not this
-                    // specific companion file's replay succeeded.
+                    // it) since its first write when physical replay fails.
+                    // On successful replay, release only after journal cleanup
+                    // also succeeds below.
                     release_transaction_resource_lock(key);
                 }
             }
@@ -106,7 +106,17 @@
             // journal remains the recovery authority for a later attempt.
             if (ok)
             {
-                security::secure_remove_tree(state.root_path);
+                ok = security::secure_remove_tree(state.root_path);
+            }
+            if (ok)
+            {
+                for (const auto &[key, entry] : state.tracked_files)
+                {
+                    if (entry.acquired_exclusive_lock)
+                    {
+                        release_transaction_resource_lock(key);
+                    }
+                }
             }
             return ok;
         }
@@ -601,20 +611,39 @@
                 {
                     restore_verified_file_byte_overrides(state);
                 }
+                else
+                {
+                    // This runtime session is being destroyed, so no in-memory
+                    // retry remains to protect with a retained lock. The
+                    // physical journal is left on disk as recovery evidence;
+                    // release any locks still owned by its entries.
+                    for (const auto &[key, entry] : state.tracked_files)
+                    {
+                        if (entry.acquired_exclusive_lock)
+                        {
+                            release_transaction_resource_lock(key);
+                        }
+                    }
+                }
             }
         }
 
-        void commit_active_transaction_journal()
+        bool commit_active_transaction_journal()
         {
             auto found = transaction_journal_by_session.find(current_data_session);
             if (found == transaction_journal_by_session.end())
             {
-                return;
+                return true;
             }
 
-            // #6451: a commit accepts the current on-disk state; release
-            // the resource lock this transaction has held (serializing out
-            // any other runtime instance's writes) since its first write.
+            if (!secure_discard_journal_state(found->second))
+            {
+                last_error_message = transaction_journal_replay_message();
+                return false;
+            }
+            // #6451: release the lock after the committed pre-image has been
+            // safely discarded, so a cleanup rejection retains the journal's
+            // exclusive recovery authority.
             for (const auto &[key, entry] : found->second.tracked_files)
             {
                 if (entry.acquired_exclusive_lock)
@@ -622,7 +651,6 @@
                     release_transaction_resource_lock(key);
                 }
             }
-
-            secure_discard_journal_state(found->second);
             transaction_journal_by_session.erase(found);
+            return true;
         }

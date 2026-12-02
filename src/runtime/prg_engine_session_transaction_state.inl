@@ -414,23 +414,28 @@
             secure_discard_journal_state(state);
         }
 
-        void commit_active_command_undo_journal()
+        bool commit_active_command_undo_journal()
         {
             auto found = command_undo_journal_by_session.find(current_data_session);
             if (found == command_undo_journal_by_session.end())
             {
-                return;
+                return true;
             }
 
             if (found->second.tracked_files.empty())
             {
-                secure_discard_journal_state(found->second);
+                if (!secure_discard_journal_state(found->second))
+                {
+                    last_error_message = command_undo_journal_replay_message();
+                    return false;
+                }
             }
             else
             {
                 current_command_undo_stack().push_back(std::move(found->second));
             }
             command_undo_journal_by_session.erase(found);
+            return true;
         }
 
         bool undo_latest_command_journal()

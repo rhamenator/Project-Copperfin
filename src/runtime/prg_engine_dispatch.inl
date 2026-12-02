@@ -1054,8 +1054,7 @@
                     return false;
                 }
 
-                commit_active_command_undo_journal();
-                return true;
+                return commit_active_command_undo_journal();
             };
 
             auto memory_value_type_code = [&](const std::string &name, const PrgValue &value) -> std::string
@@ -4191,7 +4190,13 @@
                 }
                 if (level == 0)
                 {
-                    commit_active_transaction_journal();
+                    if (!commit_active_transaction_journal())
+                    {
+                        ++level;
+                        last_fault_location = statement.location;
+                        last_fault_statement = statement.text;
+                        return {.ok = false, .message = last_error_message};
+                    }
                 }
                 else if (!sync_transaction_journal_level())
                 {

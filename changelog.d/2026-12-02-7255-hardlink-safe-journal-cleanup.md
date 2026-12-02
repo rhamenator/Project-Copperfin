@@ -1,0 +1,1 @@
+- 2026-12-02: Reject journal cleanup when a regular file has multiple hard links, and preserve its recovery files instead of wiping an outside alias or reporting cleanup success.

@@ -30,15 +30,71 @@ Retained implementation and CI evidence:
 The merged change is recorded in
 `changelog.d/2026-12-02-7235-nullflags-writer-capacity.md`.
 
-## Next work selection
+## Active slice — prevent secure journal cleanup from wiping hard-link aliases (#7255)
 
-No implementation slice is active. At the next scheduled selection point,
-refresh origin and live issue metadata, admit only owner-authored open issues
-with `agent-approved` or a direct owner instruction, rank by dependency reach,
-and prioritize verified defects that block reproducing demonstrated promo-video
-behavior on a clean public-main build. Preserve the exact evidence and do not
-claim behavior beyond the real VFP9 recording. Keep the primary checkout on
-`main`; start the next bounded slice in its own worktree.
+Issue #7255 is open, owner-authored, and labeled `agent-approved`. Work is in
+`/home/rich/.codex/worktrees/secure-wipe-hardlinks-7255/Project-Copperfin` on
+`fix/secure-wipe-hardlinks-7255`, based on `origin/main` at
+`9a707cde133841f770a56678ba9bd935590510b8`. The issue documents a controlled
+reproduction where cleanup zeroes an outside hard-link alias through a
+transaction journal entry. Retained independent probe evidence is
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/secure-wipe-hardlink-20261105/result.md`.
+
+Bounded objective: make secure cleanup fail safely before mutating data when a
+tree contains unsafe/multiply-linked entries, bind validation and wiping to the
+same opened object, and propagate cleanup failure so transaction and
+command-undo recovery evidence is retained. Add deterministic regression
+coverage for transaction and command-undo paths, outside hard-link preservation,
+ordinary owned journal controls, and cleanup rejection. Keep cross-platform
+behavior explicit; do not claim Windows identity/reparse guarantees without
+implementation and test evidence. Preserve the issue's distinction between
+logical outside-file integrity and physical secure-deletion guarantees on
+CoW/SSD/snapshotted storage.
+
+Progress checkpoint (2026-12-02; worktree HEAD remains base
+`9a707cde133841f770a56678ba9bd935590510b8`; changes are uncommitted):
+
+- `secure_wipe_file` and `secure_remove_tree` now return success/failure. On
+  Linux, cleanup opens each regular file without following a final symlink,
+  checks inode identity and single-link count, retains opened descriptors,
+  revalidates names against those descriptors before writing, and rejects
+  unsafe trees before wiping/removing them. Windows uses non-reparse-point
+  handles plus file ID/link-count checks; hosted Windows verification is still
+  required.
+- Failure propagates through transaction commit, transaction replay, and
+  command-undo commit/replay. Journal memory state is not cleared on cleanup
+  rejection; physical pre-images remain available. Transaction resource locks
+  are retained until cleanup succeeds after a successful replay/commit.
+- Focused regression tests cover an outside hard-link alias through the helper,
+  a multiply-linked file passed as the root, leaf-path replacement after open,
+  a single-link zeroing control, and real transaction-commit plus command-undo
+  runtime paths paused at the actual cleanup/replay statements. Both runtime
+  tests assert execution failure, exact outside bytes, and retained journal
+  backups on rejection.
+- GNU 15.2 Debug build and `test_dbf_null_hardening` pass (1/1, 6.90 s in the
+  retained run). Contributor sign-off, changelog assembler/fragments, and native
+  isolation contracts pass (4/4). Changelog validation reports 316 fragments
+  valid; `git diff --check` is clean. Evidence/logs and the exact source patch
+  are under `/mnt/build-artifacts/copperfin/evidence/issue-7255-secure-wipe-hardlinks/`;
+  build output is under `/mnt/build-artifacts/copperfin/builds/secure-wipe-hardlinks-7255/`.
+- The local `test_agent_issue_intake` contract cannot start because snap-confine
+  lacks the permitted `cap_dac_override` capability in this environment; this
+  is retained as `test-agent-issue-intake-blocked.log`, not counted as a code
+  pass. Hosted checks must cover it.
+- This scheduled turn took about 27 minutes including final compilation, focused
+  checks, and evidence capture; earlier design and implementation work was
+  recorded in the preceding checkpoint, so cumulative slice wall time is not
+  reliable. The rclone system-drive backup remained active;
+  builds were low-I/O priority, limited to two jobs, and placed on the auxiliary
+  drive. Available RAM remained above 40 GiB and sampled I/O pressure stayed
+  near zero.
+
+NEXT: audit the full diff for failure semantics and cross-platform path binding;
+confirm requirement/hazard traceability accurately scopes the guarantees; run
+the final focused and repository-contract checks, preserve exact-head evidence,
+then sign+DCO commit, push, open a PR and request authorized Codex review. Do not
+merge before clean exact-head review, green required native checks, and resolved
+conversations. No PR exists yet.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 

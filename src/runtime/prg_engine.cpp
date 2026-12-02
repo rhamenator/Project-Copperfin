@@ -808,9 +808,12 @@ namespace copperfin::runtime
         // A journal's on-disk backups hold whole-table pre-images, and a verified-byte session also keeps
         // admitted file bytes in memory; both can hold a value a REPLACE ... WITH .NULL. superseded.
         // Best-effort wipe of both when a journal is finished with.
-        void secure_discard_journal_state(TransactionJournalState &state)
+        bool secure_discard_journal_state(TransactionJournalState &state)
         {
-            security::secure_remove_tree(state.root_path);
+            if (!security::secure_remove_tree(state.root_path))
+            {
+                return false;
+            }
             for (auto &entry : state.verified_byte_overrides)
             {
                 if (entry.second.admitted_entry.has_value())
@@ -818,6 +821,7 @@ namespace copperfin::runtime
                     security::secure_clear(entry.second.admitted_entry->second);
                 }
             }
+            return true;
         }
 
         struct AsyncTaskState

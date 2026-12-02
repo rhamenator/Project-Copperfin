@@ -1078,6 +1078,81 @@ std::string scan_tree_for(const fs::path &root, const std::string &needle) {
     return {};
 }
 
+fs::path find_journal_backup(const fs::path &root) {
+    std::error_code ignored;
+    if (!fs::exists(root, ignored)) {
+        return {};
+    }
+    for (const auto &entry : fs::recursive_directory_iterator(root, ignored)) {
+        if (entry.is_regular_file(ignored) && entry.path().filename().string().starts_with("backup_")) {
+            return entry.path();
+        }
+    }
+    return {};
+}
+
+void test_transaction_and_command_undo_retain_journal_on_hardlink_rejection() {
+    for (const std::string mode : {"transaction", "command-undo"}) {
+        const fs::path dir = fresh_dir("journal_hardlink_" + mode);
+        const fs::path runtime_temp = dir / "runtime_temp";
+        fs::create_directories(runtime_temp);
+        const fs::path script = dir / "script" / "run.prg";
+        std::string body;
+        std::size_t pause_line = 0U;
+        if (mode == "transaction") {
+            body =
+                "CREATE TABLE notes (NAME C(12) NULL)\n"
+                "APPEND BLANK\nREPLACE NAME WITH 'original'\n"
+                "USE\nUSE notes\n"
+                "BEGIN TRANSACTION\n"
+                "REPLACE NAME WITH .NULL.\n"
+                "END TRANSACTION\n"
+                "USE\nRETURN\n";
+            pause_line = 8U;
+        } else {
+            body =
+                "CREATE TABLE notes (NAME C(12) NULL)\n"
+                "APPEND BLANK\nREPLACE NAME WITH 'original'\n"
+                "USE\nUSE notes\n"
+                "REPLACE NAME WITH 'replacement'\n"
+                "UNDO\nUSE\nRETURN\n";
+            pause_line = 7U;
+        }
+        write_text(script, body);
+        const fs::path outside = dir / "outside-sentinel";
+        write_text(outside, "DO-NOT-ZERO");
+        {
+            auto options = make_runtime_session_options(script.string(), dir.string(), false);
+            options.temp_directory = runtime_temp.string();
+            auto session = copperfin::runtime::PrgRuntimeSession::create(options);
+            session.add_breakpoint({script.string(), pause_line});
+            const auto paused = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+            expect(paused.reason == copperfin::runtime::DebugPauseReason::breakpoint,
+                mode + ": runtime should pause immediately before the journal cleanup/replay command: " + paused.message);
+            const fs::path backup = find_journal_backup(runtime_temp);
+            expect(!backup.empty(), mode + ": runtime should have an actual on-disk pre-image at the pause");
+            if (!backup.empty()) {
+                std::error_code link_error;
+                fs::create_hard_link(outside, backup.parent_path() / "outside_alias", link_error);
+                expect(!link_error, mode + ": controlled outside hard link should be created: " + link_error.message());
+                if (!link_error) {
+                    const auto continued = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+                    expect(!continued.completed,
+                        mode + ": rejected journal cleanup/replay must not report successful execution");
+                    expect(read_text(outside) == "DO-NOT-ZERO",
+                        mode + ": outside hard-link alias bytes must be preserved exactly");
+                    expect(fs::exists(backup.parent_path()),
+                        mode + ": rejected cleanup must retain the journal directory as recovery evidence");
+                    expect(fs::exists(backup),
+                        mode + ": rejected cleanup must retain the pre-image for recovery");
+                }
+            }
+        }
+        std::error_code ignored;
+        fs::remove_all(dir, ignored);
+    }
+}
+
 void test_command_undo_backups_do_not_keep_the_superseded_value() {
     const fs::path dir = fresh_dir("undo_backup");
     const fs::path runtime_temp = dir / "runtime_temp";
@@ -1155,11 +1230,56 @@ void test_secure_remove_tree_deletes_files_and_never_follows_symlinks() {
 #else
     link_error = std::make_error_code(std::errc::operation_not_supported);
 #endif
-    copperfin::security::secure_remove_tree(tree);
+    expect(copperfin::security::secure_remove_tree(tree), "secure_remove_tree should succeed for owned files and stable symlinks");
     expect(!fs::exists(tree), "secure_remove_tree must delete the whole tree");
     expect(read_text(dir / "outside.txt") == "must-survive",
         "secure_remove_tree must never follow a symlink out of the tree" + std::string(link_error ? " (no symlinks on this host)" : ""));
-    copperfin::security::secure_remove_tree(dir / "does-not-exist");   // must not throw
+    expect(copperfin::security::secure_remove_tree(dir / "does-not-exist"), "missing secure_remove_tree path should be an idempotent success");
+
+    const fs::path hardlink_tree = dir / "hardlink-tree";
+    const fs::path outside = dir / "outside-sentinel";
+    fs::create_directories(hardlink_tree);
+    write_text(hardlink_tree / "ordinary", "KEEP-OWNED");
+    write_text(outside, "DO-NOT-ZERO");
+    std::error_code hardlink_error;
+    fs::create_hard_link(outside, hardlink_tree / "preimage", hardlink_error);
+    if (!hardlink_error) {
+        expect(!copperfin::security::secure_remove_tree(hardlink_tree),
+            "secure_remove_tree must reject a regular file with an outside hard-link alias");
+        expect(!copperfin::security::secure_remove_tree(outside),
+            "secure_remove_tree must also reject a multiply-linked regular-file root");
+        expect(fs::exists(hardlink_tree / "preimage"),
+            "rejected secure_remove_tree must retain the journal entry for recovery");
+        expect(read_text(outside) == "DO-NOT-ZERO",
+            "rejected secure_remove_tree must preserve the exact bytes of the outside alias");
+        expect(read_text(hardlink_tree / "ordinary") == "KEEP-OWNED",
+            "unsafe-tree preflight must reject before wiping any ordinary file in the same tree");
+        expect(fs::hard_link_count(outside) == 2U,
+            "rejected secure_remove_tree must not unlink either hard-link name");
+    } else {
+        expect(false, "test filesystem must support a controlled hard-link regression case: " + hardlink_error.message());
+    }
+
+    const fs::path replacement_dir = dir / "replacement";
+    fs::create_directories(replacement_dir);
+    const fs::path checked_path = replacement_dir / "preimage";
+    const fs::path displaced_path = replacement_dir / "displaced";
+    write_text(checked_path, "ORIGINAL");
+    copperfin::security::secure_file_wipe_detail::OpenFile opened;
+    expect(copperfin::security::secure_file_wipe_detail::open_file(checked_path, opened),
+        "single-link regular file should pass identity-bound preflight");
+    fs::rename(checked_path, displaced_path);
+    write_text(checked_path, "REPLACEMENT");
+    expect(!copperfin::security::secure_file_wipe_detail::wipe_open_file(opened),
+        "wipe must reject a pathname replaced after its object was opened");
+    expect(read_text(checked_path) == "REPLACEMENT" && read_text(displaced_path) == "ORIGINAL",
+        "path replacement rejection must preserve both original and replacement bytes");
+
+    const fs::path regular_file = dir / "single-link-preimage";
+    write_text(regular_file, "WIPE-ME");
+    expect(copperfin::security::secure_wipe_file(regular_file), "single-link regular file should wipe successfully");
+    expect(read_text(regular_file) == std::string("\0\0\0\0\0\0\0", 7),
+        "successful secure_wipe_file should zero the original file bytes");
     std::error_code ignored;
     fs::remove_all(dir, ignored);
 }
@@ -1294,6 +1414,7 @@ int main() {
     test_command_undo_backups_do_not_keep_the_superseded_value();
     test_transaction_backups_do_not_keep_the_superseded_value();
     test_secure_remove_tree_deletes_files_and_never_follows_symlinks();
+    test_transaction_and_command_undo_retain_journal_on_hardlink_rejection();
     test_a_block_referenced_by_a_wide_pointer_is_not_scrubbed();
     test_an_inflated_fpt_block_length_does_not_reach_other_blocks();
     test_secure_clear_zero_fills_buffers();
