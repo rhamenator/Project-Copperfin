@@ -24,17 +24,26 @@ validation (#7372), and descriptor ownership (#6094) separate. Do not infer
 VFP9 support for schemas its one-byte bitmap descriptor cannot represent.
 Hazard: `HZ-data-corruption-01`.
 
-PR #7376 is open from `fix/nullflags-width-7235` at reviewed code head
-`b9b7db5ec55145da560928274415ae1cf06639d6`; Codex reviewed that exact head
-with no findings. Copilot posted one actionable comment at
-`https://github.com/rhamenator/Project-Copperfin/pull/7376#discussion_r4766962239`:
-the capacity rejection reused the malformed-table diagnostic. The response
-adds a capacity-specific localized message for the 2,040-field/255-byte limit
-in the five existing locale catalogs and adds catalog-parity plus error-text
-assertions. This changes the PR head, so its previous Codex review and hosted
-checks do not qualify for the updated tree. Resolve the conversation only
-after the fix is pushed and explained.
+PR #7376 is open from `fix/nullflags-width-7235`. Latest pushed head is
+`ed97667f93ad75e5bf86acfe9a956fc1489d0489`; the Codex review is clean for that
+exact head. Its hosted checks exposed missing review-ledger records for the new
+localized capacity diagnostic: Linux GCC and macOS Clang failed
+`test_locale_review_status` with `Malformed or incomplete review ledger:
+en-GB`; Windows shard 1 failed that same test, so its post-execution inventory
+was absent and the Windows aggregate coverage gate failed secondarily. Windows
+shards 2/3 passed. Other completed hosted checks shown in the run passed.
+Retained failure logs and IDs are in the evidence directory below.
 
+The three affected locale review ledgers now add only
+`Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded`, preserving every prior
+entry and original file formatting. The new en-GB entry is untriaged/unreviewed;
+es-419 and pt-BR are candidate/unreviewed. Do not claim these strings were
+reviewed. `python3 scripts/check_locale_review_status.py` passes and confirms
+ledger status counts. This working fix is not yet committed or pushed. NEXT:
+run the focused locale-ledger CTests and diff checks, update the retained
+checkpoint, commit signed+DCO and push, then request Codex review for the new
+exact head and require fresh hosted checks and zero unresolved conversations
+before merge. Continue #7235 only.
 The centralized writer guard and boundary regression are implemented.
 `RQ-CF-DBF-NULLFLAGS-CAPACITY-001` is recorded in the traceability matrix and
 `changelog.d/2026-12-02-7235-nullflags-writer-capacity.md` is present. GNU 15.2

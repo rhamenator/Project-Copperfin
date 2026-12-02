@@ -2795,6 +2795,14 @@
     "Vfp.DbfTable.Error.MemoAllocationExceedsLimit": {"sourceSha256":"92f23dc1f7387f8e454c77baf7c90b3e8304e813befc40c0322c19c5a5c4fbb7","sourceStatus":"current","translationSha256":"92f23dc1f7387f8e454c77baf7c90b3e8304e813befc40c0322c19c5a5c4fbb7","translationStatus":"intentional-source-text","reviewStatus":"ai-reviewed","reviewProvenance":"2026-11-03-full-review-en-GB-codex.json#en-GB/Vfp.DbfTable.Error.MemoAllocationExceedsLimit"},
     "Vfp.DbfTable.Error.MemoFieldWidthTooSmall": {"sourceSha256":"fe2c4910c19c115cc1c8a37052a4dae4c7883d340abcd7668bfc0d0ffbc39ad5","sourceStatus":"current","translationSha256":"fe2c4910c19c115cc1c8a37052a4dae4c7883d340abcd7668bfc0d0ffbc39ad5","translationStatus":"intentional-source-text","reviewStatus":"ai-reviewed","reviewProvenance":"2026-11-03-full-review-en-GB-codex.json#en-GB/Vfp.DbfTable.Error.MemoFieldWidthTooSmall"},
     "Vfp.DbfTable.Error.MemoSidecarPathMissing": {"sourceSha256":"ea65105d881780da96d5a831f1caeb1176afad1e909a35686b78748d0899c890","sourceStatus":"current","translationSha256":"ea65105d881780da96d5a831f1caeb1176afad1e909a35686b78748d0899c890","translationStatus":"intentional-source-text","reviewStatus":"ai-reviewed","reviewProvenance":"2026-11-03-full-review-en-GB-codex.json#en-GB/Vfp.DbfTable.Error.MemoSidecarPathMissing"},
+    "Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded": {
+      "sourceSha256": "ae6e6d2994db08416cc233282957e05e2666d75ad291b1c523b7f25ce9c5f04b",
+      "sourceStatus": "current",
+      "translationSha256": "ae6e6d2994db08416cc233282957e05e2666d75ad291b1c523b7f25ce9c5f04b",
+      "translationStatus": "untriaged",
+      "reviewStatus": "unreviewed",
+      "reviewProvenance": null
+    },
     "Vfp.DbfTable.Error.NullFlagsBitmapInvalid": {"sourceSha256":"31716eacd8c58343a7eac182ac7bcab8ef99bd9ec5f2a9f08483630c5f5eb562","sourceStatus":"current","translationSha256":"31716eacd8c58343a7eac182ac7bcab8ef99bd9ec5f2a9f08483630c5f5eb562","translationStatus":"untriaged","reviewStatus":"unreviewed","reviewProvenance":null},
     "Vfp.DbfTable.Error.NullFlagsLayoutConflict": {"sourceSha256":"63c27beea7a08059bd7a6d0167d08fa49637e50e96fb16d4227a37cca2c364db","sourceStatus":"current","translationSha256":"63c27beea7a08059bd7a6d0167d08fa49637e50e96fb16d4227a37cca2c364db","translationStatus":"untriaged","reviewStatus":"unreviewed","reviewProvenance":null},
     "Vfp.DbfTable.Error.NumericValueTooLarge": {"sourceSha256":"c344b7591e6bc9109af41e20db6bd1b6642a7de8285ece83ffd5a832e6b06ecb","sourceStatus":"current","translationSha256":"c344b7591e6bc9109af41e20db6bd1b6642a7de8285ece83ffd5a832e6b06ecb","translationStatus":"intentional-source-text","reviewStatus":"ai-reviewed","reviewProvenance":"2026-11-03-full-review-en-GB-codex.json#en-GB/Vfp.DbfTable.Error.NumericValueTooLarge"},
