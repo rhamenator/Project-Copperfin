@@ -2793,6 +2793,7 @@
   "Vfp.DbfTable.Error.MemoFieldWidthTooSmall": "Los campos Memo requieren un ancho de al menos 4 bytes.",
   "Vfp.DbfTable.Error.MemoSidecarPathMissing": "No se pudo inferir una ruta de archivo complementario de memo para la tabla.",
   "Vfp.DbfTable.Error.NullFlagsBitmapInvalid": "El mapa de bits _NullFlags de la tabla está incompleto o queda fuera del registro.",
+  "Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded": "Un DBF admite como máximo 2.040 campos anulables en su mapa de bits _NullFlags de 255 bytes.",
   "Vfp.DbfTable.Error.NullFlagsLayoutConflict": "El descriptor _NullFlags entra en conflicto con {fieldName} en el rango de bytes del registro {byteRange}.",
   "Vfp.DbfTable.Error.NumericValueTooLarge": "El valor numérico ({valueLength} caracteres) es demasiado grande para el campo {fieldName} ({fieldLength} caracteres de ancho) en el registro {recordNumber} de {path}. Valor: {valuePreview}",
   "Vfp.DbfTable.Error.OpaqueValueInvalid": "Los campos opacos/binarios requieren texto sin procesar que quepa en el ancho del campo o una carga hexadecimal con prefijo 0x.",

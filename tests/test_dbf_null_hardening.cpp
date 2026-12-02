@@ -201,6 +201,8 @@ void test_writer_nullflags_capacity_boundary() {
         "writer capacity: 2,041 nullable fields must fail rather than wrap the bitmap width");
     expect(contains(unsupported.error, "_NullFlags"),
         "writer capacity: the rejected-schema diagnostic should identify _NullFlags");
+    expect(contains(unsupported.error, "255"),
+        "writer capacity: the rejected-schema diagnostic should identify the 255-byte capacity");
     expect(!fs::exists(unsupported_path),
         "writer capacity: rejected creation must not publish a DBF file");
     expect(!fs::exists(dir / "unsupported.fpt"),
@@ -218,6 +220,8 @@ void test_writer_nullflags_capacity_boundary() {
             "writer capacity: schema rewrite adding a 2,041st nullable field must fail");
         expect(contains(rewrite.error, "_NullFlags"),
             "writer capacity: schema-rewrite diagnostic should identify _NullFlags");
+        expect(contains(rewrite.error, "255"),
+            "writer capacity: schema-rewrite diagnostic should identify the 255-byte capacity");
         expect(slurp(supported_path) == original_bytes,
             "writer capacity: rejected schema rewrite must preserve the original DBF bytes");
         expect(!fs::exists(dir / "supported.fpt"),

@@ -24,6 +24,17 @@ validation (#7372), and descriptor ownership (#6094) separate. Do not infer
 VFP9 support for schemas its one-byte bitmap descriptor cannot represent.
 Hazard: `HZ-data-corruption-01`.
 
+PR #7376 is open from `fix/nullflags-width-7235` at reviewed code head
+`b9b7db5ec55145da560928274415ae1cf06639d6`; Codex reviewed that exact head
+with no findings. Copilot posted one actionable comment at
+`https://github.com/rhamenator/Project-Copperfin/pull/7376#discussion_r4766962239`:
+the capacity rejection reused the malformed-table diagnostic. The response
+adds a capacity-specific localized message for the 2,040-field/255-byte limit
+in the five existing locale catalogs and adds catalog-parity plus error-text
+assertions. This changes the PR head, so its previous Codex review and hosted
+checks do not qualify for the updated tree. Resolve the conversation only
+after the fix is pushed and explained.
+
 The centralized writer guard and boundary regression are implemented.
 `RQ-CF-DBF-NULLFLAGS-CAPACITY-001` is recorded in the traceability matrix and
 `changelog.d/2026-12-02-7235-nullflags-writer-capacity.md` is present. GNU 15.2
@@ -37,10 +48,15 @@ its assertions because `/snap/bin/pwsh` cannot start under snap-confine
 required.
 Retain exact-head output under
 `/mnt/build-artifacts/copperfin/evidence/issue-7235-nullflags-writer-capacity/`.
-Detailed pre-review output, the diff hash, and exact commands are recorded in
-`prereview.md` and adjacent logs at that evidence path. NEXT: commit signed+DCO,
-push, open a PR, request Codex review on its exact head, and require green
-hosted checks and resolved review conversations before merge.
+Original exact-head results and the PR checkpoint are recorded in
+`prereview.md`, adjacent logs, and `pr-state.md` at that evidence path. NEXT:
+the localized revision builds; `test_dbf_null_hardening`, `test_dbf_table`, and
+`test_vfp_assets` plus contributor-signoff, changelog-fragment, and
+native-test-isolation contracts pass 6/6. `scripts/assemble_changelog.py
+--check` validates 315 fragments. NEXT: commit this review fix signed+DCO,
+push, request Codex review on the new exact head, resolve the addressed review
+conversation, and wait for all required checks before merge. The previous-head
+CI results do not qualify after this change.
 
 ## Last shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 

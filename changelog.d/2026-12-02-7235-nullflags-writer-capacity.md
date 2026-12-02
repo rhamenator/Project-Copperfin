@@ -1,1 +1,1 @@
-- 2026-12-02: Reject DBF schemas whose nullable-field bitmap exceeds the `_NullFlags` descriptor capacity, preserving NULL values and preventing partial table or memo-sidecar output.
+- 2026-12-02: Reject DBF schemas whose nullable-field bitmap exceeds the `_NullFlags` descriptor capacity with a localized 2,040-field/255-byte limit diagnostic, preserving NULL values and preventing partial table or memo-sidecar output.

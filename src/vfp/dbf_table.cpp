@@ -2916,7 +2916,7 @@ static DbfWriteResult create_dbf_table_file_with_memo_payloads(
         if (required_bitmap_bytes > std::numeric_limits<std::uint8_t>::max()) {
             return {
                 .ok = false,
-                .error = dbf_table_text("Vfp.DbfTable.Error.NullFlagsBitmapInvalid"),
+                .error = dbf_table_text("Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded"),
                 .record_count = records.size()
             };
         }

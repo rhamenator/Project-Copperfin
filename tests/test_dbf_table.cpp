@@ -3343,6 +3343,7 @@ void test_dbf_table_locale_catalog_parity() {
         "Vfp.DbfTable.Error.MemoFieldWidthTooSmall",
         "Vfp.DbfTable.Error.MemoAllocationExceedsLimit",
         "Vfp.DbfTable.Error.ReadMemoPayloadFailed",
+        "Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded",
         "Vfp.DbfTable.Error.NumericValueTooLarge",
         "Vfp.DbfTable.Error.OpaqueValueInvalid",
         "Vfp.DbfTable.Error.OpenTableFailed",
