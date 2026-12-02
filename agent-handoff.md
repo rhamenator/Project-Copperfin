@@ -24,26 +24,28 @@ validation (#7372), and descriptor ownership (#6094) separate. Do not infer
 VFP9 support for schemas its one-byte bitmap descriptor cannot represent.
 Hazard: `HZ-data-corruption-01`.
 
-PR #7376 is open from `fix/nullflags-width-7235`. Latest pushed head is
-`ed97667f93ad75e5bf86acfe9a956fc1489d0489`; the Codex review is clean for that
-exact head. Its hosted checks exposed missing review-ledger records for the new
-localized capacity diagnostic: Linux GCC and macOS Clang failed
-`test_locale_review_status` with `Malformed or incomplete review ledger:
-en-GB`; Windows shard 1 failed that same test, so its post-execution inventory
-was absent and the Windows aggregate coverage gate failed secondarily. Windows
-shards 2/3 passed. Other completed hosted checks shown in the run passed.
-Retained failure logs and IDs are in the evidence directory below.
-
-The three affected locale review ledgers now add only
-`Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded`, preserving every prior
-entry and original file formatting. The new en-GB entry is untriaged/unreviewed;
+PR #7376 is open from `fix/nullflags-width-7235`. The source/test revision
+`c3832cdf1170990567398c55a17cae9b57a31800` addressed Copilot's capacity-specific
+diagnostic finding; the follow-up CI metadata fix is signed+DCO commit
+`e3668e557ffc7c4eb9f5a7e4aba38c5abdbb4e0a`. Three locale review ledgers add
+only `Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded`, preserving original
+formatting and every prior record. The en-GB record is untriaged/unreviewed;
 es-419 and pt-BR are candidate/unreviewed. Do not claim these strings were
-reviewed. `python3 scripts/check_locale_review_status.py` passes and confirms
-ledger status counts. This working fix is not yet committed or pushed. NEXT:
-run the focused locale-ledger CTests and diff checks, update the retained
-checkpoint, commit signed+DCO and push, then request Codex review for the new
-exact head and require fresh hosted checks and zero unresolved conversations
-before merge. Continue #7235 only.
+reviewed.
+
+The prior exact-head Codex review at `ed97667f93ad75e5bf86acfe9a956fc1489d0489`
+was clean, but it does not qualify the updated tree. A new Codex review was
+requested after pushing the ledger fix; the final handoff-only update below
+will advance the head again, so refresh the review request for the resulting
+head. Fresh hosted checks are required. At the next scheduled turn, inspect the
+live PR head, exact-head Codex review receipt/findings, required check states,
+and review conversations; do not merge until all gates pass. CI failures at
+the earlier head were traced to missing ledger entries: Linux GCC and macOS
+Clang failed `test_locale_review_status`; Windows shard 1 failed that same
+test, and the aggregate inventory gate failed secondarily because its
+post-execution inventory was absent. Windows shards 2/3 and other completed
+checks passed. Failure logs and focused verification are retained in the
+evidence directory below. Continue #7235 only.
 The centralized writer guard and boundary regression are implemented.
 `RQ-CF-DBF-NULLFLAGS-CAPACITY-001` is recorded in the traceability matrix and
 `changelog.d/2026-12-02-7235-nullflags-writer-capacity.md` is present. GNU 15.2
