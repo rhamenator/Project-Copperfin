@@ -2907,8 +2907,21 @@ static DbfWriteResult create_dbf_table_file_with_memo_payloads(
                       [](const RawFieldDescriptor& f) { return f.nullable; }));
     const bool has_nullable_fields = nullable_field_count > 0U;
     if (has_nullable_fields) {
+        // The VFP descriptor stores this bitmap width in one byte. Reject a
+        // caller schema that needs more than 255 bytes before narrowing or
+        // preparing any DBF/FPT output; otherwise 256 wraps to zero and
+        // silently drops every input NULL flag.
+        const std::size_t required_bitmap_bytes = nullable_field_count / 8U +
+            ((nullable_field_count % 8U) == 0U ? 0U : 1U);
+        if (required_bitmap_bytes > std::numeric_limits<std::uint8_t>::max()) {
+            return {
+                .ok = false,
+                .error = dbf_table_text("Vfp.DbfTable.Error.NullFlagsBitmapInvalid"),
+                .record_count = records.size()
+            };
+        }
         const std::uint8_t null_flags_length =
-            static_cast<std::uint8_t>((nullable_field_count + 7U) / 8U);
+            static_cast<std::uint8_t>(required_bitmap_bytes);
         raw_fields.push_back({
             .name = dbf_null_flags_field_name,
             .type = dbf_null_flags_field_type,

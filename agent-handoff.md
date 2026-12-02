@@ -1,69 +1,58 @@
 # Agent Handoff
 
-## Active slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
+## Active slice — DBF `_NullFlags` writer bitmap capacity (#7235)
 
-Issue #7372 is open, owner-authored, and `agent-approved`. PR #7375 is open at
-`https://github.com/rhamenator/Project-Copperfin/pull/7375` from
-`fix/dbf-nullflags-mutation-7372` to `main`, based on
-`1e4d2e41ee8094c9a9a420f27155b15863710538`. Copilot's review of code head
-`a98b2549dc62d9dfcdcc02eafaa3d18c6b579a78` identified missing validation at
-staged append/reorder and schema-rewrite boundaries. Signed+DCO fix commit
-`8b3352fd25f0265a901789fbfcb5716323a8854b` adds those checks and regressions;
-the finding was answered and its review thread resolved. Codex reviewed the
-previous head `fc90d0b69f23ca4b12c43e437e799f9b0757e812` with no findings. At
-the first post-fix snapshot, Codex review of `8b3352f` was running and required
-checks had no failures but remained in progress. This handoff checkpoint will
-advance the PR head; derive the next exact SHA from PR metadata and require
-fresh review and hosted checks for it.
+Issue #7235 is open, owner-authored, and `agent-approved`. Work in
+`/home/rich/.codex/worktrees/dbf-nullflags-width-7235/Project-Copperfin` on
+`fix/nullflags-width-7235`, based on
+`fe9a82b5c06e411ac5d523212ee8ba8f18abeffd`. The preceding slice, issue #7372
+/ PR #7375, merged at `fe9a82b5c06e411ac5d523212ee8ba8f18abeffd` from reviewed
+exact head `d847ef5254170a9504122a183212947fea108129`; all required hosted checks
+passed, the exact-head Codex review found no major issues, all conversations
+were resolved, and #7372 is closed. The primary checkout is synchronized to
+that merge; its unrelated untracked owner assets remain untouched.
 
-Scope: mutation preflight must reject a missing `_NullFlags` descriptor when
-nullable fields exist, an undersized bitmap, or a bitmap extending beyond the
-declared record. Both targeted and full-rewrite mutation APIs must return the
-existing structured `Vfp.DbfTable.Error.NullFlagsBitmapInvalid` error before
-writing, preserving DBF bytes exactly. Add synthetic regressions for absent,
-zero-length, short nonzero, and out-of-record cases; cover setting and clearing
-NULL where applicable. Keep duplicate/overlap ownership in #6094 and parser
-compatibility in #7226; make no malformed-file VFP9 compatibility claim.
+Issue #7235 documents an owner-reported 2,041-nullable-field reproduction:
+the writer narrows the required 256-byte `_NullFlags` bitmap width to one byte,
+wraps it to zero, and loses input NULLs. The retained harness is
+`/home/rich/.codex/defect-discovery/project-copperfin/probes/dbf-nullflags-uint8-wrap-20261031/`.
+Scope: reject a bitmap width over 255 bytes before narrowing or producing
+DBF/FPT output; verify a 2,040-field/255-byte positive control, rejected
+2,041-field creation with no sidecars, and schema-rewrite rejection preserving
+original bytes. Keep reader malformed-bitmap handling (#7226), mutation-time
+validation (#7372), and descriptor ownership (#6094) separate. Do not infer
+VFP9 support for schemas its one-byte bitmap descriptor cannot represent.
 Hazard: `HZ-data-corruption-01`.
 
-Implementation is present in `src/vfp/dbf_table.cpp`; focused regressions in
-`tests/test_dbf_null_hardening.cpp` cover absent, zero, short nonzero, and
-out-of-record bitmaps with two-record synthetic DBFs; targeted and full-rewrite
-set/clear mutations; staged append/reorder; schema rewrite from a missing-
-bitmap table; byte-for-byte preservation; and a reachable missing-bitmap PRG
-mutation. Traceability row `RQ-CF-DBF-NULLFLAGS-MUTATION-001` and
-`changelog.d/2026-12-01-7372-nullflags-mutation-bounds.md` cover these paths.
-GNU 15.2 Debug build and focused CTest `test_dbf_null_hardening` pass after the
-review fix. The four-test local gate
-`test_dbf_null_hardening`, `test_dbf_table`, `test_vfp_assets`, and
-`test_prg_engine_table_mutation` passes 4/4. Contributor-signoff, changelog
-fragment, and native-test-isolation contracts pass. The issue-intake and safety
-traceability workflow contracts could not run because this host's `/snap/bin/pwsh`
-fails at startup with `snap-confine ... cap_dac_override not found`; these are
-environment-blocked, not project assertion failures. `git diff --check` and
-`python3 scripts/assemble_changelog.py --check` pass. Exact-head local output is
-retained at `/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutation/`;
-it records the implementation head `8e9471d1fdf496e09fd7a02901b6f3e2999d0bbe`.
-PR description is retained at
-`/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutation/pr-description.md`
-(SHA-256 `01b2f8c239408d5d9ba9daac2e79fa87b71f19082a1518f3976d72f64e86cb73`).
-NEXT: push this handoff checkpoint, then inspect Codex review and all required
-hosted checks at the resulting exact head; address actionable findings and
-merge only after clean review, resolved conversations, and strict-green checks.
+The centralized writer guard and boundary regression are implemented.
+`RQ-CF-DBF-NULLFLAGS-CAPACITY-001` is recorded in the traceability matrix and
+`changelog.d/2026-12-02-7235-nullflags-writer-capacity.md` is present. GNU 15.2
+Debug build `issue-7235-nullflags-width` passes CTest
+`test_dbf_null_hardening`, `test_dbf_table`, and `test_vfp_assets` (3/3); the
+changelog assembly check validates 315 fragments and `git diff --check` passes.
+Contributor-signoff, changelog-fragment, and native-test-isolation contracts
+also pass. The local safety traceability workflow contract is blocked before
+its assertions because `/snap/bin/pwsh` cannot start under snap-confine
+(`cap_dac_override` unavailable); hosted safety and native checks remain
+required.
+Retain exact-head output under
+`/mnt/build-artifacts/copperfin/evidence/issue-7235-nullflags-writer-capacity/`.
+Detailed pre-review output, the diff hash, and exact commands are recorded in
+`prereview.md` and adjacent logs at that evidence path. NEXT: commit signed+DCO,
+push, open a PR, request Codex review on its exact head, and require green
+hosted checks and resolved review conversations before merge.
 
-Earlier local cross-runtime probes reported localization assertions failing
-under Mono and a Windows command-wrapper percent-path assertion failure. They
-remain unverified findings, not confirmed product defects. A later
-`SmokeStandaloneStudio` portable UI run on PR #7248's then-exact head
-`197118cf12c1b1ee105486518d2b24d37997b4fb` passed all selected UI smoke tests
-under Mono; it did not exercise the separate failing probes. Defer triage until
-the active #7372 slice completes.
+## Last shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
-Preserve foreign canonical untracked `AGENTS.md`, `corpus/`,
-`docs/vm-gui-control.md`, `.agent-channel/messages/376cda17-205d-4f9f-92e3-4f6413b468ad.json`,
-Python caches, all unrelated worktrees/stashes, and existing evidence.
+PR #7375 merged to `main` at
+`fe9a82b5c06e411ac5d523212ee8ba8f18abeffd` from signed, DCO-compliant exact
+head `d847ef5254170a9504122a183212947fea108129`. Codex reviewed that exact head
+and reported no major issues; every required hosted check passed and the
+Copilot review thread was resolved. Issue #7372 is closed. Focused test and
+review evidence remain at
+`/mnt/build-artifacts/copperfin/evidence/issue-7372-nullflags-mutation/`.
 
-## Last shipped slice — VFP9 CDX tag and order evidence (#7353)
+## Earlier shipped slice — VFP9 CDX tag and order evidence (#7353)
 
 PR #7353 merged at f13f960e863ea3c1860b564d057827b214864b72 from exact head
 d5bb564e9e877b774da0e021b5a4caec58689d05; required checks passed, Codex
