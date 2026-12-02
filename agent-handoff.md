@@ -1,78 +1,46 @@
 # Agent Handoff
 
-## Active slice — DBF `_NullFlags` writer bitmap capacity (#7235)
+## Last shipped slice — DBF `_NullFlags` writer bitmap capacity (#7235)
 
-Issue #7235 is open, owner-authored, and `agent-approved`. Work in
-`/home/rich/.codex/worktrees/dbf-nullflags-width-7235/Project-Copperfin` on
-`fix/nullflags-width-7235`, based on
-`fe9a82b5c06e411ac5d523212ee8ba8f18abeffd`. The preceding slice, issue #7372
-/ PR #7375, merged at `fe9a82b5c06e411ac5d523212ee8ba8f18abeffd` from reviewed
-exact head `d847ef5254170a9504122a183212947fea108129`; all required hosted checks
-passed, the exact-head Codex review found no major issues, all conversations
-were resolved, and #7372 is closed. The primary checkout is synchronized to
-that merge; its unrelated untracked owner assets remain untouched.
+Issue #7235 is closed. PR #7376 merged into `main` at
+`84a3520db70326929e2bb7c5f3e3e102622ed3f4` from signed+DCO exact head
+`c18048942c56da23dc440f96abde2d4981d86d63`. Codex reviewed that exact head
+without findings; every required hosted check passed; the sole review thread is
+resolved. The primary checkout fast-forwarded to the merge and retains its
+unrelated untracked owner assets.
 
-Issue #7235 documents an owner-reported 2,041-nullable-field reproduction:
-the writer narrows the required 256-byte `_NullFlags` bitmap width to one byte,
-wraps it to zero, and loses input NULLs. The retained harness is
-`/home/rich/.codex/defect-discovery/project-copperfin/probes/dbf-nullflags-uint8-wrap-20261031/`.
-Scope: reject a bitmap width over 255 bytes before narrowing or producing
-DBF/FPT output; verify a 2,040-field/255-byte positive control, rejected
-2,041-field creation with no sidecars, and schema-rewrite rejection preserving
-original bytes. Keep reader malformed-bitmap handling (#7226), mutation-time
-validation (#7372), and descriptor ownership (#6094) separate. Do not infer
-VFP9 support for schemas its one-byte bitmap descriptor cannot represent.
-Hazard: `HZ-data-corruption-01`.
+The writer now rejects `_NullFlags` bitmaps wider than 255 bytes before
+narrowing or producing DBF/FPT output. The owner-reported 2,041-field harness
+is at `/home/rich/.codex/defect-discovery/project-copperfin/probes/dbf-nullflags-uint8-wrap-20261031/`.
+Tests verify the 2,040-field/255-byte positive boundary, rejection of 2,041
+nullable fields without output files, and schema-rewrite rejection without
+changing original bytes. Keep malformed-reader bitmap handling (#7226),
+mutation-time validation (#7372), and descriptor ownership (#6094) separate;
+do not infer VFP9 support for schemas its one-byte bitmap descriptor cannot
+represent. Requirement
+`RQ-CF-DBF-NULLFLAGS-CAPACITY-001` and hazard `HZ-data-corruption-01` are in the
+traceability matrix. The localized capacity diagnostic is present in all five
+catalogs. New locale review-ledger entries are accurately marked unreviewed
+(en-GB untriaged; es-419 and pt-BR candidate). The initial CI failure from
+missing ledger records is resolved; the fresh Linux, macOS, and Windows native
+checks, including aggregate shard coverage, passed.
 
-PR #7376 is open from `fix/nullflags-width-7235`. The source/test revision
-`c3832cdf1170990567398c55a17cae9b57a31800` addressed Copilot's capacity-specific
-diagnostic finding; the follow-up CI metadata fix is signed+DCO commit
-`e3668e557ffc7c4eb9f5a7e4aba38c5abdbb4e0a`. Three locale review ledgers add
-only `Vfp.DbfTable.Error.NullFlagsBitmapCapacityExceeded`, preserving original
-formatting and every prior record. The en-GB record is untriaged/unreviewed;
-es-419 and pt-BR are candidate/unreviewed. Do not claim these strings were
-reviewed.
-
-The prior exact-head Codex review at `ed97667f93ad75e5bf86acfe9a956fc1489d0489`
-was clean, but it does not qualify the updated tree. A new Codex review was
-requested after pushing the ledger fix; the final handoff-only update below
-will advance the head again, so refresh the review request for the resulting
-head. Fresh hosted checks are required. At the next scheduled turn, inspect the
-live PR head, exact-head Codex review receipt/findings, required check states,
-and review conversations; do not merge until all gates pass. CI failures at
-the earlier head were traced to missing ledger entries: Linux GCC and macOS
-Clang failed `test_locale_review_status`; Windows shard 1 failed that same
-test, and the aggregate inventory gate failed secondarily because its
-post-execution inventory was absent. Windows shards 2/3 and other completed
-checks passed. Failure logs and focused verification are retained in the
-evidence directory below. Continue #7235 only.
-The centralized writer guard and boundary regression are implemented.
-`RQ-CF-DBF-NULLFLAGS-CAPACITY-001` is recorded in the traceability matrix and
-`changelog.d/2026-12-02-7235-nullflags-writer-capacity.md` is present. GNU 15.2
-Debug build `issue-7235-nullflags-width` passes CTest
-`test_dbf_null_hardening`, `test_dbf_table`, and `test_vfp_assets` (3/3); the
-changelog assembly check validates 315 fragments and `git diff --check` passes.
-Contributor-signoff, changelog-fragment, and native-test-isolation contracts
-also pass. The local safety traceability workflow contract is blocked before
-its assertions because `/snap/bin/pwsh` cannot start under snap-confine
-(`cap_dac_override` unavailable); hosted safety and native checks remain
-required.
-Retain exact-head output under
+Retained implementation and CI evidence:
 `/mnt/build-artifacts/copperfin/evidence/issue-7235-nullflags-writer-capacity/`.
-Original exact-head results and the PR checkpoint are recorded in
-`prereview.md`, adjacent logs, and `pr-state.md` at that evidence path. NEXT:
-the localized revision builds; `test_dbf_null_hardening`, `test_dbf_table`, and
-`test_vfp_assets` plus contributor-signoff, changelog-fragment, and
-native-test-isolation contracts pass 6/6. `scripts/assemble_changelog.py
---check` validates 315 fragments. Signed+DCO commit
-`c3832cdf1170990567398c55a17cae9b57a31800` addresses Copilot's finding; the
-review thread was replied to and resolved. Codex review was requested again
-for that exact code head, and new hosted checks are running. This handoff
-checkpoint itself will advance the PR head, so request a fresh Codex review
-after pushing it and require all checks/conversations on the final head before
-merge. Until then, continue #7235 only; do not select another issue.
+The merged change is recorded in
+`changelog.d/2026-12-02-7235-nullflags-writer-capacity.md`.
 
-## Last shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
+## Next work selection
+
+No implementation slice is active. At the next scheduled selection point,
+refresh origin and live issue metadata, admit only owner-authored open issues
+with `agent-approved` or a direct owner instruction, rank by dependency reach,
+and prioritize verified defects that block reproducing demonstrated promo-video
+behavior on a clean public-main build. Preserve the exact evidence and do not
+claim behavior beyond the real VFP9 recording. Keep the primary checkout on
+`main`; start the next bounded slice in its own worktree.
+
+## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
 PR #7375 merged to `main` at
 `fe9a82b5c06e411ac5d523212ee8ba8f18abeffd` from signed, DCO-compliant exact
