@@ -53,10 +53,13 @@ Original exact-head results and the PR checkpoint are recorded in
 the localized revision builds; `test_dbf_null_hardening`, `test_dbf_table`, and
 `test_vfp_assets` plus contributor-signoff, changelog-fragment, and
 native-test-isolation contracts pass 6/6. `scripts/assemble_changelog.py
---check` validates 315 fragments. NEXT: commit this review fix signed+DCO,
-push, request Codex review on the new exact head, resolve the addressed review
-conversation, and wait for all required checks before merge. The previous-head
-CI results do not qualify after this change.
+--check` validates 315 fragments. Signed+DCO commit
+`c3832cdf1170990567398c55a17cae9b57a31800` addresses Copilot's finding; the
+review thread was replied to and resolved. Codex review was requested again
+for that exact code head, and new hosted checks are running. This handoff
+checkpoint itself will advance the PR head, so request a fresh Codex review
+after pushing it and require all checks/conversations on the final head before
+merge. Until then, continue #7235 only; do not select another issue.
 
 ## Last shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
