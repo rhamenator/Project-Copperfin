@@ -30,6 +30,68 @@
             return paths;
         }
 
+        bool restore_transaction_file_from_backup(
+            const std::filesystem::path &backup,
+            const std::filesystem::path &original,
+            std::error_code &restore_error)
+        {
+            std::error_code status_error;
+            const std::filesystem::file_status original_status =
+                std::filesystem::symlink_status(original, status_error);
+            if (status_error && status_error != std::errc::no_such_file_or_directory)
+            {
+                restore_error = status_error;
+                return false;
+            }
+
+            const bool original_exists = !status_error && std::filesystem::exists(original_status);
+            const bool original_is_regular = original_exists && std::filesystem::is_regular_file(original_status);
+            if (original_exists && !original_is_regular)
+            {
+                restore_error = std::make_error_code(std::errc::operation_not_permitted);
+                return false;
+            }
+
+            bool remove_temporary_write = false;
+            if (original_is_regular)
+            {
+                const std::filesystem::perms original_permissions = original_status.permissions();
+                remove_temporary_write =
+                    (original_permissions & std::filesystem::perms::owner_write) == std::filesystem::perms::none;
+                if (remove_temporary_write)
+                {
+                    std::filesystem::permissions(
+                        original,
+                        std::filesystem::perms::owner_write,
+                        std::filesystem::perm_options::add,
+                        restore_error);
+                    if (restore_error)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            std::filesystem::copy_file(
+                backup, original, std::filesystem::copy_options::overwrite_existing, restore_error);
+            const bool copied = !restore_error;
+
+            if (remove_temporary_write)
+            {
+                std::error_code permission_restore_error;
+                std::filesystem::permissions(
+                    original,
+                    std::filesystem::perms::owner_write,
+                    std::filesystem::perm_options::remove,
+                    permission_restore_error);
+                if (!restore_error && permission_restore_error)
+                {
+                    restore_error = permission_restore_error;
+                }
+            }
+            return copied && !restore_error;
+        }
+
         bool replay_transaction_journal_state(TransactionJournalState &state)
         {
             if (state.resolved)
@@ -73,8 +135,7 @@
                     }
                     if (!copy_error)
                     {
-                        std::filesystem::copy_file(
-                            backup, original, std::filesystem::copy_options::overwrite_existing, copy_error);
+                        (void)restore_transaction_file_from_backup(backup, original, copy_error);
                     }
                     if (copy_error)
                     {

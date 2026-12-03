@@ -1358,6 +1358,77 @@ void test_transaction_writable_backup_from_read_only_companion() {
     fs::remove_all(dir, ignored);
 }
 
+void test_transaction_rollback_restores_read_only_companion_and_allows_later_writes() {
+    const fs::path dir = fresh_dir("read_only_companion_rollback");
+    const fs::path runtime_temp = dir / "runtime_temp";
+    fs::create_directories(runtime_temp);
+    const fs::path setup_script = dir / "script" / "setup.prg";
+    write_text(setup_script,
+        "CREATE TABLE notes (NAME C(12) NULL)\n"
+        "APPEND BLANK\nREPLACE NAME WITH 'original'\n"
+        "USE\nRETURN\n");
+    {
+        auto setup_options = make_runtime_session_options(setup_script.string(), dir.string(), false);
+        setup_options.temp_directory = runtime_temp.string();
+        auto setup_session = copperfin::runtime::PrgRuntimeSession::create(setup_options);
+        const auto setup_state = setup_session.run(copperfin::runtime::DebugResumeAction::continue_run);
+        expect(setup_state.completed, "read-only rollback: fixture setup should complete: " + setup_state.message);
+    }
+
+    const fs::path companion = dir / "notes.fpt";
+    write_text(companion, "read-only-companion");
+    std::error_code permission_error;
+    fs::permissions(companion, fs::perms::owner_read, fs::perm_options::replace, permission_error);
+    expect(!permission_error, "read-only rollback: set companion read-only: " + permission_error.message());
+
+    const fs::path rollback_script = dir / "script" / "rollback.prg";
+    write_text(rollback_script,
+        "USE notes\n"
+        "BEGIN TRANSACTION\n"
+        "REPLACE NAME WITH 'rolled-back'\n"
+        "ROLLBACK\n"
+        "USE\nUSE notes\n"
+        "STRTOFILE(ALLTRIM(NAME), 'rollback-result.txt')\n"
+        "USE\nRETURN\n");
+    auto rollback_options = make_runtime_session_options(rollback_script.string(), dir.string(), false);
+    rollback_options.temp_directory = runtime_temp.string();
+    auto rollback_session = copperfin::runtime::PrgRuntimeSession::create(rollback_options);
+    const auto rollback_state = rollback_session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(rollback_state.completed,
+        "read-only rollback: rollback must restore a read-only companion without leaving a replayable journal: " +
+            rollback_state.message);
+    expect(read_text(dir / "rollback-result.txt") == "original",
+        "read-only rollback: table data should return to its pre-transaction value");
+    expect(read_text(companion) == "read-only-companion",
+        "read-only rollback: companion bytes should return to their pre-transaction value");
+    expect((fs::status(companion).permissions() & fs::perms::owner_write) == fs::perms::none,
+        "read-only rollback: original owner-read-only permission must be restored");
+    expect(find_journal_backup(runtime_temp / "transactions").empty(),
+        "read-only rollback: successful restoration must remove the replayable transaction journal");
+
+    const fs::path newer_script = dir / "script" / "newer.prg";
+    write_text(newer_script, "USE notes\nREPLACE NAME WITH 'newer-work'\nUSE\nRETURN\n");
+    auto newer_options = make_runtime_session_options(newer_script.string(), dir.string(), false);
+    newer_options.temp_directory = runtime_temp.string();
+    auto newer_session = copperfin::runtime::PrgRuntimeSession::create(newer_options);
+    const auto newer_state = newer_session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(newer_state.completed, "read-only rollback: later write should complete: " + newer_state.message);
+    const fs::path verify_script = dir / "script" / "verify.prg";
+    write_text(verify_script,
+        "USE notes\nSTRTOFILE(ALLTRIM(NAME), 'verify.txt')\nUSE\nRETURN\n");
+    auto verify_options = make_runtime_session_options(verify_script.string(), dir.string(), false);
+    verify_options.temp_directory = runtime_temp.string();
+    auto verify_session = copperfin::runtime::PrgRuntimeSession::create(verify_options);
+    const auto verify_state = verify_session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(verify_state.completed, "read-only rollback: restart verification should complete: " + verify_state.message);
+    expect(read_text(dir / "verify.txt") == "newer-work",
+        "read-only rollback: a completed recovery must not replay its pre-image over later writes");
+
+    std::error_code ignored;
+    fs::permissions(companion, fs::perms::owner_write, fs::perm_options::add, ignored);
+    fs::remove_all(dir, ignored);
+}
+
 void test_command_undo_backups_do_not_keep_the_superseded_value() {
     const fs::path dir = fresh_dir("undo_backup");
     const fs::path runtime_temp = dir / "runtime_temp";
@@ -1664,6 +1735,7 @@ int main() {
     test_transaction_cleanup_failure_cannot_replay_wiped_preimage();
     test_transaction_retirement_failure_does_not_replay_resolved_journal();
     test_transaction_writable_backup_from_read_only_companion();
+    test_transaction_rollback_restores_read_only_companion_and_allows_later_writes();
     test_a_block_referenced_by_a_wide_pointer_is_not_scrubbed();
     test_an_inflated_fpt_block_length_does_not_reach_other_blocks();
     test_secure_clear_zero_fills_buffers();
