@@ -798,12 +798,61 @@ namespace copperfin::runtime
         struct TransactionJournalState
         {
             int level = 0;
+            bool resolved = false;
             std::filesystem::path root_path;
             std::filesystem::path journal_path;
             std::string command_label;
             std::map<std::string, TransactionJournalFileEntry> tracked_files;
             std::map<std::string, VerifiedFileByteOverrideSnapshot> verified_byte_overrides;
         };
+
+        bool persist_transaction_journal_resolution(TransactionJournalState &state)
+        {
+            if (state.root_path.empty())
+            {
+                state.resolved = true;
+                return true;
+            }
+            const std::filesystem::path marker = state.root_path / "resolved";
+            std::error_code error;
+            if (std::filesystem::exists(marker, error))
+            {
+                if (error)
+                {
+                    return false;
+                }
+                std::ifstream input(marker, std::ios::binary);
+                std::string contents;
+                std::getline(input, contents);
+                if (!input || contents != "RESOLVED\t1")
+                {
+                    return false;
+                }
+                state.resolved = true;
+                return true;
+            }
+            if (error)
+            {
+                return false;
+            }
+
+            static std::atomic<unsigned long long> resolution_nonce{0ULL};
+            const std::filesystem::path pending = state.root_path /
+                ("resolved.pending." + std::to_string(resolution_nonce.fetch_add(1ULL, std::memory_order_relaxed)));
+            if (!copperfin::platform::write_new_durable_file(pending, "RESOLVED\t1\n"))
+            {
+                return false;
+            }
+            std::filesystem::rename(pending, marker, error);
+            if (error)
+            {
+                std::error_code remove_error;
+                std::filesystem::remove(pending, remove_error);
+                return false;
+            }
+            state.resolved = true;
+            return true;
+        }
 
         // A journal's on-disk backups hold whole-table pre-images, and a verified-byte session also keeps
         // admitted file bytes in memory; both can hold a value a REPLACE ... WITH .NULL. superseded.
@@ -813,11 +862,21 @@ namespace copperfin::runtime
             const std::filesystem::path &quarantine_directory,
             std::vector<RuntimeEvent> *runtime_events)
         {
+            if (!persist_transaction_journal_resolution(state))
+            {
+                return false;
+            }
             const security::SecureRetireResult retired = security::secure_retire_tree(
                 state.root_path, quarantine_directory);
             if (!retired.retired)
             {
-                return false;
+                if (runtime_events != nullptr)
+                {
+                    runtime_events->push_back({.category = "runtime.transaction.cleanup_pending",
+                                               .detail = copperfin::platform::path_to_utf8_string(state.root_path),
+                                               .location = {}});
+                }
+                return true;
             }
             if (!retired.removed)
             {
@@ -10475,6 +10534,10 @@ namespace copperfin::runtime
                 }
 
                 const ExecutionOutcome outcome = execute_current_statement();
+                if (transaction_recovery_blocked)
+                {
+                    return finalize_pause_state(DebugPauseReason::error, last_error_message);
+                }
                 if (!outcome.ok)
                 {
                     resume_skip_breakpoint_location.reset();

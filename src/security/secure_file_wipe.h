@@ -63,20 +63,11 @@ inline bool inspect_handle(OpenFile& file) noexcept {
     return true;
 }
 
+inline bool open_file(const std::filesystem::path& path, OpenFile& result) noexcept;
+
 inline bool validate_named_file(const OpenFile& file) noexcept {
-    if (!inspect_handle(file)) {
-        return false;
-    }
-    copperfin::platform::ScopedHandle path_handle(::CreateFileW(
-        file.path.c_str(), FILE_READ_ATTRIBUTES,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
-    BY_HANDLE_FILE_INFORMATION path_identity{};
-    return path_handle.valid() &&
-        ::GetFileInformationByHandle(path_handle.get(), &path_identity) != 0 &&
-        same_file_identity(file.identity, path_identity) &&
-        (path_identity.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == 0U &&
-        path_identity.nNumberOfLinks == 1U;
+    OpenFile current;
+    return open_file(file.path, current) && same_file_identity(file.identity, current.identity);
 }
 
 inline bool open_file(const std::filesystem::path& path, OpenFile& result) noexcept {

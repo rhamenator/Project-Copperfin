@@ -30,8 +30,21 @@
             return paths;
         }
 
-        bool replay_transaction_journal_state(const TransactionJournalState &state)
+        bool replay_transaction_journal_state(TransactionJournalState &state)
         {
+            if (state.resolved)
+            {
+                const security::SecureRetireResult retired = security::secure_retire_tree(
+                    state.root_path, runtime_temp_directory / "retired_journals");
+                if (!retired.retired || !retired.removed)
+                {
+                    events.push_back({.category = "runtime.transaction.cleanup_pending",
+                                      .detail = copperfin::platform::path_to_utf8_string(
+                                          retired.retained_path.empty() ? state.root_path : retired.retained_path),
+                                      .location = {}});
+                }
+                return true;
+            }
             bool ok = true;
             for (const auto &[key, entry] : state.tracked_files)
             {
@@ -100,16 +113,22 @@
                 }
             }
 
-            // Restoration must complete before retiring the journal. Once
-            // moved out of the replay directory, cleanup failure cannot cause
-            // a later startup to overwrite newer work with this pre-image.
+            // Record the completed rollback before retirement. If quarantine
+            // cannot be created, startup must still know not to replay this
+            // already-applied pre-image over later writes.
+            if (ok && !persist_transaction_journal_resolution(state))
+            {
+                ok = false;
+            }
             if (ok)
             {
                 const security::SecureRetireResult retired = security::secure_retire_tree(
                     state.root_path, runtime_temp_directory / "retired_journals");
                 if (!retired.retired)
                 {
-                    ok = false;
+                    events.push_back({.category = "runtime.transaction.cleanup_pending",
+                                      .detail = copperfin::platform::path_to_utf8_string(state.root_path),
+                                      .location = {}});
                 }
                 else if (!retired.removed)
                 {
@@ -152,6 +171,29 @@
             state = TransactionJournalState{};
             state.root_path = journal_path.parent_path();
             state.journal_path = journal_path;
+
+            std::error_code resolution_error;
+            const std::filesystem::path resolved_marker = state.root_path / "resolved";
+            if (std::filesystem::exists(resolved_marker, resolution_error))
+            {
+                if (resolution_error)
+                {
+                    return false;
+                }
+                std::ifstream marker(resolved_marker, std::ios::binary);
+                std::string marker_contents;
+                std::getline(marker, marker_contents);
+                if (!marker || marker_contents != "RESOLVED\t1")
+                {
+                    return false;
+                }
+                state.resolved = true;
+                return true;
+            }
+            if (resolution_error)
+            {
+                return false;
+            }
 
             bool saw_version = false;
             bool saw_level = false;
@@ -254,11 +296,15 @@
                     continue;
                 }
 
+                const bool was_resolved = state.resolved;
                 if (replay_transaction_journal_state(state))
                 {
-                    events.push_back({.category = "runtime.transaction.replay",
-                                      .detail = copperfin::platform::path_to_utf8_string(journal_path),
-                                      .location = {}});
+                    if (!was_resolved)
+                    {
+                        events.push_back({.category = "runtime.transaction.replay",
+                                          .detail = copperfin::platform::path_to_utf8_string(journal_path),
+                                          .location = {}});
+                    }
                 }
             }
         }

@@ -1156,6 +1156,15 @@ void test_transaction_and_command_undo_retire_journal_on_hardlink_rejection() {
                     const fs::path retired_backup = find_journal_backup(runtime_temp / "retired_journals");
                     expect(!retired_backup.empty() && fs::exists(retired_backup),
                         mode + ": rejected wipe must retain the retired pre-image outside the replay directory");
+                    if (!retired_backup.empty()) {
+                        const std::string retained_preimage = slurp(retired_backup);
+                        expect(!retained_preimage.empty() &&
+                                   std::any_of(retained_preimage.begin(), retained_preimage.end(),
+                                       [](char value) { return value != '\0'; }),
+                            mode + ": rejected wipe must retain the original pre-image bytes for manual recovery");
+                    }
+                    expect(!fs::exists(backup),
+                        mode + ": the exact completed journal must leave its replay directory");
                     const std::string expected_value = mode == "transaction" ? "NULL" : "original";
                     expect(read_text(dir / "transaction-result.txt") == expected_value,
                         mode + ": the live table must reflect the completed commit or undo");
@@ -1185,6 +1194,61 @@ void test_transaction_and_command_undo_retire_journal_on_hardlink_rejection() {
         std::error_code ignored;
         fs::remove_all(dir, ignored);
     }
+}
+
+void test_transaction_retirement_failure_does_not_replay_resolved_journal() {
+    const fs::path dir = fresh_dir("journal_retirement_blocked");
+    const fs::path runtime_temp = dir / "runtime_temp";
+    fs::create_directories(runtime_temp);
+    // A regular file prevents creation of the quarantine directory while still
+    // allowing the journal itself to record its resolved outcome.
+    write_text(runtime_temp / "retired_journals", "block-quarantine");
+    const fs::path script = dir / "script" / "run.prg";
+    write_text(script,
+        "CREATE TABLE notes (NAME C(12) NULL)\n"
+        "APPEND BLANK\nREPLACE NAME WITH 'original'\n"
+        "USE\nUSE notes\n"
+        "BEGIN TRANSACTION\n"
+        "REPLACE NAME WITH 'committed'\n"
+        "END TRANSACTION\n"
+        "USE\nRETURN\n");
+    auto options = make_runtime_session_options(script.string(), dir.string(), false);
+    options.temp_directory = runtime_temp.string();
+    auto session = copperfin::runtime::PrgRuntimeSession::create(options);
+    const auto committed = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(committed.completed, "blocked retirement: completed commit should not become a rollback: " + committed.message);
+
+    const fs::path journal = find_journal_backup(runtime_temp / "transactions");
+    expect(!journal.empty(), "blocked retirement: unresolved directory should remain for cleanup retry");
+    if (!journal.empty()) {
+        std::ifstream marker(journal.parent_path() / "resolved", std::ios::binary);
+        std::string marker_contents;
+        std::getline(marker, marker_contents);
+        expect(marker && marker_contents == "RESOLVED\t1",
+            "blocked retirement: journal must durably record its completed outcome before retirement");
+    }
+
+    const fs::path newer_script = dir / "script" / "newer.prg";
+    write_text(newer_script, "USE notes\nREPLACE NAME WITH 'newer-work'\nUSE\nRETURN\n");
+    auto newer_options = make_runtime_session_options(newer_script.string(), dir.string(), false);
+    newer_options.temp_directory = runtime_temp.string();
+    auto newer_session = copperfin::runtime::PrgRuntimeSession::create(newer_options);
+    const auto newer_state = newer_session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(newer_state.completed, "blocked retirement: later unrelated startup/write should proceed: " + newer_state.message);
+
+    const fs::path verify_script = dir / "script" / "verify.prg";
+    write_text(verify_script,
+        "USE notes\nSTRTOFILE(ALLTRIM(NAME), 'verify.txt')\nUSE\nRETURN\n");
+    auto verify_options = make_runtime_session_options(verify_script.string(), dir.string(), false);
+    verify_options.temp_directory = runtime_temp.string();
+    auto verify_session = copperfin::runtime::PrgRuntimeSession::create(verify_options);
+    const auto verified = verify_session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(verified.completed, "blocked retirement: restart verification should complete: " + verified.message);
+    expect(read_text(dir / "verify.txt") == "newer-work",
+        "blocked retirement: resolved pre-image must not overwrite later writes on restart");
+
+    std::error_code ignored;
+    fs::remove_all(dir, ignored);
 }
 
 void test_transaction_cleanup_failure_cannot_replay_wiped_preimage() {
@@ -1278,6 +1342,8 @@ void test_transaction_writable_backup_from_read_only_companion() {
             "read-only companion must not cause a completed table transaction to roll back");
         expect(read_text(dir / "notes.fpt") == "read-only-companion",
             "making a backup writable must not alter its read-only source companion");
+        expect(find_journal_backup(runtime_temp / "retired_journals").empty(),
+            "read-only companion: successful cleanup must remove the retired backup, proving it was writable");
     }
     std::error_code ignored;
     fs::permissions(dir / "notes.fpt", fs::perms::owner_write, fs::perm_options::add, ignored);
@@ -1575,6 +1641,7 @@ int main() {
     test_secure_remove_tree_deletes_files_and_never_follows_symlinks();
     test_transaction_and_command_undo_retire_journal_on_hardlink_rejection();
     test_transaction_cleanup_failure_cannot_replay_wiped_preimage();
+    test_transaction_retirement_failure_does_not_replay_resolved_journal();
     test_transaction_writable_backup_from_read_only_companion();
     test_a_block_referenced_by_a_wide_pointer_is_not_scrubbed();
     test_an_inflated_fpt_block_length_does_not_reach_other_blocks();
