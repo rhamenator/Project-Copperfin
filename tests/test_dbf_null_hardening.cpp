@@ -1118,15 +1118,23 @@ void test_transaction_and_command_undo_retire_journal_on_hardlink_rejection() {
                 "USE\nRETURN\n";
             pause_line = 8U;
         } else {
-            body =
+            const fs::path setup_script = dir / "script" / "setup.prg";
+            write_text(setup_script,
                 "CREATE TABLE notes (NAME C(12) NULL)\n"
                 "APPEND BLANK\nREPLACE NAME WITH 'original'\n"
-                "USE\nUSE notes\n"
+                "USE\nRETURN\n");
+            auto setup_options = make_runtime_session_options(setup_script.string(), dir.string(), false);
+            setup_options.temp_directory = runtime_temp.string();
+            auto setup_session = copperfin::runtime::PrgRuntimeSession::create(setup_options);
+            const auto setup_state = setup_session.run(copperfin::runtime::DebugResumeAction::continue_run);
+            expect(setup_state.completed, "command-undo: fixture setup should complete: " + setup_state.message);
+            body =
+                "USE notes\n"
                 "REPLACE NAME WITH 'replacement'\n"
                 "UNDO\nUSE\nUSE notes\n"
                 "STRTOFILE(ALLTRIM(NAME), 'transaction-result.txt')\n"
                 "USE\nRETURN\n";
-            pause_line = 7U;
+            pause_line = 3U;
         }
         write_text(script, body);
         const fs::path outside = dir / "outside-sentinel";
@@ -1440,18 +1448,29 @@ void test_secure_remove_tree_deletes_files_and_never_follows_symlinks() {
         write_text(many_files / ("file-" + std::to_string(index)), "owned-preimage");
     }
     struct rlimit original_limit{};
-    if (::getrlimit(RLIMIT_NOFILE, &original_limit) == 0 && original_limit.rlim_cur > 32U) {
+    const int get_limit_result = ::getrlimit(RLIMIT_NOFILE, &original_limit);
+    expect(get_limit_result == 0, "many-file cleanup test should read the current descriptor limit");
+    if (get_limit_result == 0) {
         struct rlimit constrained_limit = original_limit;
+        bool can_run_many_file_check = true;
+        bool changed_limit = false;
         if (constrained_limit.rlim_cur > 128U) {
             constrained_limit.rlim_cur = 128U;
+            const int set_limit_result = ::setrlimit(RLIMIT_NOFILE, &constrained_limit);
+            expect(set_limit_result == 0, "many-file cleanup test should constrain the descriptor limit");
+            can_run_many_file_check = set_limit_result == 0;
+            changed_limit = set_limit_result == 0;
         }
-        if (::setrlimit(RLIMIT_NOFILE, &constrained_limit) == 0) {
+        if (can_run_many_file_check) {
             const bool removed_many = copperfin::security::secure_remove_tree(many_files);
-            const int restore_result = ::setrlimit(RLIMIT_NOFILE, &original_limit);
-            expect(restore_result == 0, "restore descriptor limit after many-file cleanup test");
             expect(removed_many,
                 "secure_remove_tree should not need one open descriptor per journal file");
-        } else {
+        }
+        if (changed_limit) {
+            const int restore_result = ::setrlimit(RLIMIT_NOFILE, &original_limit);
+            expect(restore_result == 0, "restore descriptor limit after many-file cleanup test");
+        }
+        if (!can_run_many_file_check) {
             std::error_code ignored;
             fs::remove_all(many_files, ignored);
         }
@@ -1464,7 +1483,8 @@ void test_secure_remove_tree_deletes_files_and_never_follows_symlinks() {
     const fs::path hardlink_tree = dir / "hardlink-tree";
     const fs::path outside = dir / "outside-sentinel";
     fs::create_directories(hardlink_tree);
-    write_text(hardlink_tree / "ordinary", "KEEP-OWNED");
+    write_text(hardlink_tree / "aaa-ordinary", "KEEP-OWNED-FIRST");
+    write_text(hardlink_tree / "zzz-ordinary", "KEEP-OWNED-LAST");
     write_text(outside, "DO-NOT-ZERO");
     std::error_code hardlink_error;
     fs::create_hard_link(outside, hardlink_tree / "preimage", hardlink_error);
@@ -1477,7 +1497,8 @@ void test_secure_remove_tree_deletes_files_and_never_follows_symlinks() {
             "rejected secure_remove_tree must retain the journal entry for recovery");
         expect(read_text(outside) == "DO-NOT-ZERO",
             "rejected secure_remove_tree must preserve the exact bytes of the outside alias");
-        expect(read_text(hardlink_tree / "ordinary") == "KEEP-OWNED",
+        expect(read_text(hardlink_tree / "aaa-ordinary") == "KEEP-OWNED-FIRST" &&
+                   read_text(hardlink_tree / "zzz-ordinary") == "KEEP-OWNED-LAST",
             "unsafe-tree preflight must reject before wiping any ordinary file in the same tree");
         expect(fs::hard_link_count(outside) == 2U,
             "rejected secure_remove_tree must not unlink either hard-link name");
