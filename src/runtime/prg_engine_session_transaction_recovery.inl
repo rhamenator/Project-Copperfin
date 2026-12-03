@@ -33,11 +33,12 @@
         bool restore_transaction_file_from_backup(
             const std::filesystem::path &backup,
             const std::filesystem::path &original,
+            const bool allow_temporary_write,
             std::error_code &restore_error)
         {
             std::error_code status_error;
             const std::filesystem::file_status original_status =
-                std::filesystem::symlink_status(original, status_error);
+                std::filesystem::status(original, status_error);
             if (status_error && status_error != std::errc::no_such_file_or_directory)
             {
                 restore_error = status_error;
@@ -52,13 +53,12 @@
                 return false;
             }
 
-            bool remove_temporary_write = false;
-            if (original_is_regular)
+            const std::filesystem::perms original_permissions =
+                original_is_regular ? original_status.permissions() & std::filesystem::perms::mask
+                                    : std::filesystem::perms::unknown;
+            if (allow_temporary_write && original_is_regular)
             {
-                const std::filesystem::perms original_permissions = original_status.permissions();
-                remove_temporary_write =
-                    (original_permissions & std::filesystem::perms::owner_write) == std::filesystem::perms::none;
-                if (remove_temporary_write)
+                if ((original_permissions & std::filesystem::perms::owner_write) == std::filesystem::perms::none)
                 {
                     std::filesystem::permissions(
                         original,
@@ -76,13 +76,13 @@
                 backup, original, std::filesystem::copy_options::overwrite_existing, restore_error);
             const bool copied = !restore_error;
 
-            if (remove_temporary_write)
+            if (original_is_regular)
             {
                 std::error_code permission_restore_error;
                 std::filesystem::permissions(
                     original,
-                    std::filesystem::perms::owner_write,
-                    std::filesystem::perm_options::remove,
+                    original_permissions,
+                    std::filesystem::perm_options::replace,
                     permission_restore_error);
                 if (!restore_error && permission_restore_error)
                 {
@@ -92,12 +92,69 @@
             return copied && !restore_error;
         }
 
+        std::filesystem::path transaction_rollback_intent_path(
+            const TransactionJournalState &state) const
+        {
+            if (state.root_path.empty())
+            {
+                return {};
+            }
+            return state.root_path / "rollback.started";
+        }
+
+        bool persist_transaction_rollback_intent(TransactionJournalState &state)
+        {
+            if (!state.is_transaction_journal || state.root_path.empty())
+            {
+                return true;
+            }
+            const std::filesystem::path marker = transaction_rollback_intent_path(state);
+            std::error_code marker_error;
+            if (std::filesystem::exists(marker, marker_error))
+            {
+                std::ifstream input(marker, std::ios::binary);
+                std::string contents;
+                std::getline(input, contents);
+                state.rollback_started = true;
+                return !marker_error && input && contents == "ROLLBACK_STARTED\t1";
+            }
+            if (marker_error ||
+                !copperfin::platform::write_new_durable_file(marker, "ROLLBACK_STARTED\t1\n"))
+            {
+                return false;
+            }
+            state.rollback_started = true;
+            return true;
+        }
+
         bool replay_transaction_journal_state(TransactionJournalState &state)
         {
+            state.physical_replay_complete = false;
             if (state.resolved)
             {
-                const security::SecureRetireResult retired = security::secure_retire_tree(
-                    state.root_path, runtime_temp_directory / "retired_journals");
+                const std::filesystem::path retired_root = runtime_temp_directory / "retired_journals";
+                const bool already_retired = state.root_path.parent_path().lexically_normal() ==
+                    retired_root.lexically_normal();
+                const security::SecureRetireResult retired = already_retired
+                    ? security::SecureRetireResult{
+                          .retired = true,
+                          .removed = security::secure_remove_tree(state.root_path),
+                          .retained_path = state.root_path}
+                    : security::secure_retire_tree(state.root_path, retired_root);
+                if (retired.removed)
+                {
+                    return true;
+                }
+                if (!retired.retained_path.empty())
+                {
+                    state.root_path = retired.retained_path;
+                }
+                if (!repair_transaction_journal_resolution_marker(state.root_path))
+                {
+                    transaction_recovery_blocked = true;
+                    last_error_message = transaction_journal_replay_message();
+                    return false;
+                }
                 if (!retired.retired || !retired.removed)
                 {
                     events.push_back({.category = "runtime.transaction.cleanup_pending",
@@ -106,6 +163,26 @@
                                       .location = {}});
                 }
                 return true;
+            }
+            if (state.is_transaction_journal)
+            {
+                if (state.resolution_marker_uncertain)
+                {
+                    transaction_recovery_blocked = true;
+                    last_error_message = transaction_journal_replay_message();
+                    return false;
+                }
+                if (!persist_transaction_rollback_intent(state))
+                {
+                    transaction_recovery_blocked = true;
+                    last_error_message = transaction_journal_replay_message();
+                    return false;
+                }
+
+                // Keep the intent and backups beside the journal while restoring.
+                // A failed or interrupted copy is retried before a later script
+                // can run; moving the journal first would leave absolute backup
+                // paths stale if the process stopped between rename and replay.
             }
             bool ok = true;
             for (const auto &[key, entry] : state.tracked_files)
@@ -135,7 +212,8 @@
                     }
                     if (!copy_error)
                     {
-                        (void)restore_transaction_file_from_backup(backup, original, copy_error);
+                        (void)restore_transaction_file_from_backup(
+                            backup, original, state.is_transaction_journal, copy_error);
                     }
                     if (copy_error)
                     {
@@ -174,28 +252,50 @@
                 }
             }
 
-            // Record the completed rollback before retirement. If quarantine
-            // cannot be created, startup must still know not to replay this
-            // already-applied pre-image over later writes.
+            if (ok)
+            {
+                state.physical_replay_complete = true;
+            }
             if (ok && !persist_transaction_journal_resolution(state))
             {
                 ok = false;
             }
             if (ok)
             {
-                const security::SecureRetireResult retired = security::secure_retire_tree(
-                    state.root_path, runtime_temp_directory / "retired_journals");
-                if (!retired.retired)
+                if (state.is_transaction_journal)
                 {
-                    events.push_back({.category = "runtime.transaction.cleanup_pending",
-                                      .detail = copperfin::platform::path_to_utf8_string(state.root_path),
-                                      .location = {}});
+                    const security::SecureRetireResult retired = security::secure_retire_tree(
+                        state.root_path, runtime_temp_directory / "retired_journals");
+                    if (!retired.retained_path.empty())
+                    {
+                        state.root_path = retired.retained_path;
+                        state.journal_path = state.root_path / "journal.log";
+                    }
+                    if (!retired.removed && !repair_transaction_journal_resolution_marker(state.root_path))
+                    {
+                        ok = false;
+                        transaction_recovery_blocked = true;
+                        last_error_message = transaction_journal_replay_message();
+                    }
+                    if (!retired.retired || !retired.removed)
+                    {
+                        events.push_back({.category = "runtime.transaction.cleanup_pending",
+                                          .detail = copperfin::platform::path_to_utf8_string(
+                                              retired.retained_path.empty() ? state.root_path : retired.retained_path),
+                                          .location = {}});
+                    }
                 }
-                else if (!retired.removed)
+                else
                 {
-                    events.push_back({.category = "runtime.transaction.cleanup_pending",
-                                      .detail = copperfin::platform::path_to_utf8_string(retired.retained_path),
-                                      .location = {}});
+                    const security::SecureRetireResult retired = security::secure_retire_tree(
+                        state.root_path, runtime_temp_directory / "retired_journals");
+                    if (!retired.retired || !retired.removed)
+                    {
+                        events.push_back({.category = "runtime.transaction.cleanup_pending",
+                                          .detail = copperfin::platform::path_to_utf8_string(
+                                              retired.retained_path.empty() ? state.root_path : retired.retained_path),
+                                          .location = {}});
+                    }
                 }
             }
             if (ok)
@@ -213,7 +313,10 @@
                 // Do not execute more PRG statements after failed recovery:
                 // a journal that could not be retired might otherwise be
                 // replayed over writes made later in this session.
-                transaction_recovery_blocked = true;
+                if (state.is_transaction_journal)
+                {
+                    transaction_recovery_blocked = true;
+                }
                 last_error_message = transaction_journal_replay_message();
             }
             return ok;
@@ -230,8 +333,34 @@
             }
 
             state = TransactionJournalState{};
+            state.is_transaction_journal = true;
             state.root_path = journal_path.parent_path();
             state.journal_path = journal_path;
+
+            const std::filesystem::path rollback_intent = transaction_rollback_intent_path(state);
+            std::error_code rollback_intent_error;
+            if (std::filesystem::exists(rollback_intent, rollback_intent_error))
+            {
+                std::ifstream marker(rollback_intent, std::ios::binary);
+                std::string marker_contents;
+                std::getline(marker, marker_contents);
+                if (marker && marker_contents == "ROLLBACK_STARTED\t1")
+                {
+                    state.rollback_started = true;
+                    // Continue parsing the journal below: rollback intent
+                    // changes replay policy but does not replace its entries.
+                }
+                else
+                {
+                    state.resolution_marker_uncertain = true;
+                    return true;
+                }
+            }
+            if (rollback_intent_error)
+            {
+                state.resolution_marker_uncertain = true;
+                return true;
+            }
 
             std::error_code resolution_error;
             const std::filesystem::path resolved_marker = state.root_path / "resolved";
@@ -239,21 +368,51 @@
             {
                 if (resolution_error)
                 {
-                    return false;
+                    state.resolution_marker_uncertain = true;
+                    return true;
                 }
                 std::ifstream marker(resolved_marker, std::ios::binary);
                 std::string marker_contents;
                 std::getline(marker, marker_contents);
-                if (!marker || marker_contents != "RESOLVED\t1")
+                if (marker && marker_contents == "RESOLVED\t1")
                 {
-                    return false;
+                    state.resolved = true;
                 }
-                state.resolved = true;
+                else
+                {
+                    state.resolution_marker_uncertain = true;
+                }
                 return true;
             }
             if (resolution_error)
             {
-                return false;
+                state.resolution_marker_uncertain = true;
+                return true;
+            }
+
+            std::error_code pending_scan_error;
+            for (std::filesystem::directory_iterator it(state.root_path, pending_scan_error), end;
+                 !pending_scan_error && it != end;
+                 it.increment(pending_scan_error))
+            {
+                if (!it->path().filename().string().starts_with("resolved.pending."))
+                {
+                    continue;
+                }
+                std::ifstream pending(it->path(), std::ios::binary);
+                std::string pending_contents;
+                std::getline(pending, pending_contents);
+                if (pending && pending_contents == "RESOLVED\t1")
+                {
+                    state.resolved = true;
+                    return true;
+                }
+                state.resolution_marker_uncertain = true;
+            }
+            if (pending_scan_error)
+            {
+                state.resolution_marker_uncertain = true;
+                return true;
             }
 
             bool saw_version = false;
@@ -326,53 +485,63 @@
 
         void replay_pending_transaction_journals()
         {
-            const std::filesystem::path root = transaction_journal_root_directory();
+            const std::array<std::filesystem::path, 2> roots = {
+                transaction_journal_root_directory(), runtime_temp_directory / "retired_journals"};
             std::error_code ignored;
-            if (!std::filesystem::exists(root, ignored))
+            for (const std::filesystem::path &root : roots)
             {
-                return;
-            }
-
-            for (const auto &entry : std::filesystem::directory_iterator(root, ignored))
-            {
-                if (ignored)
+                if (!std::filesystem::exists(root, ignored))
                 {
-                    break;
-                }
-                if (!entry.is_directory())
-                {
+                    ignored.clear();
                     continue;
                 }
-
-                const std::filesystem::path journal_path = entry.path() / "journal.log";
-                if (!std::filesystem::exists(journal_path, ignored))
+                for (const auto &entry : std::filesystem::directory_iterator(root, ignored))
                 {
-                    continue;
-                }
-
-                TransactionJournalState state;
-                if (!load_transaction_journal_from_file(journal_path, state))
-                {
-                    std::filesystem::remove_all(entry.path(), ignored);
-                    continue;
-                }
-
-                const bool was_resolved = state.resolved;
-                if (replay_transaction_journal_state(state))
-                {
-                    if (!was_resolved)
+                    if (ignored)
                     {
-                        events.push_back({.category = "runtime.transaction.replay",
-                                          .detail = copperfin::platform::path_to_utf8_string(journal_path),
+                        break;
+                    }
+                    if (!entry.is_directory())
+                    {
+                        continue;
+                    }
+
+                    const std::filesystem::path journal_path = entry.path() / "journal.log";
+                    if (!std::filesystem::exists(journal_path, ignored))
+                    {
+                        continue;
+                    }
+
+                    TransactionJournalState state;
+                    if (!load_transaction_journal_from_file(journal_path, state))
+                    {
+                        transaction_recovery_blocked = true;
+                        last_error_message = transaction_journal_replay_message();
+                        events.push_back({.category = "runtime.transaction.recovery_blocked",
+                                          .detail = copperfin::platform::path_to_utf8_string(entry.path()),
                                           .location = {}});
+                        continue;
+                    }
+
+                    const bool was_resolved = state.resolved;
+                    if (replay_transaction_journal_state(state))
+                    {
+                        if (!was_resolved)
+                        {
+                            events.push_back({.category = "runtime.transaction.replay",
+                                              .detail = copperfin::platform::path_to_utf8_string(journal_path),
+                                              .location = {}});
+                        }
                     }
                 }
+                ignored.clear();
             }
         }
 
         TransactionJournalState &current_transaction_journal()
         {
             auto [iterator, _] = transaction_journal_by_session.try_emplace(current_data_session);
+            iterator->second.is_transaction_journal = true;
             return iterator->second;
         }
 
@@ -708,6 +877,11 @@
 
             if (!replay_transaction_journal_state(found->second))
             {
+                if (found->second.physical_replay_complete)
+                {
+                    restore_verified_file_byte_overrides(found->second);
+                    refresh_local_cursors_after_transaction_replay();
+                }
                 last_error_message = transaction_journal_replay_message();
                 return false;
             }
@@ -742,6 +916,10 @@
                 }
                 else
                 {
+                    if (state.physical_replay_complete)
+                    {
+                        restore_verified_file_byte_overrides(state);
+                    }
                     // This runtime session is being destroyed, so no in-memory
                     // retry remains to protect with a retained lock. The
                     // physical journal is left on disk as recovery evidence;
@@ -768,6 +946,7 @@
             if (!secure_discard_journal_state(
                     found->second, runtime_temp_directory / "retired_journals", &events))
             {
+                transaction_recovery_blocked = true;
                 last_error_message = transaction_journal_replay_message();
                 return false;
             }

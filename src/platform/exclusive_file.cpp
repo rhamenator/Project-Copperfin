@@ -37,7 +37,7 @@ bool write_new_durable_file(
         0U,
         nullptr,
         CREATE_NEW,
-        FILE_ATTRIBUTE_TEMPORARY,
+        FILE_ATTRIBUTE_NORMAL,
         nullptr);
     if (handle == INVALID_HANDLE_VALUE) {
         return false;

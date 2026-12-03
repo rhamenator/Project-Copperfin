@@ -415,6 +415,11 @@
             command_undo_journal_by_session.erase(found);
             if (!state.tracked_files.empty() && !replay_transaction_journal_state(state))
             {
+                if (state.physical_replay_complete)
+                {
+                    restore_verified_file_byte_overrides(state);
+                    refresh_local_cursors_after_transaction_replay();
+                }
                 // Keep both the physical journal and its paired admission
                 // snapshot available for a later recovery attempt.
                 command_undo_journal_by_session.emplace(current_data_session, std::move(state));
@@ -466,6 +471,11 @@
             TransactionJournalState &state = found->second.back();
             if (!replay_transaction_journal_state(state))
             {
+                if (state.physical_replay_complete)
+                {
+                    restore_verified_file_byte_overrides(state);
+                    refresh_local_cursors_after_transaction_replay();
+                }
                 last_error_message = command_undo_journal_replay_message();
                 return false;
             }
@@ -495,6 +505,11 @@
                 TransactionJournalState &state = found->second.back();
                 if (!replay_transaction_journal_state(state))
                 {
+                    if (state.physical_replay_complete)
+                    {
+                        restore_verified_file_byte_overrides(state);
+                        refresh_local_cursors_after_transaction_replay();
+                    }
                     last_error_message = command_undo_journal_replay_message();
                     return false;
                 }
