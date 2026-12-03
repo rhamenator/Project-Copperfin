@@ -254,7 +254,7 @@ function(assert_high_self_review_rejected)
         message(FATAL_ERROR "Safety validator accepted high-severity maintainer self-review without independent human review")
     endif()
     set(all_output "${standard_output}\n${standard_error}")
-    string(FIND "${all_output}" "requires approved Independent Human Review evidence from a second qualified reviewer"
+    string(FIND "${all_output}" "requires either approved Independent Human Review or authenticated Repository Owner Bot-Work Review evidence"
         independent_review_index)
     if(independent_review_index EQUAL -1)
         message(FATAL_ERROR
@@ -276,6 +276,39 @@ function(assert_high_independent_review_fixture)
     if(NOT result EQUAL 0)
         message(FATAL_ERROR
             "Safety validator rejected approved high-severity independent human review:\n${standard_output}\n${standard_error}")
+    endif()
+    file(REMOVE "${report}")
+endfunction()
+
+function(assert_high_owner_bot_work_review_fixture)
+    set(report "${CMAKE_CURRENT_BINARY_DIR}/safety-traceability-high-owner-bot-review-report.json")
+    execute_process(
+        COMMAND "${POWERSHELL_EXECUTABLE}" -NoLogo -NoProfile -NonInteractive -File
+            "${SOURCE_DIR}/scripts/validate-safety-traceability.ps1"
+            -IssueJsonPath "${SOURCE_DIR}/tests/fixtures/safety_traceability_high_owner_bot_review_issues.json"
+            -ReportPath "${report}"
+        RESULT_VARIABLE result
+        OUTPUT_VARIABLE standard_output
+        ERROR_VARIABLE standard_error)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR
+            "Safety validator rejected authenticated owner review of bot-generated work:\n${standard_output}\n${standard_error}")
+    endif()
+    file(REMOVE "${report}")
+endfunction()
+
+function(assert_high_owner_bot_work_review_rejected fixture_name description)
+    set(report "${CMAKE_CURRENT_BINARY_DIR}/safety-traceability-owner-bot-review-negative-report.json")
+    execute_process(
+        COMMAND "${POWERSHELL_EXECUTABLE}" -NoLogo -NoProfile -NonInteractive -File
+            "${SOURCE_DIR}/scripts/validate-safety-traceability.ps1"
+            -IssueJsonPath "${SOURCE_DIR}/tests/fixtures/${fixture_name}"
+            -ReportPath "${report}"
+        RESULT_VARIABLE result
+        OUTPUT_VARIABLE standard_output
+        ERROR_VARIABLE standard_error)
+    if(result EQUAL 0)
+        message(FATAL_ERROR "Safety validator accepted invalid owner bot-work review: ${description}")
     endif()
     file(REMOVE "${report}")
 endfunction()
@@ -1576,6 +1609,13 @@ if(POWERSHELL_EXECUTABLE)
     assert_repository_owner_mismatch_rejected()
     assert_high_self_review_rejected()
     assert_high_independent_review_fixture()
+    assert_high_owner_bot_work_review_fixture()
+    assert_high_owner_bot_work_review_rejected(
+        safety_traceability_high_owner_bot_review_with_human_code_issues.json
+        "owner-authored implementation is outside the bot-work lane")
+    assert_high_owner_bot_work_review_rejected(
+        safety_traceability_high_owner_bot_review_bot_account_issues.json
+        "sign-off must be personally authored by a human GitHub User account")
     assert_stale_independent_review_rejected()
     assert_withdrawn_independent_review_rejected()
     assert_edited_withdrawal_precedence()

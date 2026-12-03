@@ -1,14 +1,22 @@
 # Solo-Maintainer Safety Review Gate Traceability
 
+> **Policy update (2026-12-02):** The original distinct-human high/catastrophic
+> lane remains valid. The repository-owner bot-generated-work self-review lane
+> was added by [`traceability-report-2026-12-02-owner-bot-review-signoff.md`](traceability-report-2026-12-02-owner-bot-review-signoff.md).
+> That lane is not independent review and is available only with authenticated
+> owner sign-off and an exact bot-only provenance attestation.
+
 ## Scope and policy source
 
 This slice reconciles active safety-documentation intake and validation with the
 repository owner's adopted solo-maintainer assurance policy. The owner explicitly
 directed that unavailable routine independent review must not impose avoidable
 development delay. The existing policy continues to prohibit calling self-review
-or automation independent and retains qualified human review for `high` and
-`catastrophic` safety-documentation changes and for completed-project or first-
-stable-release readiness.
+or automation independent. The distinct qualified human lane for
+`high`/`catastrophic` safety-documentation changes and the completed-project or
+first-stable-release readiness gate remain, with the narrowly defined owner
+bot-work self-review exception documented in the 2026-12-02 addendum linked
+above.
 
 This is DO-178C-inspired development assurance for a general-purpose platform.
 It is not a claim of DO-178C compliance, certification, an assigned software
@@ -22,11 +30,17 @@ level, or safety for a particular deployment.
   the repository owner is both the issue author and named reviewer. An external
   reporter cannot self-approve.
 - `DQ-assurance-review-002`: `high` and `catastrophic` safety-documentation
-  changes require a second qualified human reviewer before closure. The
-  reviewer-controlled sign-off must carry meaningful qualification and
-  verification evidence and bind to the SHA-256 of the exact issue body
-  reviewed; a later body edit requires renewed sign-off, and the latest
-  applicable sign-off for that reviewer and digest supersedes earlier approval.
+  changes normally require a second qualified human reviewer before closure.
+  If the repository owner is also the issue author and truthfully attests that
+  all implementation code was bot-generated and the owner wrote or edited none
+  of it, the owner may instead personally review the exact change and evidence
+  and post an authenticated structured sign-off from the owner account. This
+  is owner self-review, not independent review. If the owner authored or edited
+  implementation code, or bot-only provenance cannot be truthfully attested,
+  the second qualified human remains required. Both modes bind meaningful
+  qualification and verification evidence to the exact issue-body SHA-256; a
+  later body edit requires renewed sign-off, and the latest applicable
+  sign-off for that reviewer and digest supersedes earlier approval.
 - `DQ-assurance-review-003`: machine-evaluated review closure must use unique,
   explicit structured outcome fields and exactly one rendered independent
   sign-off section per sign-off comment. Headings and fields inside fenced or
@@ -162,6 +176,14 @@ level, or safety for a particular deployment.
 - `DV-assurance-review-033`: bind maintainer self-review to the authenticated
   repository owner, reject an external reporter who names their own login, and
   fail closed when configured and repository-path owner identities conflict.
+- `DV-assurance-review-034`: accept a high/catastrophic issue with authenticated
+  repository-owner sign-off only when the owner is the issue author, the exact
+  bot-only implementation provenance statement appears in both the issue and
+  owner-authored comment, all structured qualification/verification outcomes
+  pass, and the comment binds to the exact issue-body SHA-256.
+- `DV-assurance-review-035`: reject the bot-work lane if the owner claims to
+  have authored or edited implementation code, if the sign-off comment is
+  posted by a Bot account, or if the authenticated owner sign-off is missing.
 - `DV-assurance-baseline-001`: inspect the charter, agent rules, README,
   assurance policy, ontology, and recovered-requirements matrix for one
   consistent permitted-source and ongoing-traceability boundary.
@@ -176,7 +198,7 @@ level, or safety for a particular deployment.
 | Documentation requirement | Verification evidence | Controlled hazards |
 | --- | --- | --- |
 | `DQ-assurance-review-001` | `DV-assurance-review-001`; `DV-assurance-review-003`; `DV-assurance-review-009`; `DV-assurance-review-019`; `DV-assurance-review-033` | `HZ-system-failure-01`; `HZ-doc-command-01` |
-| `DQ-assurance-review-002` | `DV-assurance-review-002`; `DV-assurance-review-003`; `DV-assurance-review-004`; `DV-assurance-review-005`; `DV-assurance-review-007`; `DV-assurance-review-008`; `DV-assurance-review-010`; `DV-assurance-review-011`; `DV-assurance-review-014`; `DV-assurance-review-015`; `DV-assurance-review-016`; `DV-assurance-review-017`; `DV-assurance-review-020`; `DV-assurance-review-021`; `DV-assurance-review-022`; `DV-assurance-review-023`; `DV-assurance-review-024`; `DV-assurance-review-025`; `DV-assurance-review-026`; `DV-assurance-review-027` | `HZ-system-failure-01`; `HZ-doc-command-01` |
+| `DQ-assurance-review-002` | `DV-assurance-review-002`; `DV-assurance-review-003`; `DV-assurance-review-004`; `DV-assurance-review-005`; `DV-assurance-review-007`; `DV-assurance-review-008`; `DV-assurance-review-010`; `DV-assurance-review-011`; `DV-assurance-review-014`; `DV-assurance-review-015`; `DV-assurance-review-016`; `DV-assurance-review-017`; `DV-assurance-review-020`; `DV-assurance-review-021`; `DV-assurance-review-022`; `DV-assurance-review-023`; `DV-assurance-review-024`; `DV-assurance-review-025`; `DV-assurance-review-026`; `DV-assurance-review-027`; `DV-assurance-review-034`; `DV-assurance-review-035` | `HZ-system-failure-01`; `HZ-doc-command-01` |
 | `DQ-assurance-review-003` | `DV-assurance-review-012`; `DV-assurance-review-013`; `DV-assurance-review-020`; `DV-assurance-review-021`; `DV-assurance-review-022`; `DV-assurance-review-023`; `DV-assurance-review-024`; `DV-assurance-review-025`; `DV-assurance-review-026`; `DV-assurance-review-027` | `HZ-system-failure-01`; `HZ-doc-command-01` |
 | `DQ-assurance-review-004` | `DV-assurance-review-005`; `DV-assurance-review-018`; `DV-assurance-review-020`; `DV-assurance-review-022` | `HZ-system-failure-01`; `HZ-doc-command-01` |
 | `DQ-assurance-review-005` | `DV-assurance-review-006`; `DV-assurance-review-015`; `DV-assurance-review-019` | `HZ-system-failure-01`; `HZ-doc-command-01` |
@@ -190,14 +212,14 @@ level, or safety for a particular deployment.
   for ordinary development.
 - After: the form requests Review Evidence and records its mode. The validator
   admits repository-owner self-review for `none`/`low`/`medium`, rejects an
-  external reporter's self-approval, rejects owner-identity conflicts, rejects
-  self-review for `high`/`catastrophic`, and admits current or historical
-  Independent Review records only when a structured sign-off comment is
-  authored by the named reviewer account, rejects placeholder or negated
-  qualification/verification,
-  requires unique structured passing verification/automation outcomes rather
-  than inferring success from producer-specific prose, and binds
-  the comment to the exact current issue-body SHA-256. Stable-release review
+  external reporter's self-approval, rejects owner-identity conflicts, and
+  retains the distinct-human `high`/`catastrophic` path. The 2026-12-02 update
+  adds a separate authenticated owner-self-review mode only for bot-generated
+  implementation with exact owner provenance attestation and no owner-authored
+  code. It is never called independent. Both high-risk modes require a
+  structured authenticated comment, reject placeholder or negated
+  qualification/verification, require unique structured passing outcomes, and
+  bind sign-off to the exact current issue-body SHA-256. Stable-release review
   requirements are unchanged.
 - Requirements recovery: charter and operating guidance now state that the
   traceability baseline applies to every behavior-changing slice rather than a
@@ -217,9 +239,13 @@ approval is pending, unavailable, incomplete, or still required cannot satisfy
 the high/catastrophic gate. A distinct login typed by the issue author is not
 independent evidence; the validator fetches issue comments and requires the
 named reviewer to author the approved sign-off and state a qualification basis.
-An external reporter cannot use the lower-risk self-review lane merely by
-repeating their own login: that lane is bound to the repository owner as both
-issue author and reviewer, and conflicting owner sources fail closed.
+An external reporter cannot use either owner-self-review lane merely by
+repeating their own login: both are bound to the repository owner as issue
+author and reviewer, and conflicting owner sources fail closed. The high-risk
+bot-work lane does not claim independent review; its residual risk is a false
+owner provenance attestation, which the repository owner must personally verify.
+Any owner-authored or owner-edited implementation remains on the distinct-human
+review lane.
 
 Potential Severity If Misused: medium
 

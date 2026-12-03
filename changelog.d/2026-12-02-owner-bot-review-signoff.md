@@ -1,0 +1,1 @@
+- 2026-12-02: Add an authenticated repository-owner sign-off lane for high-risk bot-generated work when the owner wrote or edited no implementation code; retain separate-human review when that provenance cannot be truthfully attested, and label the owner review explicitly as non-independent.

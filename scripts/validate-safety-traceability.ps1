@@ -1033,10 +1033,12 @@ function Test-MeaningfulReviewEvidence {
     return $true
 }
 
-function Test-AuthenticatedIndependentReview {
+function Test-AuthenticatedReviewSignOff {
     param(
         $Issue,
-        [string]$Reviewer
+        [string]$Reviewer,
+        [string]$SignOffHeading = 'Independent Review Sign-Off',
+        [string]$RequiredProvenance = ''
     )
 
     if ([string]::IsNullOrWhiteSpace($Reviewer)) {
@@ -1073,7 +1075,7 @@ function Test-AuthenticatedIndependentReview {
             -RejectTopLevelRawHtml
         $candidateHeadingCount = Get-MarkdownHeadingCount `
             -Body $candidateBody `
-            -Heading 'Independent Review Sign-Off'
+            -Heading $SignOffHeading
         if ($candidateHeadingCount -ne 1) {
             if ($candidateHasAmbiguousJoin) {
                 $rawCandidateTargetsCurrentDigest = Test-EvidenceFieldContainsValue `
@@ -1088,7 +1090,7 @@ function Test-AuthenticatedIndependentReview {
         }
         $candidateSignOff = Get-MarkdownSection `
             -Body $candidateBody `
-            -Heading 'Independent Review Sign-Off'
+            -Heading $SignOffHeading
         $candidateTargetsCurrentDigest = Test-EvidenceFieldContainsValue `
             -Text $candidateSignOff `
             -Name 'reviewed issue body sha256' `
@@ -1123,7 +1125,7 @@ function Test-AuthenticatedIndependentReview {
         $hasAmbiguousInlineJoin = $positionMaskedCommentBody.Contains([char]0xFFFD)
         $rawSignOffHeadingCount = Get-MarkdownHeadingCount `
             -Body $rawCommentBody `
-            -Heading 'Independent Review Sign-Off'
+            -Heading $SignOffHeading
         $commentBody = Get-RenderedMarkdownEvidenceText -Body $rawCommentBody -RejectTopLevelRawHtml
         if ([string]::IsNullOrWhiteSpace($commentBody) -and
             ($rawSignOffHeadingCount -gt 0 -or $hasAmbiguousInlineJoin)) {
@@ -1131,7 +1133,7 @@ function Test-AuthenticatedIndependentReview {
         }
         $signOffHeadingCount = Get-MarkdownHeadingCount `
             -Body $commentBody `
-            -Heading 'Independent Review Sign-Off'
+            -Heading $SignOffHeading
         if ($signOffHeadingCount -eq 0) {
             continue
         }
@@ -1139,11 +1141,12 @@ function Test-AuthenticatedIndependentReview {
             return $false
         }
 
-        $signOff = Get-MarkdownSection -Body $commentBody -Heading "Independent Review Sign-Off"
+        $signOff = Get-MarkdownSection -Body $commentBody -Heading $SignOffHeading
         $signOffReviewer = Get-GitHubLogin -Value (Get-EvidenceField -Text $signOff -Name "reviewer")
         $signOffQualification = Get-EvidenceField -Text $signOff -Name "qualification"
         $signOffQualificationResult = (Get-EvidenceFieldGroup -Text $signOff -Names @("qualification result", "qualification status")).ToLowerInvariant()
         $signOffVerification = Get-EvidenceField -Text $signOff -Name "verification"
+        $signOffProvenance = Get-EvidenceField -Text $signOff -Name "implementation provenance"
         $signOffIssueBodySha256 = (Get-EvidenceField -Text $signOff -Name "reviewed issue body sha256").ToLowerInvariant()
         $signOffVerificationResult = (Get-EvidenceFieldGroup -Text $signOff -Names @("verification result", "verification status")).ToLowerInvariant()
         $signOffResult = (Get-EvidenceFieldGroup -Text $signOff -Names @("result", "status")).ToLowerInvariant()
@@ -1161,6 +1164,8 @@ function Test-AuthenticatedIndependentReview {
                 $signOffQualificationResult -eq "qualified" -and
                 (Test-MeaningfulReviewEvidence -Value $signOffVerification) -and
                 $signOffVerificationResult -eq "passed" -and
+                ([string]::IsNullOrWhiteSpace($RequiredProvenance) -or
+                    $signOffProvenance -eq $RequiredProvenance) -and
                 $signOffResult -match '^(?:approved|passed)$')
         }
     }
@@ -1330,6 +1335,9 @@ foreach ($issue in $issues) {
     $currentApproved = $currentResult -match '^(?:approved|passed)$'
     $currentSelfReview = $currentMode -eq "maintainer self-review"
     $currentIndependentReview = $currentMode -eq "independent human review"
+    $currentOwnerBotWorkReview = $currentMode -eq "repository-owner review of bot-generated work"
+    $currentImplementationProvenance = Get-EvidenceField -Text $reviewEvidence -Name "implementation provenance"
+    $requiredOwnerBotProvenance = "all implementation code was bot-generated; repository owner did not write or edit code"
     $hasStructuredCurrentReview = $hasCurrentReviewEvidence -and
         -not [string]::IsNullOrWhiteSpace($authorLogin) -and
         -not [string]::IsNullOrWhiteSpace($currentReviewer) -and
@@ -1345,9 +1353,25 @@ foreach ($issue in $issues) {
     $hasStructuredCurrentIndependentReview = $hasStructuredCurrentReview -and
         $currentIndependentReview -and $currentReviewer -ne $authorLogin
     $hasAuthenticatedCurrentIndependentReview = $hasStructuredCurrentIndependentReview -and
-        (Test-AuthenticatedIndependentReview -Issue $issue -Reviewer $currentReviewer)
+        (Test-AuthenticatedReviewSignOff -Issue $issue -Reviewer $currentReviewer)
+    $hasStructuredCurrentOwnerBotWorkReview = $hasStructuredCurrentReview -and
+        $currentOwnerBotWorkReview -and
+        ($severity -eq "high" -or $severity -eq "catastrophic") -and
+        $authorLogin -eq $trustedRepositoryOwner -and
+        $currentReviewer -eq $trustedRepositoryOwner -and
+        $currentVerificationResult -eq "passed" -and
+        (Test-MeaningfulReviewEvidence -Value $currentAutomation) -and
+        $currentAutomationResult -eq "passed" -and
+        $currentImplementationProvenance -eq $requiredOwnerBotProvenance
+    $hasAuthenticatedCurrentOwnerBotWorkReview = $hasStructuredCurrentOwnerBotWorkReview -and
+        (Test-AuthenticatedReviewSignOff `
+            -Issue $issue `
+            -Reviewer $currentReviewer `
+            -SignOffHeading 'Repository Owner Bot-Work Sign-Off' `
+            -RequiredProvenance $requiredOwnerBotProvenance)
     $hasValidCurrentReview = $hasStructuredCurrentSelfReview -or
-        $hasAuthenticatedCurrentIndependentReview
+        $hasAuthenticatedCurrentIndependentReview -or
+        $hasAuthenticatedCurrentOwnerBotWorkReview
 
     $legacyReviewer = Get-GitHubLogin -Value (Get-EvidenceField -Text $legacyIndependentReviewEvidence -Name "reviewer")
     $legacyVerification = Get-EvidenceField -Text $legacyIndependentReviewEvidence -Name "verification"
@@ -1359,7 +1383,7 @@ foreach ($issue in $issues) {
         (Test-MeaningfulReviewEvidence -Value $legacyVerification) -and
         $legacyResult -match '^(?:approved|passed)$'
     $hasAuthenticatedLegacyIndependentReview = $hasStructuredLegacyIndependentReview -and
-        (Test-AuthenticatedIndependentReview -Issue $issue -Reviewer $legacyReviewer)
+        (Test-AuthenticatedReviewSignOff -Issue $issue -Reviewer $legacyReviewer)
     $hasValidLegacyIndependentReview = $hasAuthenticatedLegacyIndependentReview
 
     $hasValidReviewEvidence = -not $hasMixedReviewSchemas -and
@@ -1507,8 +1531,9 @@ foreach ($issue in $issues) {
         $issueErrors += "Independent Human Review requires an approved structured sign-off comment authored by the named distinct reviewer."
     } elseif (-not $hasValidReviewEvidence) {
         $issueErrors += "Review Evidence must record an approved structured mode, issue-author or distinct reviewer identity as applicable, verification, and automated evidence for maintainer self-review."
-    } elseif (($severity -eq "high" -or $severity -eq "catastrophic") -and -not $hasApprovedIndependentReview) {
-        $issueErrors += "Severity '$severity' requires approved Independent Human Review evidence from a second qualified reviewer."
+    } elseif (($severity -eq "high" -or $severity -eq "catastrophic") -and
+        -not ($hasApprovedIndependentReview -or $hasAuthenticatedCurrentOwnerBotWorkReview)) {
+        $issueErrors += "Severity '$severity' requires either approved Independent Human Review or authenticated Repository Owner Bot-Work Review evidence."
     }
     if (-not $hasSimulationEvidence) {
         $issueErrors += "Missing Simulation/Walkthrough evidence."
