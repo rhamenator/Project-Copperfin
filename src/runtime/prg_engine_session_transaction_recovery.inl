@@ -289,6 +289,18 @@
                 {
                     const security::SecureRetireResult retired = security::secure_retire_tree(
                         state.root_path, runtime_temp_directory / "retired_journals");
+                    if (!retired.retained_path.empty())
+                    {
+                        state.root_path = retired.retained_path;
+                        state.journal_path = state.root_path / "journal.log";
+                    }
+                    if (retired.retired && !retired.removed &&
+                        !repair_transaction_journal_resolution_marker(state.root_path))
+                    {
+                        ok = false;
+                        transaction_recovery_blocked = true;
+                        last_error_message = command_undo_journal_replay_message();
+                    }
                     if (!retired.retired || !retired.removed)
                     {
                         events.push_back({.category = "runtime.transaction.cleanup_pending",
@@ -326,41 +338,10 @@
             const std::filesystem::path &journal_path,
             TransactionJournalState &state)
         {
-            std::ifstream input(journal_path, std::ios::binary);
-            if (!input)
-            {
-                return false;
-            }
-
             state = TransactionJournalState{};
             state.is_transaction_journal = true;
             state.root_path = journal_path.parent_path();
             state.journal_path = journal_path;
-
-            const std::filesystem::path rollback_intent = transaction_rollback_intent_path(state);
-            std::error_code rollback_intent_error;
-            if (std::filesystem::exists(rollback_intent, rollback_intent_error))
-            {
-                std::ifstream marker(rollback_intent, std::ios::binary);
-                std::string marker_contents;
-                std::getline(marker, marker_contents);
-                if (marker && marker_contents == "ROLLBACK_STARTED\t1")
-                {
-                    state.rollback_started = true;
-                    // Continue parsing the journal below: rollback intent
-                    // changes replay policy but does not replace its entries.
-                }
-                else
-                {
-                    state.resolution_marker_uncertain = true;
-                    return true;
-                }
-            }
-            if (rollback_intent_error)
-            {
-                state.resolution_marker_uncertain = true;
-                return true;
-            }
 
             std::error_code resolution_error;
             const std::filesystem::path resolved_marker = state.root_path / "resolved";
@@ -413,6 +394,41 @@
             {
                 state.resolution_marker_uncertain = true;
                 return true;
+            }
+
+            // Cleanup may have securely wiped rollback.started before failing
+            // to remove the retired directory. A valid resolved marker takes
+            // precedence: replay is already complete, so a damaged intent
+            // marker must not block startup or reapply the pre-image.
+            const std::filesystem::path rollback_intent = transaction_rollback_intent_path(state);
+            std::error_code rollback_intent_error;
+            if (std::filesystem::exists(rollback_intent, rollback_intent_error))
+            {
+                std::ifstream marker(rollback_intent, std::ios::binary);
+                std::string marker_contents;
+                std::getline(marker, marker_contents);
+                if (marker && marker_contents == "ROLLBACK_STARTED\t1")
+                {
+                    state.rollback_started = true;
+                    // Continue parsing the journal below: rollback intent
+                    // changes replay policy but does not replace its entries.
+                }
+                else
+                {
+                    state.resolution_marker_uncertain = true;
+                    return true;
+                }
+            }
+            if (rollback_intent_error)
+            {
+                state.resolution_marker_uncertain = true;
+                return true;
+            }
+
+            std::ifstream input(journal_path, std::ios::binary);
+            if (!input)
+            {
+                return false;
             }
 
             bool saw_version = false;

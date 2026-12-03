@@ -32,9 +32,20 @@ endfunction()
 # preferred over the PowerShell.sh bundle launcher.
 function(copperfin_select_powershell_executable
          discovered_executable apple_platform output_variable)
-    copperfin_powershell_resolves_to_file("${discovered_executable}" discovered_usable)
+    set(candidate "${discovered_executable}")
+    if(candidate MATCHES "^/snap/bin/(pwsh|powershell)$")
+        # A Snap command alias resolves to the snap-confine dispatcher rather
+        # than to PowerShell itself. Prefer the mounted standalone executable
+        # so local contract tests do not depend on snap-confine capabilities.
+        set(snap_standalone "/snap/powershell/current/opt/powershell/pwsh")
+        set(candidate "")
+        if(EXISTS "${snap_standalone}" AND NOT IS_DIRECTORY "${snap_standalone}")
+            set(candidate "${snap_standalone}")
+        endif()
+    endif()
+    copperfin_powershell_resolves_to_file("${candidate}" discovered_usable)
     if(discovered_usable)
-        set(${output_variable} "${discovered_executable}" PARENT_SCOPE)
+        set(${output_variable} "${candidate}" PARENT_SCOPE)
         return()
     endif()
 
@@ -66,7 +77,7 @@ function(copperfin_select_powershell_executable
         message(STATUS "No PowerShell host found; omitting the PowerShell-dependent tests")
     else()
         message(STATUS
-            "PowerShell host '${discovered_executable}' does not resolve to a regular file; "
+            "PowerShell host '${candidate}' does not resolve to a regular file; "
             "omitting the PowerShell-dependent tests (#5809)")
     endif()
     set(${output_variable} "" PARENT_SCOPE)
