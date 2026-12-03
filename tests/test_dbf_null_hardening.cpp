@@ -22,6 +22,11 @@
 #include <utility>
 #include <vector>
 
+#if !defined(_WIN32)
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
+
 namespace {
 
 using namespace copperfin::test_support;
@@ -1091,8 +1096,9 @@ fs::path find_journal_backup(const fs::path &root) {
     return {};
 }
 
-void test_transaction_and_command_undo_retain_journal_on_hardlink_rejection() {
+void test_transaction_and_command_undo_retire_journal_on_hardlink_rejection() {
     for (const std::string mode : {"transaction", "command-undo"}) {
+        const bool transaction_case = mode == "transaction";
         const fs::path dir = fresh_dir("journal_hardlink_" + mode);
         const fs::path runtime_temp = dir / "runtime_temp";
         fs::create_directories(runtime_temp);
@@ -1107,6 +1113,8 @@ void test_transaction_and_command_undo_retain_journal_on_hardlink_rejection() {
                 "BEGIN TRANSACTION\n"
                 "REPLACE NAME WITH .NULL.\n"
                 "END TRANSACTION\n"
+                "USE\nUSE notes\n"
+                "STRTOFILE(IIF(ISNULL(NAME), 'NULL', ALLTRIM(NAME)), 'transaction-result.txt')\n"
                 "USE\nRETURN\n";
             pause_line = 8U;
         } else {
@@ -1115,7 +1123,9 @@ void test_transaction_and_command_undo_retain_journal_on_hardlink_rejection() {
                 "APPEND BLANK\nREPLACE NAME WITH 'original'\n"
                 "USE\nUSE notes\n"
                 "REPLACE NAME WITH 'replacement'\n"
-                "UNDO\nUSE\nRETURN\n";
+                "UNDO\nUSE\nUSE notes\n"
+                "STRTOFILE(ALLTRIM(NAME), 'transaction-result.txt')\n"
+                "USE\nRETURN\n";
             pause_line = 7U;
         }
         write_text(script, body);
@@ -1129,7 +1139,9 @@ void test_transaction_and_command_undo_retain_journal_on_hardlink_rejection() {
             const auto paused = session.run(copperfin::runtime::DebugResumeAction::continue_run);
             expect(paused.reason == copperfin::runtime::DebugPauseReason::breakpoint,
                 mode + ": runtime should pause immediately before the journal cleanup/replay command: " + paused.message);
-            const fs::path backup = find_journal_backup(runtime_temp);
+            const fs::path journal_root = runtime_temp /
+                (mode == "transaction" ? "transactions" : "command_undo");
+            const fs::path backup = find_journal_backup(journal_root);
             expect(!backup.empty(), mode + ": runtime should have an actual on-disk pre-image at the pause");
             if (!backup.empty()) {
                 std::error_code link_error;
@@ -1137,20 +1149,139 @@ void test_transaction_and_command_undo_retain_journal_on_hardlink_rejection() {
                 expect(!link_error, mode + ": controlled outside hard link should be created: " + link_error.message());
                 if (!link_error) {
                     const auto continued = session.run(copperfin::runtime::DebugResumeAction::continue_run);
-                    expect(!continued.completed,
-                        mode + ": rejected journal cleanup/replay must not report successful execution");
+                    expect(continued.completed,
+                        mode + ": data commit/undo should complete after journal retirement even if wiping is rejected: " + continued.message);
                     expect(read_text(outside) == "DO-NOT-ZERO",
                         mode + ": outside hard-link alias bytes must be preserved exactly");
-                    expect(fs::exists(backup.parent_path()),
-                        mode + ": rejected cleanup must retain the journal directory as recovery evidence");
-                    expect(fs::exists(backup),
-                        mode + ": rejected cleanup must retain the pre-image for recovery");
+                    const fs::path retired_backup = find_journal_backup(runtime_temp / "retired_journals");
+                    expect(!retired_backup.empty() && fs::exists(retired_backup),
+                        mode + ": rejected wipe must retain the retired pre-image outside the replay directory");
+                    const std::string expected_value = mode == "transaction" ? "NULL" : "original";
+                    expect(read_text(dir / "transaction-result.txt") == expected_value,
+                        mode + ": the live table must reflect the completed commit or undo");
                 }
             }
+        }
+        if (transaction_case) {
+            const fs::path newer_script = dir / "script" / "newer.prg";
+            write_text(newer_script,
+                "USE notes\nREPLACE NAME WITH 'newer-work'\nUSE\nRETURN\n");
+            auto newer_options = make_runtime_session_options(newer_script.string(), dir.string(), false);
+            newer_options.temp_directory = runtime_temp.string();
+            auto newer_session = copperfin::runtime::PrgRuntimeSession::create(newer_options);
+            const auto newer_state = newer_session.run(copperfin::runtime::DebugResumeAction::continue_run);
+            expect(newer_state.completed, "transaction: later write should complete: " + newer_state.message);
+            const fs::path verify_script = dir / "script" / "verify.prg";
+            write_text(verify_script,
+                "USE notes\nSTRTOFILE(ALLTRIM(NAME), 'newer-result.txt')\nUSE\nRETURN\n");
+            auto verify_options = make_runtime_session_options(verify_script.string(), dir.string(), false);
+            verify_options.temp_directory = runtime_temp.string();
+            auto verify_session = copperfin::runtime::PrgRuntimeSession::create(verify_options);
+            const auto verify_state = verify_session.run(copperfin::runtime::DebugResumeAction::continue_run);
+            expect(verify_state.completed, "transaction: restart verification should complete: " + verify_state.message);
+            expect(read_text(dir / "newer-result.txt") == "newer-work",
+                "transaction: a retired commit journal must not overwrite newer work on restart");
         }
         std::error_code ignored;
         fs::remove_all(dir, ignored);
     }
+}
+
+void test_transaction_cleanup_failure_cannot_replay_wiped_preimage() {
+#if !defined(_WIN32)
+    if (::geteuid() == 0) {
+        return;
+    }
+    const fs::path dir = fresh_dir("journal_cleanup_failure");
+    const fs::path runtime_temp = dir / "runtime_temp";
+    fs::create_directories(runtime_temp);
+    const fs::path script = dir / "script" / "run.prg";
+    write_text(script,
+        "CREATE TABLE notes (NAME C(12) NULL)\n"
+        "APPEND BLANK\nREPLACE NAME WITH 'original'\n"
+        "USE\nUSE notes\n"
+        "BEGIN TRANSACTION\n"
+        "REPLACE NAME WITH .NULL.\n"
+        "END TRANSACTION\n"
+        "USE\nUSE notes\n"
+        "STRTOFILE(IIF(ISNULL(NAME), 'NULL', ALLTRIM(NAME)), 'committed.txt')\n"
+        "USE\nRETURN\n");
+    {
+        auto options = make_runtime_session_options(script.string(), dir.string(), false);
+        options.temp_directory = runtime_temp.string();
+        auto session = copperfin::runtime::PrgRuntimeSession::create(options);
+        session.add_breakpoint({script.string(), 8U});
+        const auto paused = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+        expect(paused.reason == copperfin::runtime::DebugPauseReason::breakpoint,
+            "cleanup failure: pause immediately before transaction commit: " + paused.message);
+        const fs::path backup = find_journal_backup(runtime_temp / "transactions");
+        expect(!backup.empty(), "cleanup failure: transaction should have a pre-image before commit");
+        if (!backup.empty()) {
+            const fs::path blocked = backup.parent_path() / "blocked-cleanup";
+            fs::create_directories(blocked);
+            write_text(blocked / "sentinel", "cleanup-failure-sentinel");
+            std::error_code permission_error;
+            fs::permissions(blocked, fs::perms::owner_read | fs::perms::owner_exec,
+                fs::perm_options::replace, permission_error);
+            expect(!permission_error, "cleanup failure: test should make nested journal removal fail: " + permission_error.message());
+            if (!permission_error) {
+                const auto continued = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+                expect(continued.completed,
+                    "cleanup failure after retirement should not roll back a committed transaction: " + continued.message);
+                expect(read_text(dir / "committed.txt") == "NULL",
+                    "cleanup failure after retirement must leave the committed table intact");
+                expect(find_journal_backup(runtime_temp / "transactions").empty(),
+                    "cleanup failure must not leave a replayable transaction journal");
+                expect(!find_journal_backup(runtime_temp / "retired_journals").empty(),
+                    "cleanup failure should retain the retired journal as non-replayable evidence");
+                std::error_code restore_error;
+                fs::permissions(blocked, fs::perms::owner_all, fs::perm_options::add, restore_error);
+            }
+        }
+    }
+    std::error_code ignored;
+    fs::remove_all(dir, ignored);
+#endif
+}
+
+void test_transaction_writable_backup_from_read_only_companion() {
+    const fs::path dir = fresh_dir("read_only_companion_backup");
+    const fs::path runtime_temp = dir / "runtime_temp";
+    fs::create_directories(runtime_temp);
+    const fs::path script = dir / "script" / "run.prg";
+    write_text(script,
+        "CREATE TABLE notes (NAME C(12) NULL)\n"
+        "APPEND BLANK\nREPLACE NAME WITH 'original'\n"
+        "USE\nUSE notes\n"
+        "BEGIN TRANSACTION\n"
+        "REPLACE NAME WITH 'committed'\n"
+        "END TRANSACTION\n"
+        "USE\nUSE notes\n"
+        "STRTOFILE(ALLTRIM(NAME), 'committed.txt')\n"
+        "USE\nRETURN\n");
+    write_text(dir / "notes.fpt", "read-only-companion");
+    std::error_code permission_error;
+    fs::permissions(dir / "notes.fpt", fs::perms::owner_read, fs::perm_options::replace, permission_error);
+    expect(!permission_error, "read-only companion: make controlled file read-only: " + permission_error.message());
+    if (!permission_error) {
+        auto options = make_runtime_session_options(script.string(), dir.string(), false);
+        options.temp_directory = runtime_temp.string();
+        auto session = copperfin::runtime::PrgRuntimeSession::create(options);
+        session.add_breakpoint({script.string(), 6U});
+        const auto paused = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+        expect(paused.reason == copperfin::runtime::DebugPauseReason::breakpoint,
+            "read-only companion: pause before transaction backup creation: " + paused.message);
+        const auto continued = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+        expect(continued.completed,
+            "read-only companion backup should be made writable for secure cleanup: " + continued.message);
+        expect(read_text(dir / "committed.txt") == "committed",
+            "read-only companion must not cause a completed table transaction to roll back");
+        expect(read_text(dir / "notes.fpt") == "read-only-companion",
+            "making a backup writable must not alter its read-only source companion");
+    }
+    std::error_code ignored;
+    fs::permissions(dir / "notes.fpt", fs::perms::owner_write, fs::perm_options::add, ignored);
+    fs::remove_all(dir, ignored);
 }
 
 void test_command_undo_backups_do_not_keep_the_superseded_value() {
@@ -1235,6 +1366,34 @@ void test_secure_remove_tree_deletes_files_and_never_follows_symlinks() {
     expect(read_text(dir / "outside.txt") == "must-survive",
         "secure_remove_tree must never follow a symlink out of the tree" + std::string(link_error ? " (no symlinks on this host)" : ""));
     expect(copperfin::security::secure_remove_tree(dir / "does-not-exist"), "missing secure_remove_tree path should be an idempotent success");
+
+#if !defined(_WIN32)
+    const fs::path many_files = dir / "many-files";
+    fs::create_directories(many_files);
+    for (std::size_t index = 0U; index < 300U; ++index) {
+        write_text(many_files / ("file-" + std::to_string(index)), "owned-preimage");
+    }
+    struct rlimit original_limit{};
+    if (::getrlimit(RLIMIT_NOFILE, &original_limit) == 0 && original_limit.rlim_cur > 32U) {
+        struct rlimit constrained_limit = original_limit;
+        if (constrained_limit.rlim_cur > 128U) {
+            constrained_limit.rlim_cur = 128U;
+        }
+        if (::setrlimit(RLIMIT_NOFILE, &constrained_limit) == 0) {
+            const bool removed_many = copperfin::security::secure_remove_tree(many_files);
+            const int restore_result = ::setrlimit(RLIMIT_NOFILE, &original_limit);
+            expect(restore_result == 0, "restore descriptor limit after many-file cleanup test");
+            expect(removed_many,
+                "secure_remove_tree should not need one open descriptor per journal file");
+        } else {
+            std::error_code ignored;
+            fs::remove_all(many_files, ignored);
+        }
+    } else {
+        std::error_code ignored;
+        fs::remove_all(many_files, ignored);
+    }
+#endif
 
     const fs::path hardlink_tree = dir / "hardlink-tree";
     const fs::path outside = dir / "outside-sentinel";
@@ -1414,7 +1573,9 @@ int main() {
     test_command_undo_backups_do_not_keep_the_superseded_value();
     test_transaction_backups_do_not_keep_the_superseded_value();
     test_secure_remove_tree_deletes_files_and_never_follows_symlinks();
-    test_transaction_and_command_undo_retain_journal_on_hardlink_rejection();
+    test_transaction_and_command_undo_retire_journal_on_hardlink_rejection();
+    test_transaction_cleanup_failure_cannot_replay_wiped_preimage();
+    test_transaction_writable_backup_from_read_only_companion();
     test_a_block_referenced_by_a_wide_pointer_is_not_scrubbed();
     test_an_inflated_fpt_block_length_does_not_reach_other_blocks();
     test_secure_clear_zero_fills_buffers();

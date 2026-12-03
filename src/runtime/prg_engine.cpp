@@ -808,11 +808,25 @@ namespace copperfin::runtime
         // A journal's on-disk backups hold whole-table pre-images, and a verified-byte session also keeps
         // admitted file bytes in memory; both can hold a value a REPLACE ... WITH .NULL. superseded.
         // Best-effort wipe of both when a journal is finished with.
-        bool secure_discard_journal_state(TransactionJournalState &state)
+        bool secure_discard_journal_state(
+            TransactionJournalState &state,
+            const std::filesystem::path &quarantine_directory,
+            std::vector<RuntimeEvent> *runtime_events)
         {
-            if (!security::secure_remove_tree(state.root_path))
+            const security::SecureRetireResult retired = security::secure_retire_tree(
+                state.root_path, quarantine_directory);
+            if (!retired.retired)
             {
                 return false;
+            }
+            if (!retired.removed)
+            {
+                if (runtime_events != nullptr)
+                {
+                    runtime_events->push_back({.category = "runtime.transaction.cleanup_pending",
+                                               .detail = copperfin::platform::path_to_utf8_string(retired.retained_path),
+                                               .location = {}});
+                }
             }
             for (auto &entry : state.verified_byte_overrides)
             {
@@ -1071,6 +1085,7 @@ namespace copperfin::runtime
         std::string startup_default_directory;
         std::string runtime_config_path;
         std::string last_error_message;
+        bool transaction_recovery_blocked = false;
         SourceLocation last_fault_location{};
         std::string last_fault_statement;
         int last_error_code = 0;
@@ -1513,12 +1528,14 @@ namespace copperfin::runtime
                     {
                         for (TransactionJournalState &state : session_stack.second)
                         {
-                            secure_discard_journal_state(state);
+                            secure_discard_journal_state(
+                                state, runtime_temp_directory / "retired_journals", &events);
                         }
                     }
                     for (auto &session_journal : command_undo_journal_by_session)
                     {
-                        secure_discard_journal_state(session_journal.second);
+                        secure_discard_journal_state(
+                            session_journal.second, runtime_temp_directory / "retired_journals", &events);
                     }
                 }
                 catch (...)
@@ -10280,6 +10297,15 @@ namespace copperfin::runtime
             }
             return build_pause_state(reason, std::move(message));
         };
+
+        if (transaction_recovery_blocked)
+        {
+            if (last_error_message.empty())
+            {
+                last_error_message = transaction_journal_replay_message();
+            }
+            return finalize_pause_state(DebugPauseReason::error, last_error_message);
+        }
 
         if (entry_pause_pending)
         {

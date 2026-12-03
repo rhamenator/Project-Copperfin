@@ -1,1 +1,1 @@
-- 2026-12-02: Reject journal cleanup when a regular file has multiple hard links, and preserve its recovery files instead of wiping an outside alias or reporting cleanup success.
+- 2026-12-02: Reject unsafe hard-linked journal wiping, retire completed journals from automatic replay before cleanup, keep copied pre-images writable when their source was read-only, and avoid holding one file descriptor per journal file. Cleanup failure can no longer roll back a committed transaction or replay a stale pre-image over newer writes.

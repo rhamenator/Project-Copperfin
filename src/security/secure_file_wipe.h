@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <limits>
@@ -62,7 +63,7 @@ inline bool inspect_handle(OpenFile& file) noexcept {
     return true;
 }
 
-inline bool validate_named_file(OpenFile& file) noexcept {
+inline bool validate_named_file(const OpenFile& file) noexcept {
     if (!inspect_handle(file)) {
         return false;
     }
@@ -88,11 +89,24 @@ inline bool open_file(const std::filesystem::path& path, OpenFile& result) noexc
     }
     result.path = path;
     result.handle = std::move(handle);
-    return inspect_handle(result);
+    if (!inspect_handle(result)) {
+        return false;
+    }
+    copperfin::platform::ScopedHandle named(::CreateFileW(
+        path.c_str(), FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+    BY_HANDLE_FILE_INFORMATION named_info{};
+    return named.valid() && ::GetFileInformationByHandle(named.get(), &named_info) != 0 &&
+        same_file_identity(result.identity, named_info) &&
+        (named_info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) == 0U &&
+        named_info.nNumberOfLinks == 1U;
 }
 
-inline bool wipe_open_file(OpenFile& file) noexcept {
-    if (!validate_named_file(file)) {
+inline bool wipe_open_file(const OpenFile& expected) noexcept {
+    OpenFile file;
+    if (!open_file(expected.path, file) || !same_file_identity(expected.identity, file.identity) ||
+        !validate_named_file(file)) {
         return false;
     }
     LARGE_INTEGER size{};
@@ -156,13 +170,9 @@ inline bool open_file(const std::filesystem::path& path, OpenFile& result) noexc
     return true;
 }
 
-inline bool wipe_open_file(OpenFile& file) noexcept {
-    if (!inspect_handle(file)) {
-        return false;
-    }
-    struct stat named{};
-    if (::lstat(file.path.c_str(), &named) != 0 || !S_ISREG(named.st_mode) ||
-        !same_file_identity(file.identity, named) || named.st_nlink != 1) {
+inline bool wipe_open_file(const OpenFile& expected) noexcept {
+    OpenFile file;
+    if (!open_file(expected.path, file) || !same_file_identity(expected.identity, file.identity)) {
         return false;
     }
     if (file.identity.st_size < 0 ||
@@ -187,13 +197,9 @@ inline bool wipe_open_file(OpenFile& file) noexcept {
     return ::fsync(file.handle.get()) == 0;
 }
 
-inline bool validate_named_file(OpenFile& file) noexcept {
-    if (!inspect_handle(file)) {
-        return false;
-    }
-    struct stat named{};
-    return ::lstat(file.path.c_str(), &named) == 0 && S_ISREG(named.st_mode) &&
-        same_file_identity(file.identity, named) && named.st_nlink == 1;
+inline bool validate_named_file(const OpenFile& file) noexcept {
+    OpenFile current;
+    return open_file(file.path, current) && same_file_identity(file.identity, current.identity);
 }
 #endif
 
@@ -210,6 +216,7 @@ inline bool collect_file(const std::filesystem::path& path, std::vector<OpenFile
     if (!open_file(path, file)) {
         return false;
     }
+    file.handle.reset();
     files.push_back(std::move(file));
     return true;
 }
@@ -220,8 +227,10 @@ inline bool collect_file(const std::filesystem::path& path, std::vector<OpenFile
 // Every regular file must be a single-link file and is overwritten through the
 // same opened object whose identity and link count were validated. A stable
 // unsafe entry is rejected before the first write, leaving the whole tree
-// intact. A later I/O or concurrent-mutation failure may leave earlier files
-// overwritten, but the remaining tree is retained for recovery. This does not
+// intact. Files are opened one at a time so journal size does not consume one
+// descriptor per file. A later I/O failure may leave earlier files overwritten.
+// This does not serialize same-user filesystem mutations between validation and
+// writing or pin every ancestor directory against replacement. It also does not
 // promise physical erasure on CoW/journaling filesystems, SSDs, snapshots, or
 // backups. Never throws.
 inline bool secure_wipe_file(const std::filesystem::path& file) noexcept {
@@ -270,12 +279,12 @@ inline bool secure_remove_tree(const std::filesystem::path& root) noexcept {
 
         // Revalidate every retained handle and its current pathname before the
         // first write, so a stable unsafe entry leaves the whole journal intact.
-        for (auto& file : files) {
+        for (const auto& file : files) {
             if (!secure_file_wipe_detail::validate_named_file(file)) {
                 return false;
             }
         }
-        for (auto& file : files) {
+        for (const auto& file : files) {
             if (!secure_file_wipe_detail::wipe_open_file(file)) {
                 return false;
             }
@@ -285,6 +294,59 @@ inline bool secure_remove_tree(const std::filesystem::path& root) noexcept {
         return !error;
     } catch (...) {
         return false;
+    }
+}
+
+struct SecureRetireResult {
+    bool retired = false;
+    bool removed = false;
+    std::filesystem::path retained_path;
+};
+
+// Move a completed journal out of its replay directory before best-effort
+// wiping. A cleanup failure then leaves evidence that startup cannot mistake
+// for an unfinished rollback journal.
+inline SecureRetireResult secure_retire_tree(
+    const std::filesystem::path& root,
+    const std::filesystem::path& quarantine_directory) noexcept {
+    try {
+        std::error_code error;
+        const auto status = std::filesystem::symlink_status(root, error);
+        if (error == std::errc::no_such_file_or_directory) {
+            return {.retired = true, .removed = true, .retained_path = {}};
+        }
+        if (error) {
+            return {};
+        }
+        if (!std::filesystem::exists(status)) {
+            return {.retired = true, .removed = true, .retained_path = {}};
+        }
+
+        std::filesystem::create_directories(quarantine_directory, error);
+        if (error) {
+            return {};
+        }
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        for (unsigned int attempt = 0U; attempt < 32U; ++attempt) {
+            const std::filesystem::path destination = quarantine_directory /
+                ("retired-" + std::to_string(stamp) + "-" + std::to_string(attempt));
+            error.clear();
+            if (std::filesystem::exists(destination, error) || error) {
+                continue;
+            }
+            std::filesystem::rename(root, destination, error);
+            if (!error) {
+                return {.retired = true,
+                        .removed = secure_remove_tree(destination),
+                        .retained_path = destination};
+            }
+            if (error != std::errc::file_exists && error != std::errc::directory_not_empty) {
+                return {};
+            }
+        }
+        return {};
+    } catch (...) {
+        return {};
     }
 }
 

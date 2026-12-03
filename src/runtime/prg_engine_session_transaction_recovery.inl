@@ -100,13 +100,23 @@
                 }
             }
 
-            // Preserve the journal and backups when replay fails.  A caller
-            // must not publish its matching verified-byte admission snapshot
-            // until this physical restoration succeeds, and a retained
-            // journal remains the recovery authority for a later attempt.
+            // Restoration must complete before retiring the journal. Once
+            // moved out of the replay directory, cleanup failure cannot cause
+            // a later startup to overwrite newer work with this pre-image.
             if (ok)
             {
-                ok = security::secure_remove_tree(state.root_path);
+                const security::SecureRetireResult retired = security::secure_retire_tree(
+                    state.root_path, runtime_temp_directory / "retired_journals");
+                if (!retired.retired)
+                {
+                    ok = false;
+                }
+                else if (!retired.removed)
+                {
+                    events.push_back({.category = "runtime.transaction.cleanup_pending",
+                                      .detail = copperfin::platform::path_to_utf8_string(retired.retained_path),
+                                      .location = {}});
+                }
             }
             if (ok)
             {
@@ -117,6 +127,14 @@
                         release_transaction_resource_lock(key);
                     }
                 }
+            }
+            else
+            {
+                // Do not execute more PRG statements after failed recovery:
+                // a journal that could not be retired might otherwise be
+                // replayed over writes made later in this session.
+                transaction_recovery_blocked = true;
+                last_error_message = transaction_journal_replay_message();
             }
             return ok;
         }
@@ -467,6 +485,10 @@
                     std::filesystem::create_directories(backup_path.parent_path(), copy_error);
                     copy_error.clear();
                     std::filesystem::copy_file(path, backup_path, std::filesystem::copy_options::overwrite_existing, copy_error);
+                    if (!copy_error && !make_journal_backup_writable(backup_path))
+                    {
+                        copy_error = std::make_error_code(std::errc::permission_denied);
+                    }
                     if (copy_error)
                     {
                         last_error_message = transaction_backup_message(key);
@@ -636,7 +658,8 @@
                 return true;
             }
 
-            if (!secure_discard_journal_state(found->second))
+            if (!secure_discard_journal_state(
+                    found->second, runtime_temp_directory / "retired_journals", &events))
             {
                 last_error_message = transaction_journal_replay_message();
                 return false;

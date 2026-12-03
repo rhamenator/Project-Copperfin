@@ -294,6 +294,17 @@
             return runtime_text("Runtime.Prg.CommandUndo.Error.JournalReplayFailed");
         }
 
+        bool make_journal_backup_writable(const std::filesystem::path &backup_path) const
+        {
+            std::error_code permissions_error;
+            std::filesystem::permissions(
+                backup_path,
+                std::filesystem::perms::owner_write,
+                std::filesystem::perm_options::add,
+                permissions_error);
+            return !permissions_error;
+        }
+
         std::string command_undo_empty_message() const
         {
             return runtime_text("Runtime.Prg.CommandUndo.Error.NoCommand");
@@ -369,6 +380,10 @@
                     std::filesystem::create_directories(backup_path.parent_path(), copy_error);
                     copy_error.clear();
                     std::filesystem::copy_file(path, backup_path, std::filesystem::copy_options::overwrite_existing, copy_error);
+                    if (!copy_error && !make_journal_backup_writable(backup_path))
+                    {
+                        copy_error = std::make_error_code(std::errc::permission_denied);
+                    }
                     if (copy_error)
                     {
                         last_error_message = command_undo_backup_message(key);
@@ -411,7 +426,7 @@
             {
                 refresh_local_cursors_after_transaction_replay();
             }
-            secure_discard_journal_state(state);
+            secure_discard_journal_state(state, runtime_temp_directory / "retired_journals", &events);
         }
 
         bool commit_active_command_undo_journal()
@@ -424,7 +439,8 @@
 
             if (found->second.tracked_files.empty())
             {
-                if (!secure_discard_journal_state(found->second))
+                if (!secure_discard_journal_state(
+                        found->second, runtime_temp_directory / "retired_journals", &events))
                 {
                     last_error_message = command_undo_journal_replay_message();
                     return false;
