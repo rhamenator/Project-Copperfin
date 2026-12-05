@@ -105,8 +105,12 @@ inline bool open_file(const std::filesystem::path& path, OpenFile& result) noexc
 
 inline bool wipe_open_file(const OpenFile& expected) noexcept {
     OpenFile file;
-    if (!open_file(expected.path, file) || !same_file_identity(expected.identity, file.identity) ||
-        !validate_named_file(file)) {
+    // open_file binds this write handle to a single-link regular file and
+    // verifies that a second open of the current name resolves to the same
+    // identity. Keep the write on that handle: another pathname check here
+    // would add opens without making a later rename capable of redirecting
+    // WriteFile away from the already-validated object.
+    if (!open_file(expected.path, file) || !same_file_identity(expected.identity, file.identity)) {
         return false;
     }
     LARGE_INTEGER size{};

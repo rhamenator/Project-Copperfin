@@ -6102,6 +6102,14 @@ copperfin_add_test(test_prg_engine_numeric_behavior cf_xbase_runtime
     test_prg_engine_numeric_behavior.cpp
     prg_engine_test_support.cpp
 )
+if(WIN32)
+    # This suite runs many DBF-backed numeric cases and can exceed the shared
+    # 180s Windows test budget. An instrumented MSVC Release run on the
+    # Access365 test VM reached all cases in about 419s without assertion
+    # failure output; leave margin for hosted-runner contention while
+    # preserving the complete assertion set.
+    set_tests_properties(test_prg_engine_numeric_behavior PROPERTIES TIMEOUT 900)
+endif()
 
 copperfin_add_test(test_prg_engine_error_command_numeric cf_xbase_runtime
     test_prg_engine_error_command_numeric.cpp

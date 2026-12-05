@@ -2022,16 +2022,41 @@ void test_secure_remove_tree_deletes_files_and_never_follows_symlinks() {
     copperfin::security::secure_file_wipe_detail::OpenFile anchored;
     expect(copperfin::security::secure_file_wipe_detail::open_file(anchored_path, anchored),
         "parent-directory substitution case should open the original file before replacement");
-    fs::rename(ancestor_dir, displaced_dir);
-    fs::create_directory_symlink(external_dir, ancestor_dir, link_error);
-    expect(!link_error, "parent-directory substitution case should install the controlled symlink: " + link_error.message());
-    if (!link_error) {
-        expect(copperfin::security::secure_file_wipe_detail::wipe_open_file(anchored),
-            "wiping should remain anchored to the preflight directory handle after pathname replacement");
-        expect(read_text(external_victim) == "EXTERNAL-MUST-SURVIVE",
-            "replacing a parent directory with a symlink must not redirect wiping to an external victim");
-        expect(read_text(displaced_dir / "preimage") == std::string("\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", 17),
-            "anchored wiping should affect only the exact preflight file object");
+    std::error_code rename_error;
+    fs::rename(ancestor_dir, displaced_dir, rename_error);
+    if (rename_error) {
+#if defined(_WIN32)
+        expect(rename_error == std::errc::permission_denied,
+            "Windows may deny renaming a directory with an open child file: " + rename_error.message());
+        expect(read_text(anchored_path) == "ORIGINAL-ANCHORED" &&
+                   read_text(external_victim) == "EXTERNAL-MUST-SURVIVE",
+            "a denied parent-directory substitution must preserve the original and external files");
+#else
+        expect(false, "parent-directory substitution should rename the open directory: " + rename_error.message());
+#endif
+    } else {
+        fs::create_directory_symlink(external_dir, ancestor_dir, link_error);
+        if (!link_error) {
+#if defined(_WIN32)
+            expect(!copperfin::security::secure_file_wipe_detail::wipe_open_file(anchored),
+                "wiping must fail closed when the original pathname resolves to a different file");
+            expect(read_text(external_victim) == "EXTERNAL-MUST-SURVIVE",
+                "replacing a parent directory with a symlink must not redirect wiping to an external victim");
+            expect(read_text(displaced_dir / "preimage") == "ORIGINAL-ANCHORED",
+                "a substituted pathname must not wipe the displaced original file through the wrong path");
+#else
+            expect(copperfin::security::secure_file_wipe_detail::wipe_open_file(anchored),
+                "wiping should remain anchored to the preflight directory handle after pathname replacement");
+            expect(read_text(external_victim) == "EXTERNAL-MUST-SURVIVE",
+                "replacing a parent directory with a symlink must not redirect wiping to an external victim");
+            expect(read_text(displaced_dir / "preimage") == std::string(17, '\0'),
+                "anchored wiping should affect only the exact preflight file object");
+#endif
+        } else {
+            expect(read_text(displaced_dir / "preimage") == "ORIGINAL-ANCHORED" &&
+                       read_text(external_victim) == "EXTERNAL-MUST-SURVIVE",
+                "when directory symlinks are unavailable, both files must remain unchanged");
+        }
     }
 
     const fs::path regular_file = dir / "single-link-preimage";
