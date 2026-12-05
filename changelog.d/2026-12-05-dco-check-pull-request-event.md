@@ -1,0 +1,1 @@
+- 2026-12-05: Run the read-only contributor sign-off check on the standard `pull_request` event so public-repository protections for `pull_request_target` do not block it.

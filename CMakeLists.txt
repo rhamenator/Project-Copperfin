@@ -637,6 +637,9 @@ if(COPPERFIN_BUILD_TESTS)
     target_compile_definitions(cf_xbase_runtime PRIVATE
         COPPERFIN_ENABLE_PRG_STRING_FUNCTION_TEST_HOOKS=1
     )
+    set_property(SOURCE src/runtime/prg_engine.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+        COPPERFIN_ENABLE_SECURE_FILE_WIPE_TEST_HOOKS=1
+    )
 endif()
 
 target_include_directories(cf_prg_analysis
