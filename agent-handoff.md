@@ -51,8 +51,9 @@ implementation and test evidence. Preserve the issue's distinction between
 logical outside-file integrity and physical secure-deletion guarantees on
 CoW/SSD/snapshotted storage.
 
-Progress checkpoint (2026-12-05; branch base/head before this checkpoint's
-uncommitted follow-up is `56fdae2ebded48fb18f649fe9cdc56997e2683a8`):
+Progress checkpoint (2026-12-05; the interrupted-retirement fix is in signed
+commit `5db2202f0f30472359ed6b79930bba4be9312cb0` on
+`fix/secure-wipe-hardlinks-7255`):
 
 - The Windows native failures were diagnosed. `test_dbf_null_hardening` had
   thrown on Windows because renaming a directory with an open child file is
@@ -71,19 +72,22 @@ uncommitted follow-up is `56fdae2ebded48fb18f649fe9cdc56997e2683a8`):
   cleanup remnants, never recovery input. A regression damages the marker in a
   retained retired journal, then verifies a new session completes and the
   remnant remains available as evidence.
-- Follow-up is currently uncommitted on top of `56fdae2`. Local Debug build and
-  focused CTest pass: `test_dbf_null_hardening` and
+- The follow-up commit was pushed and is the current code head. Local Debug
+  build and focused CTest pass: `test_dbf_null_hardening` and
   `test_prg_engine_table_mutation`, 2/2. `scripts/assemble_changelog.py
   --check` validates all 318 fragments; `git diff --check` is clean. Build is
   under `/mnt/build-artifacts/copperfin/builds/secure-wipe-hardlinks-7255/`.
-- At the prior head `56fdae2`, all completed hosted checks passed except
-  Windows MSVC shards 1/3 and 3/3 and macOS Clang, which were still pending at
-  the last inspection. These results do not validate the uncommitted follow-up.
+- On prior head `56fdae2`, the remaining Windows MSVC shards and macOS Clang
+  later passed; those results do not validate `5db2202`.
+- After pushing `5db2202`, a reply was posted to the new exact-head Copilot
+  review thread and `@codex review` was requested for that SHA. All checks on
+  that SHA were pending at the last inspection; no exact-head review result is
+  available yet.
 - The earlier focused Windows null-hardening run passed before the final
   platform-conditional split; its Windows branch is unchanged in 1401. New
   exact-head hosted validation is required after pushing the follow-up.
-- Commit `1401e12184f0965f6ccb18a964480f52debc9fe2` and later head
-  `56fdae2` are DCO-signed and pushed to `fix/secure-wipe-hardlinks-7255`.
+- Commits `1401e12184f0965f6ccb18a964480f52debc9fe2`, `56fdae2`, and
+  `5db2202` are DCO-signed and pushed to `fix/secure-wipe-hardlinks-7255`.
   PR #7377 remains open. Eight older inline threads have evidence-backed
   replies and are resolved. The newly found exact-head thread is still open;
   reply and resolve only after the follow-up is pushed and reviewed.
@@ -92,10 +96,10 @@ uncommitted follow-up is `56fdae2ebded48fb18f649fe9cdc56997e2683a8`):
   checks are complete. The shared Windows test VM `copperfin-access365-win11`
   is shut off.
 
-Next: finish proportionate local contracts, sign+DCO commit and push the
-follow-up, request exact-head Codex review, and inspect the new CI results.
-Resolve the latest review thread after the correction is reviewed. Then stop at
-the owner-sign-off/merge gate. The scheduled issue/PR loop remains paused.
+Next: inspect CI and Codex review for the exact pushed head after the handoff
+checkpoint commit; resolve the latest review thread only after clean review.
+Then stop at the owner-sign-off/merge gate. The scheduled issue/PR loop remains
+paused.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
