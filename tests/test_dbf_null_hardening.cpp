@@ -3,6 +3,7 @@
 // Additional permission: Copperfin Application, Runtime, and Toolchain Exception 1.0; see LICENSE.
 
 #include "copperfin/runtime/prg_engine.h"
+#include "copperfin/vfp/asset_inspector.h"
 #include "copperfin/vfp/dbf_table.h"
 #include "../src/vfp/dbf_table_raw_mutation.h"
 #include "../src/security/secure_clear.h"
@@ -10,6 +11,7 @@
 #include "prg_engine_test_support.h"
 #include "test_environment_support.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -387,6 +389,86 @@ void test_ordinary_overlapping_field_layout_fails_closed() {
         std::error_code ignored;
         fs::remove_all(root, ignored);
     }
+}
+
+void test_ordinary_field_cannot_claim_deletion_marker() {
+    const fs::path root = fresh_dir("ordinary_field_deletion_marker");
+    const fs::path source_path = root / "source.dbf";
+    const std::vector<copperfin::vfp::DbfFieldDescriptor> fields = {
+        {.name = "FIRST", .type = 'C', .length = 8U, .nullable = false},
+        {.name = "SECOND", .type = 'C', .length = 8U, .nullable = false}
+    };
+    const auto created = copperfin::vfp::create_dbf_table_file(
+        source_path.string(), fields, {{"AAAAAAAA", "BBBBBBBB"}});
+    expect(created.ok, "deletion-marker fixture creation should succeed: " + created.error);
+    if (!created.ok) {
+        std::error_code ignored;
+        fs::remove_all(root, ignored);
+        return;
+    }
+
+    std::string invalid_bytes = slurp(source_path);
+    write_le_u32(invalid_bytes, 32U + 12U, 0U);
+    const fs::path invalid_path = root / "invalid.dbf";
+    write_binary(invalid_path, invalid_bytes);
+
+    const auto parsed = copperfin::vfp::parse_dbf_table_from_file(invalid_path.string());
+    const auto parsed_fields = copperfin::vfp::parse_dbf_fields_from_file(invalid_path.string());
+    expect(!parsed.ok, "full parser must reject a field that claims deletion byte 0");
+    expect(!parsed_fields.ok, "fields-only parser must reject a field that claims deletion byte 0");
+    expect(parsed.table.records.empty(), "full parser must not expose records after deletion-marker conflict");
+    expect(parsed_fields.fields.empty(), "fields-only parser must not expose descriptors after deletion-marker conflict");
+    for (const std::string* error : {&parsed.error, &parsed_fields.error}) {
+        expect(contains(*error, "FIRST"), "parser diagnostic should identify the field claiming deletion byte 0");
+        expect(contains(*error, "byte 0"), "parser diagnostic should identify deletion byte 0");
+    }
+
+    const auto inspection = copperfin::vfp::inspect_asset(invalid_path.string());
+    expect(
+        std::any_of(inspection.validation_issues.begin(), inspection.validation_issues.end(), [](const auto& issue) {
+            return issue.code == "dbf.field_offset_invalid";
+        }),
+        "inspector should report a field claiming deletion byte 0 as an invalid offset");
+
+    const std::vector<std::pair<std::string, std::function<copperfin::vfp::DbfWriteResult(const std::string&)>>> mutations = {
+        {"replace_targeted", [](const std::string& path) {
+            return copperfin::vfp::replace_record_field_value(path, 0U, "FIRST", "ZZZZZZZZ", false, false);
+        }},
+        {"replace_full_rewrite", [](const std::string& path) {
+            return copperfin::vfp::replace_record_field_value_full_rewrite(path, 0U, "FIRST", "ZZZZZZZZ", false, false);
+        }},
+        {"append_targeted", [](const std::string& path) {
+            return copperfin::vfp::append_blank_record_to_file(path);
+        }},
+        {"append_full_rewrite", [](const std::string& path) {
+            return copperfin::vfp::append_blank_record_to_file_full_rewrite(path);
+        }},
+        {"delete_marker", [](const std::string& path) {
+            return copperfin::vfp::set_record_deleted_flag(path, 0U, true);
+        }},
+        {"truncate", [](const std::string& path) {
+            return copperfin::vfp::truncate_dbf_table_file(path, 0U);
+        }},
+        {"pack", [](const std::string& path) {
+            return copperfin::vfp::pack_dbf_table_file(path);
+        }},
+        {"zap", [](const std::string& path) {
+            return copperfin::vfp::zap_dbf_table_file(path);
+        }}
+    };
+    for (const auto& [suffix, mutation] : mutations) {
+        const fs::path path = root / (suffix + ".dbf");
+        write_binary(path, invalid_bytes);
+        const auto result = mutation(path.string());
+        expect(!result.ok, suffix + " must reject a field claiming deletion byte 0");
+        expect(slurp(path) == invalid_bytes, suffix + " must preserve DBF bytes on rejection");
+        expect(
+            contains(result.error, "FIRST") && contains(result.error, "byte 0"),
+            suffix + " diagnostic should identify the field and deletion marker byte");
+    }
+
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
 }
 
 void expect_invalid_nullflags_layout_is_rejected_before_mutation(
@@ -2220,6 +2302,7 @@ int main() {
     copperfin::test_support::ScopedEnvironmentValue isolated_scrub_setting("COPPERFIN_DBF_MEMO_SCRUB");
     test_writer_nullflags_capacity_boundary();
     test_ordinary_overlapping_field_layout_fails_closed();
+    test_ordinary_field_cannot_claim_deletion_marker();
     test_nullflags_bitmap_width_and_record_bounds_fail_closed();
     test_mutations_reject_missing_or_short_nullflags_bitmap_before_writing();
     test_nullflags_duplicate_and_overlapping_descriptors_fail_closed();

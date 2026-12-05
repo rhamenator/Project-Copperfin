@@ -1,105 +1,18 @@
 # Agent Handoff
 
-## Last shipped slice — DBF `_NullFlags` writer bitmap capacity (#7235)
+## Last shipped slice — reject symlink-root journal cleanup spellings (PR #7380)
 
-Issue #7235 is closed. PR #7376 merged into `main` at
-`84a3520db70326929e2bb7c5f3e3e102622ed3f4` from signed+DCO exact head
-`c18048942c56da23dc440f96abde2d4981d86d63`. Codex reviewed that exact head
-without findings; every required hosted check passed; the sole review thread is
-resolved. The primary checkout fast-forwarded to the merge and retains its
-unrelated untracked owner assets.
+PR #7380 merged to `main` at `c9a5774db51edf3ae99f3bbd26d18833be3e2eb3` from exact head `d193387150326d45c0144dc7128161b004bde6e0`. The current primary checkout and `origin/main` were synchronized at that merge commit before this bounded follow-up began.
 
-The writer now rejects `_NullFlags` bitmaps wider than 255 bytes before
-narrowing or producing DBF/FPT output. The owner-reported 2,041-field harness
-is at `/home/rich/.codex/defect-discovery/project-copperfin/probes/dbf-nullflags-uint8-wrap-20261031/`.
-Tests verify the 2,040-field/255-byte positive boundary, rejection of 2,041
-nullable fields without output files, and schema-rewrite rejection without
-changing original bytes. Keep malformed-reader bitmap handling (#7226),
-mutation-time validation (#7372), and descriptor ownership (#6094) separate;
-do not infer VFP9 support for schemas its one-byte bitmap descriptor cannot
-represent. Requirement
-`RQ-CF-DBF-NULLFLAGS-CAPACITY-001` and hazard `HZ-data-corruption-01` are in the
-traceability matrix. The localized capacity diagnostic is present in all five
-catalogs. New locale review-ledger entries are accurately marked unreviewed
-(en-GB untriaged; es-419 and pt-BR candidate). The initial CI failure from
-missing ledger records is resolved; the fresh Linux, macOS, and Windows native
-checks, including aggregate shard coverage, passed.
+## Active slice — reject ordinary DBF fields claiming deletion byte 0 (#6094)
 
-Retained implementation and CI evidence:
-`/mnt/build-artifacts/copperfin/evidence/issue-7235-nullflags-writer-capacity/`.
-The merged change is recorded in
-`changelog.d/2026-12-02-7235-nullflags-writer-capacity.md`.
+Issue #6094 is open, owner-authored, and `agent-approved`. Work is in `/home/rich/.codex/worktrees/dbf-field-structure-6094/Project-Copperfin` on `fix/dbf-field-structure-6094`, based on `origin/main` at `c9a5774db51edf3ae99f3bbd26d18833be3e2eb3`. This is one bounded continuation of the broader field-layout data-corruption issue.
 
-## Active slice — prevent secure journal cleanup from wiping hard-link aliases (#7255)
+The bounded implementation adds a shared descriptor-offset helper, rejects zero-offset ordinary fields during full/fields-only parsing, inspection and shared mutation preflight, adds a localized diagnostic, corrects synthetic DBF fixtures to encode offset 1, and adds parser/inspector plus eight mutation-shape regressions that require byte-for-byte DBF preservation. The exact C++ Release gates pass 6/6, locale-ledger and changelog checks pass. Evidence is at `/mnt/build-artifacts/copperfin/evidence/issue-6094-deletion-marker-20261205/`; build is at `/mnt/build-artifacts/copperfin/builds/dbf-field-structure-6094/`.
 
-Issue #7255 is open, owner-authored, and labeled `agent-approved`. Work is in
-`/home/rich/.codex/worktrees/secure-wipe-hardlinks-7255/Project-Copperfin` on
-`fix/secure-wipe-hardlinks-7255`, based on `origin/main` at
-`9a707cde133841f770a56678ba9bd935590510b8`. The issue documents a controlled
-reproduction where cleanup zeroes an outside hard-link alias through a
-transaction journal entry. Retained independent probe evidence is
-`/home/rich/.codex/defect-discovery/project-copperfin/probes/secure-wipe-hardlink-20261105/result.md`.
+Next action: publish the signed+DCO branch, open a PR, and obtain clean exact-head adversarial review plus required hosted Linux/macOS/Windows checks. Do not close #6094: zero-width/out-of-record validation, descriptor/record-length consistency, type-mix coverage, sidecar preservation and broader mutation qualification remain.
 
-Bounded objective: make secure cleanup fail safely before mutating data when a
-tree contains unsafe/multiply-linked entries, bind validation and wiping to the
-same opened object, and propagate cleanup failure so transaction and
-command-undo recovery evidence is retained. Add deterministic regression
-coverage for transaction and command-undo paths, outside hard-link preservation,
-ordinary owned journal controls, and cleanup rejection. Keep cross-platform
-behavior explicit; do not claim Windows identity/reparse guarantees without
-implementation and test evidence. Preserve the issue's distinction between
-logical outside-file integrity and physical secure-deletion guarantees on
-CoW/SSD/snapshotted storage.
-
-Progress checkpoint (2026-12-05; the interrupted-retirement fix is in signed
-commit `5db2202f0f30472359ed6b79930bba4be9312cb0` on
-`fix/secure-wipe-hardlinks-7255`):
-
-- The Windows native failures were diagnosed. `test_dbf_null_hardening` had
-  thrown on Windows because renaming a directory with an open child file is
-  denied; the test now records that permission-denied outcome without weakening
-  the Linux anchored-handle substitution assertion. The redundant third
-  pathname revalidation after a verified write handle was removed.
-- `test_prg_engine_numeric_behavior` exceeded the workflow's 180s Windows test
-  timeout. An instrumented MSVC Release run reached all 71 test calls in
-  418.972s without assertion-failure output, but its wrapper returned a blank
-  exit-code field; do not claim that run as a pass. The CMake target now has a
-  Windows-only 900s timeout, retaining every assertion and case.
-- The latest exact-head Copilot review found one new interruption case:
-  process termination after destructive wiping corrupts a retained
-  `resolved` marker before repair. The follow-up changes startup replay to scan
-  only the active journal root; quarantined `retired_journals` are treated as
-  cleanup remnants, never recovery input. A regression damages the marker in a
-  retained retired journal, then verifies a new session completes and the
-  remnant remains available as evidence.
-- The follow-up commit was pushed and is the current code head. Local Debug
-  build and focused CTest pass: `test_dbf_null_hardening` and
-  `test_prg_engine_table_mutation`, 2/2. `scripts/assemble_changelog.py
-  --check` validates all 318 fragments; `git diff --check` is clean. Build is
-  under `/mnt/build-artifacts/copperfin/builds/secure-wipe-hardlinks-7255/`.
-- On prior head `56fdae2`, the remaining Windows MSVC shards and macOS Clang
-  later passed; those results do not validate `5db2202`.
-- After pushing `5db2202`, a reply was posted to the new exact-head Copilot
-  review thread and `@codex review` was requested for that SHA. All checks on
-  that SHA were pending at the last inspection; no exact-head review result is
-  available yet.
-- The earlier focused Windows null-hardening run passed before the final
-  platform-conditional split; its Windows branch is unchanged in 1401. New
-  exact-head hosted validation is required after pushing the follow-up.
-- Commits `1401e12184f0965f6ccb18a964480f52debc9fe2`, `56fdae2`, and
-  `5db2202` are DCO-signed and pushed to `fix/secure-wipe-hardlinks-7255`.
-  PR #7377 remains open. Eight older inline threads have evidence-backed
-  replies and are resolved. The newly found exact-head thread is still open;
-  reply and resolve only after the follow-up is pushed and reviewed.
-- No owner approval/sign-off is visible in the current PR conversation/reviews.
-  Do not merge until the applicable owner sign-off and all exact-head required
-  checks are complete. The shared Windows test VM `copperfin-access365-win11`
-  is shut off.
-
-Next: inspect CI and Codex review for the exact pushed head after the handoff
-checkpoint commit; resolve the latest review thread only after clean review.
-Then stop at the owner-sign-off/merge gate. The scheduled issue/PR loop remains
-paused.
+The detailed historical entries below are retained as prior evidence, not current work-selection instructions. Recheck all live GitHub state before continuing any historical issue or PR.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
