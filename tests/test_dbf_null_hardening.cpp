@@ -2007,6 +2007,33 @@ void test_secure_remove_tree_deletes_files_and_never_follows_symlinks() {
         expect(false, "test filesystem must support a controlled hard-link regression case: " + hardlink_error.message());
     }
 
+#if !defined(_WIN32)
+    for (const std::string& suffix : {std::string("/"), std::string("/.")}) {
+        const fs::path outside_directory = dir / (suffix == "/" ? "symlink-root-slash-target" : "symlink-root-dot-target");
+        const fs::path symlink_root = dir / (suffix == "/" ? "symlink-root-slash" : "symlink-root-dot");
+        fs::create_directories(outside_directory);
+        write_text(outside_directory / "secret.txt", "SENTINEL");
+        std::error_code root_link_error;
+        fs::create_directory_symlink(outside_directory, symlink_root, root_link_error);
+        expect(!root_link_error,
+            "test filesystem must create a directory symlink for root spelling " + suffix +
+                (root_link_error ? ": " + root_link_error.message() : std::string{}));
+        if (!root_link_error) {
+            const fs::path spelled_root(symlink_root.string() + suffix);
+            expect(!copperfin::security::secure_remove_tree(spelled_root),
+                "secure_remove_tree must reject a symlink root spelled with " + suffix);
+            expect(fs::is_symlink(fs::symlink_status(symlink_root)),
+                "rejected symlink-root cleanup must preserve the symlink entry for " + suffix);
+            expect(fs::exists(outside_directory / "secret.txt") &&
+                       read_text(outside_directory / "secret.txt") == "SENTINEL",
+                "rejected symlink-root cleanup must preserve exact outside bytes for " + suffix);
+        }
+        std::error_code cleanup_error;
+        fs::remove(symlink_root, cleanup_error);
+        fs::remove_all(outside_directory, cleanup_error);
+    }
+#endif
+
     const fs::path replacement_dir = dir / "replacement";
     fs::create_directories(replacement_dir);
     const fs::path checked_path = replacement_dir / "preimage";

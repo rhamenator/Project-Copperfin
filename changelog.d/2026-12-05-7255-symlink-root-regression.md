@@ -1,0 +1,1 @@
+- 2026-12-05: Add regression coverage ensuring secure journal cleanup rejects POSIX symlink roots spelled with a trailing separator or dot component, preserving the symlink and exact outside-file bytes.
