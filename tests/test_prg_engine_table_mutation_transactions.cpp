@@ -756,11 +756,19 @@ void test_startup_rejects_malformed_transaction_journal_scalars() {
             copperfin::runtime::PrgRuntimeSession reader = copperfin::runtime::PrgRuntimeSession::create(
                 make_runtime_session_options(reader_path.string(), temp_root.string()));
             const auto reader_state = reader.run(copperfin::runtime::DebugResumeAction::continue_run);
-            expect(reader_state.completed, test_case.name + ": startup should fail closed without a runtime fault");
+            expect(reader_state.reason == copperfin::runtime::DebugPauseReason::error,
+                   test_case.name + ": ambiguous recovery evidence should stop startup with a controlled error");
+            expect(reader_state.executed_statement_count == 0U,
+                   test_case.name + ": startup must not execute PRG statements while recovery is blocked");
+            expect(fs::is_regular_file(journal_path),
+                   test_case.name + ": malformed recovery evidence must be retained for diagnosis or repair");
             expect(fs::is_regular_file(table_path),
                    test_case.name + ": malformed journal must not delete the live DBF");
             expect(read_text(table_path) == modified_bytes,
                    test_case.name + ": malformed journal must not overwrite or partially replay the live DBF");
+            expect(std::any_of(reader_state.events.begin(), reader_state.events.end(), [](const auto& event) {
+                return event.category == "runtime.transaction.recovery_blocked";
+            }), test_case.name + ": blocked startup should report the retained recovery journal");
             expect(std::none_of(reader_state.events.begin(), reader_state.events.end(), [](const auto& event) {
                 return event.category == "runtime.transaction.replay";
             }), test_case.name + ": malformed journal must not emit a successful replay event");

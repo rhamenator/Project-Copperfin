@@ -1418,10 +1418,6 @@ void test_malformed_resolved_marker_preserves_transaction_recovery_journal() {
 }
 
 void test_transaction_cleanup_failure_cannot_replay_wiped_preimage() {
-#if !defined(_WIN32)
-    if (::geteuid() == 0) {
-        return;
-    }
     const fs::path dir = fresh_dir("journal_cleanup_failure");
     const fs::path runtime_temp = dir / "runtime_temp";
     fs::create_directories(runtime_temp);
@@ -1447,34 +1443,24 @@ void test_transaction_cleanup_failure_cannot_replay_wiped_preimage() {
         const fs::path backup = find_journal_backup(runtime_temp / "transactions");
         expect(!backup.empty(), "cleanup failure: transaction should have a pre-image before commit");
         if (!backup.empty()) {
-            const fs::path blocked = backup.parent_path() / "blocked-cleanup";
-            fs::create_directories(blocked);
-            write_text(blocked / "sentinel", "cleanup-failure-sentinel");
-            std::error_code permission_error;
-            fs::permissions(blocked, fs::perms::owner_read | fs::perms::owner_exec,
-                fs::perm_options::replace, permission_error);
-            expect(!permission_error, "cleanup failure: test should make nested journal removal fail: " + permission_error.message());
-            if (!permission_error) {
-                const auto continued = session.run(copperfin::runtime::DebugResumeAction::continue_run);
-                expect(continued.completed,
-                    "cleanup failure after retirement should not roll back a committed transaction: " + continued.message);
-                expect(read_text(dir / "committed.txt") == "NULL",
-                    "cleanup failure after retirement must leave the committed table intact");
-                expect(find_journal_backup(runtime_temp / "transactions").empty(),
-                    "cleanup failure must not leave a replayable transaction journal");
-                const fs::path retired_backup = find_journal_backup(runtime_temp / "retired_journals");
-                expect(!retired_backup.empty(),
-                    "cleanup failure should retain the retired journal as non-replayable evidence");
-                std::error_code restore_error;
-                if (!retired_backup.empty())
-                {
-                    fs::permissions(
-                        retired_backup.parent_path() / "blocked-cleanup",
-                        fs::perms::owner_all,
-                        fs::perm_options::add,
-                        restore_error);
-                }
-                expect(!restore_error, "cleanup failure: restore retained journal permissions: " + restore_error.message());
+            copperfin::security::secure_file_wipe_test_hooks::fail_next_removal_after_wipe_for_testing();
+            const auto continued = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+            expect(!copperfin::security::secure_file_wipe_test_hooks::removal_failure_after_wipe_is_armed_for_testing(),
+                "cleanup failure: deterministic post-wipe failure hook should be consumed");
+            expect(continued.completed,
+                "cleanup failure after retirement should not roll back a committed transaction: " + continued.message);
+            expect(read_text(dir / "committed.txt") == "NULL",
+                "cleanup failure after retirement must leave the committed table intact");
+            expect(find_journal_backup(runtime_temp / "transactions").empty(),
+                "cleanup failure must not leave a replayable transaction journal");
+            const fs::path retired_backup = find_journal_backup(runtime_temp / "retired_journals");
+            expect(!retired_backup.empty(),
+                "cleanup failure should retain the retired journal as non-replayable evidence");
+            if (!retired_backup.empty()) {
+                const std::string retained_bytes = read_text(retired_backup);
+                expect(!retained_bytes.empty() &&
+                           std::all_of(retained_bytes.begin(), retained_bytes.end(), [](char value) { return value == '\0'; }),
+                    "injected cleanup failure must occur after the retained pre-image has been wiped");
             }
         }
     }
@@ -1499,7 +1485,6 @@ void test_transaction_cleanup_failure_cannot_replay_wiped_preimage() {
         "cleanup failure after commit must not replay its retired pre-image over later writes");
     std::error_code ignored;
     fs::remove_all(dir, ignored);
-#endif
 }
 
 void test_transaction_rollback_cleanup_keeps_resolved_marker_authoritative() {

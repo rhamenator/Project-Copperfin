@@ -6009,6 +6009,9 @@ copperfin_add_test(test_dbf_null_hardening cf_xbase_runtime
     test_dbf_null_hardening.cpp
     prg_engine_test_support.cpp
 )
+target_compile_definitions(test_dbf_null_hardening PRIVATE
+    COPPERFIN_ENABLE_SECURE_FILE_WIPE_TEST_HOOKS=1
+)
 
 copperfin_add_test(test_prg_engine_preprocessor_diagnostics cf_xbase_runtime
     test_prg_engine_preprocessor_diagnostics.cpp

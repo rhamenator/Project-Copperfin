@@ -5,6 +5,9 @@
 #pragma once
 
 #include "../platform/scoped_resource.h"
+#if defined(COPPERFIN_ENABLE_SECURE_FILE_WIPE_TEST_HOOKS)
+#include "../../include/copperfin/security/secure_file_wipe_test_hooks.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -514,6 +517,11 @@ inline bool secure_remove_tree(const std::filesystem::path& root) noexcept {
                 return false;
             }
         }
+#if defined(COPPERFIN_ENABLE_SECURE_FILE_WIPE_TEST_HOOKS)
+        if (secure_file_wipe_test_hooks::consume_removal_failure_after_wipe_for_testing()) {
+            return false;
+        }
+#endif
         if (!secure_file_wipe_detail::remove_directory_contents_at(root_handle->get())) {
             return false;
         }
@@ -549,6 +557,11 @@ inline bool secure_remove_tree(const std::filesystem::path& root) noexcept {
                 return false;
             }
         }
+#if defined(COPPERFIN_ENABLE_SECURE_FILE_WIPE_TEST_HOOKS)
+        if (secure_file_wipe_test_hooks::consume_removal_failure_after_wipe_for_testing()) {
+            return false;
+        }
+#endif
         error.clear();
         std::filesystem::remove_all(root, error);
         return !error;
