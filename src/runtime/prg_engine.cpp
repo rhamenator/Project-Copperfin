@@ -798,6 +798,11 @@ namespace copperfin::runtime
         struct TransactionJournalState
         {
             int level = 0;
+            bool is_transaction_journal = false;
+            bool resolved = false;
+            bool rollback_started = false;
+            bool physical_replay_complete = false;
+            bool resolution_marker_uncertain = false;
             std::filesystem::path root_path;
             std::filesystem::path journal_path;
             std::string command_label;
@@ -805,12 +810,187 @@ namespace copperfin::runtime
             std::map<std::string, VerifiedFileByteOverrideSnapshot> verified_byte_overrides;
         };
 
+        bool persist_transaction_journal_resolution(TransactionJournalState &state)
+        {
+            if (state.root_path.empty())
+            {
+                state.resolved = true;
+                return true;
+            }
+            const std::filesystem::path marker = state.root_path / "resolved";
+            std::error_code error;
+            if (std::filesystem::exists(marker, error))
+            {
+                if (error)
+                {
+                    return false;
+                }
+                std::ifstream input(marker, std::ios::binary);
+                std::string contents;
+                std::getline(input, contents);
+                if (!input || contents != "RESOLVED\t1")
+                {
+                    return false;
+                }
+                state.resolved = true;
+                return true;
+            }
+            if (error)
+            {
+                return false;
+            }
+
+            static std::atomic<unsigned long long> resolution_nonce{0ULL};
+            const unsigned long long process_id =
+#if defined(_WIN32)
+                static_cast<unsigned long long>(::_getpid());
+#else
+                static_cast<unsigned long long>(::getpid());
+#endif
+            const auto now_ticks = static_cast<unsigned long long>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+            const std::filesystem::path pending = state.root_path /
+                ("resolved.pending." + std::to_string(now_ticks) + "_" + std::to_string(process_id) + "_" +
+                 std::to_string(resolution_nonce.fetch_add(1ULL, std::memory_order_relaxed)));
+            if (!copperfin::platform::write_new_durable_file(pending, "RESOLVED\t1\n"))
+            {
+                state.resolution_marker_uncertain = true;
+                return false;
+            }
+            std::filesystem::rename(pending, marker, error);
+            if (error)
+            {
+                state.resolution_marker_uncertain = true;
+                return false;
+            }
+            state.resolved = true;
+            return true;
+        }
+
+        bool repair_transaction_journal_resolution_marker(const std::filesystem::path &root_path)
+        {
+            if (root_path.empty())
+            {
+                return false;
+            }
+            const std::filesystem::path marker = root_path / "resolved";
+            std::error_code error;
+            if (std::filesystem::exists(marker, error))
+            {
+                if (error)
+                {
+                    return false;
+                }
+                std::ifstream input(marker, std::ios::binary);
+                std::string contents;
+                std::getline(input, contents);
+                if (input && contents == "RESOLVED\t1")
+                {
+                    return true;
+                }
+                input.close();
+                if (!std::filesystem::remove(marker, error) || error)
+                {
+                    return false;
+                }
+            }
+            else if (error)
+            {
+                return false;
+            }
+
+            static std::atomic<unsigned long long> repair_nonce{0ULL};
+            const auto ticks = static_cast<unsigned long long>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+            const std::filesystem::path pending = root_path /
+                ("resolved.repair." + std::to_string(ticks) + "_" +
+                 std::to_string(repair_nonce.fetch_add(1ULL, std::memory_order_relaxed)));
+            if (!copperfin::platform::write_new_durable_file(pending, "RESOLVED\t1\n"))
+            {
+                return false;
+            }
+            std::filesystem::rename(pending, marker, error);
+            if (error)
+            {
+                std::error_code ignored;
+                std::filesystem::remove(pending, ignored);
+                return false;
+            }
+            return true;
+        }
+
         // A journal's on-disk backups hold whole-table pre-images, and a verified-byte session also keeps
         // admitted file bytes in memory; both can hold a value a REPLACE ... WITH .NULL. superseded.
         // Best-effort wipe of both when a journal is finished with.
-        void secure_discard_journal_state(TransactionJournalState &state)
+        bool secure_discard_journal_state(
+            TransactionJournalState &state,
+            const std::filesystem::path &quarantine_directory,
+            std::vector<RuntimeEvent> *runtime_events)
         {
-            security::secure_remove_tree(state.root_path);
+            if (!persist_transaction_journal_resolution(state))
+            {
+                const security::SecureRetireResult quarantined = security::secure_quarantine_tree(
+                    state.root_path, quarantine_directory);
+                if (!quarantined.retired)
+                {
+                    return false;
+                }
+                state.resolved = true;
+                if (!quarantined.retained_path.empty())
+                {
+                    state.root_path = quarantined.retained_path;
+                    state.journal_path = state.root_path / "journal.log";
+                }
+                if (!quarantined.retained_path.empty() && !security::secure_remove_tree(quarantined.retained_path))
+                {
+                    if (!repair_transaction_journal_resolution_marker(quarantined.retained_path))
+                    {
+                        return false;
+                    }
+                    if (runtime_events != nullptr)
+                    {
+                        runtime_events->push_back({.category = "runtime.transaction.cleanup_pending",
+                                                   .detail = copperfin::platform::path_to_utf8_string(quarantined.retained_path),
+                                                   .location = {}});
+                    }
+                }
+            }
+            else
+            {
+                const security::SecureRetireResult retired = security::secure_retire_tree(
+                    state.root_path, quarantine_directory);
+                if (!retired.retired)
+                {
+                    if (runtime_events != nullptr)
+                    {
+                        runtime_events->push_back({.category = "runtime.transaction.cleanup_pending",
+                                                   .detail = copperfin::platform::path_to_utf8_string(state.root_path),
+                                                   .location = {}});
+                    }
+                }
+                else if (!retired.removed)
+                {
+                    if (!retired.retained_path.empty())
+                    {
+                        state.root_path = retired.retained_path;
+                        state.journal_path = state.root_path / "journal.log";
+                    }
+                    if (!repair_transaction_journal_resolution_marker(state.root_path))
+                    {
+                        return false;
+                    }
+                    if (runtime_events != nullptr)
+                    {
+                        runtime_events->push_back({.category = "runtime.transaction.cleanup_pending",
+                                                   .detail = copperfin::platform::path_to_utf8_string(retired.retained_path),
+                                                   .location = {}});
+                    }
+                }
+            }
             for (auto &entry : state.verified_byte_overrides)
             {
                 if (entry.second.admitted_entry.has_value())
@@ -818,6 +998,7 @@ namespace copperfin::runtime
                     security::secure_clear(entry.second.admitted_entry->second);
                 }
             }
+            return true;
         }
 
         struct AsyncTaskState
@@ -1067,6 +1248,7 @@ namespace copperfin::runtime
         std::string startup_default_directory;
         std::string runtime_config_path;
         std::string last_error_message;
+        bool transaction_recovery_blocked = false;
         SourceLocation last_fault_location{};
         std::string last_fault_statement;
         int last_error_code = 0;
@@ -1509,12 +1691,14 @@ namespace copperfin::runtime
                     {
                         for (TransactionJournalState &state : session_stack.second)
                         {
-                            secure_discard_journal_state(state);
+                            secure_discard_journal_state(
+                                state, runtime_temp_directory / "retired_journals", &events);
                         }
                     }
                     for (auto &session_journal : command_undo_journal_by_session)
                     {
-                        secure_discard_journal_state(session_journal.second);
+                        secure_discard_journal_state(
+                            session_journal.second, runtime_temp_directory / "retired_journals", &events);
                     }
                 }
                 catch (...)
@@ -10277,6 +10461,15 @@ namespace copperfin::runtime
             return build_pause_state(reason, std::move(message));
         };
 
+        if (transaction_recovery_blocked)
+        {
+            if (last_error_message.empty())
+            {
+                last_error_message = transaction_journal_replay_message();
+            }
+            return finalize_pause_state(DebugPauseReason::error, last_error_message);
+        }
+
         if (entry_pause_pending)
         {
             entry_pause_pending = false;
@@ -10445,6 +10638,10 @@ namespace copperfin::runtime
                 }
 
                 const ExecutionOutcome outcome = execute_current_statement();
+                if (transaction_recovery_blocked)
+                {
+                    return finalize_pause_state(DebugPauseReason::error, last_error_message);
+                }
                 if (!outcome.ok)
                 {
                     resume_skip_breakpoint_location.reset();

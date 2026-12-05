@@ -1547,7 +1547,9 @@ assert_probe_is_environment_data([=[2201
 Write-Output injected]=])
 assert_probe_is_environment_data([=[2201 # injected comment]=])
 
-find_program(POWERSHELL_EXECUTABLE NAMES pwsh powershell)
+if(NOT DEFINED POWERSHELL_EXECUTABLE OR POWERSHELL_EXECUTABLE STREQUAL "")
+    find_program(POWERSHELL_EXECUTABLE NAMES pwsh powershell)
+endif()
 if(POWERSHELL_EXECUTABLE)
     set(classifier_report "${CMAKE_CURRENT_BINARY_DIR}/safety-traceability-classifier-report.json")
     execute_process(

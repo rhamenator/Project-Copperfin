@@ -1,0 +1,1 @@
+- 2026-12-04: Make journal cleanup failure verification deterministic across platforms and align malformed-journal tests with fail-closed startup behavior.

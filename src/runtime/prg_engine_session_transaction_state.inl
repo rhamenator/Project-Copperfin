@@ -294,6 +294,17 @@
             return runtime_text("Runtime.Prg.CommandUndo.Error.JournalReplayFailed");
         }
 
+        bool make_journal_backup_writable(const std::filesystem::path &backup_path) const
+        {
+            std::error_code permissions_error;
+            std::filesystem::permissions(
+                backup_path,
+                std::filesystem::perms::owner_write,
+                std::filesystem::perm_options::add,
+                permissions_error);
+            return !permissions_error;
+        }
+
         std::string command_undo_empty_message() const
         {
             return runtime_text("Runtime.Prg.CommandUndo.Error.NoCommand");
@@ -369,6 +380,10 @@
                     std::filesystem::create_directories(backup_path.parent_path(), copy_error);
                     copy_error.clear();
                     std::filesystem::copy_file(path, backup_path, std::filesystem::copy_options::overwrite_existing, copy_error);
+                    if (!copy_error && !make_journal_backup_writable(backup_path))
+                    {
+                        copy_error = std::make_error_code(std::errc::permission_denied);
+                    }
                     if (copy_error)
                     {
                         last_error_message = command_undo_backup_message(key);
@@ -400,6 +415,11 @@
             command_undo_journal_by_session.erase(found);
             if (!state.tracked_files.empty() && !replay_transaction_journal_state(state))
             {
+                if (state.physical_replay_complete)
+                {
+                    restore_verified_file_byte_overrides(state);
+                    refresh_local_cursors_after_transaction_replay();
+                }
                 // Keep both the physical journal and its paired admission
                 // snapshot available for a later recovery attempt.
                 command_undo_journal_by_session.emplace(current_data_session, std::move(state));
@@ -411,26 +431,32 @@
             {
                 refresh_local_cursors_after_transaction_replay();
             }
-            secure_discard_journal_state(state);
+            secure_discard_journal_state(state, runtime_temp_directory / "retired_journals", &events);
         }
 
-        void commit_active_command_undo_journal()
+        bool commit_active_command_undo_journal()
         {
             auto found = command_undo_journal_by_session.find(current_data_session);
             if (found == command_undo_journal_by_session.end())
             {
-                return;
+                return true;
             }
 
             if (found->second.tracked_files.empty())
             {
-                secure_discard_journal_state(found->second);
+                if (!secure_discard_journal_state(
+                        found->second, runtime_temp_directory / "retired_journals", &events))
+                {
+                    last_error_message = command_undo_journal_replay_message();
+                    return false;
+                }
             }
             else
             {
                 current_command_undo_stack().push_back(std::move(found->second));
             }
             command_undo_journal_by_session.erase(found);
+            return true;
         }
 
         bool undo_latest_command_journal()
@@ -445,6 +471,11 @@
             TransactionJournalState &state = found->second.back();
             if (!replay_transaction_journal_state(state))
             {
+                if (state.physical_replay_complete)
+                {
+                    restore_verified_file_byte_overrides(state);
+                    refresh_local_cursors_after_transaction_replay();
+                }
                 last_error_message = command_undo_journal_replay_message();
                 return false;
             }
@@ -474,6 +505,11 @@
                 TransactionJournalState &state = found->second.back();
                 if (!replay_transaction_journal_state(state))
                 {
+                    if (state.physical_replay_complete)
+                    {
+                        restore_verified_file_byte_overrides(state);
+                        refresh_local_cursors_after_transaction_replay();
+                    }
                     last_error_message = command_undo_journal_replay_message();
                     return false;
                 }

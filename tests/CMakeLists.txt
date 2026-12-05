@@ -458,24 +458,6 @@ else()
 endif()
 find_program(COPPERFIN_RSCRIPT_EXECUTABLE NAMES Rscript Rscript.exe)
 find_program(COPPERFIN_POWERSHELL_EXECUTABLE NAMES pwsh pwsh.exe powershell powershell.exe)
-if(COPPERFIN_POWERSHELL_EXECUTABLE AND COPPERFIN_POWERSHELL_EXECUTABLE MATCHES "^/snap/bin/")
-    # A snap-installed pwsh's /snap/bin/ alias is a symlink chain that
-    # terminates at /usr/bin/snap, a single multiplexed dispatcher binary
-    # that reads its own invocation path/argv[0] to decide which snap
-    # app to run -- fully resolving that chain (as
-    # authorize_external_process()'s own weakly_canonical() containment
-    # check does) launches the dispatcher directly with PowerShell's own
-    # CLI flags, which it rejects as unrecognized snap-CLI syntax. The
-    # real, standalone ELF binary snap mounts underneath does not have
-    # this problem; prefer it here when present, purely a local snap-
-    # packaging accommodation for this test's own PowerShell discovery,
-    # not a change to any admission/execution code under test.
-    file(GLOB COPPERFIN_SNAP_POWERSHELL_REAL_BINARY
-        "/snap/powershell/*/opt/powershell/pwsh")
-    if(COPPERFIN_SNAP_POWERSHELL_REAL_BINARY)
-        list(GET COPPERFIN_SNAP_POWERSHELL_REAL_BINARY -1 COPPERFIN_POWERSHELL_EXECUTABLE)
-    endif()
-endif()
 copperfin_select_powershell_executable(
     "${COPPERFIN_POWERSHELL_EXECUTABLE}"
     "${APPLE}"
@@ -648,6 +630,7 @@ add_test(
     NAME test_safety_traceability_workflow_contract
     COMMAND ${CMAKE_COMMAND}
         -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+        "-DPOWERSHELL_EXECUTABLE=${COPPERFIN_POWERSHELL_EXECUTABLE}"
         -P ${CMAKE_CURRENT_SOURCE_DIR}/run_safety_traceability_workflow_contract_check.cmake
 )
 set_tests_properties(test_safety_traceability_workflow_contract PROPERTIES
@@ -6026,6 +6009,9 @@ copperfin_add_test(test_dbf_null_hardening cf_xbase_runtime
     test_dbf_null_hardening.cpp
     prg_engine_test_support.cpp
 )
+target_compile_definitions(test_dbf_null_hardening PRIVATE
+    COPPERFIN_ENABLE_SECURE_FILE_WIPE_TEST_HOOKS=1
+)
 
 copperfin_add_test(test_prg_engine_preprocessor_diagnostics cf_xbase_runtime
     test_prg_engine_preprocessor_diagnostics.cpp
@@ -6116,6 +6102,14 @@ copperfin_add_test(test_prg_engine_numeric_behavior cf_xbase_runtime
     test_prg_engine_numeric_behavior.cpp
     prg_engine_test_support.cpp
 )
+if(WIN32)
+    # This suite runs many DBF-backed numeric cases and can exceed the shared
+    # 180s Windows test budget. An instrumented MSVC Release run on the
+    # Access365 test VM reached all cases in about 419s without assertion
+    # failure output; leave margin for hosted-runner contention while
+    # preserving the complete assertion set.
+    set_tests_properties(test_prg_engine_numeric_behavior PROPERTIES TIMEOUT 900)
+endif()
 
 copperfin_add_test(test_prg_engine_error_command_numeric cf_xbase_runtime
     test_prg_engine_error_command_numeric.cpp
