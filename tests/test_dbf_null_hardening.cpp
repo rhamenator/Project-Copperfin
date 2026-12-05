@@ -1464,6 +1464,16 @@ void test_transaction_cleanup_failure_cannot_replay_wiped_preimage() {
             }
         }
     }
+    const fs::path retired_backup = find_journal_backup(runtime_temp / "retired_journals");
+    expect(!retired_backup.empty(),
+        "cleanup failure: completed journal should remain in the retired cleanup area");
+    if (!retired_backup.empty()) {
+        const fs::path resolved_marker = retired_backup.parent_path() / "resolved";
+        write_text(resolved_marker, std::string("\0", 1U));
+        const std::string interrupted_marker = slurp(resolved_marker);
+        expect(interrupted_marker.size() == 1U && interrupted_marker.front() == '\0',
+            "cleanup failure: fixture must model interruption after wiping the completion marker");
+    }
     const fs::path newer_script = dir / "script" / "newer.prg";
     write_text(newer_script, "USE notes\nREPLACE NAME WITH 'newer-work'\nUSE\nRETURN\n");
     auto newer_options = make_runtime_session_options(newer_script.string(), dir.string(), false);
@@ -1471,7 +1481,9 @@ void test_transaction_cleanup_failure_cannot_replay_wiped_preimage() {
     auto newer_session = copperfin::runtime::PrgRuntimeSession::create(newer_options);
     const auto newer_state = newer_session.run(copperfin::runtime::DebugResumeAction::continue_run);
     expect(newer_state.completed,
-        "cleanup failure after commit: later write should survive retained cleanup evidence: " + newer_state.message);
+        "interrupted retired cleanup must not block a later session: " + newer_state.message);
+    expect(!find_journal_backup(runtime_temp / "retired_journals").empty(),
+        "interrupted cleanup evidence should remain available without being replayed");
     const fs::path verify_script = dir / "script" / "verify.prg";
     write_text(verify_script,
         "USE notes\nSTRTOFILE(ALLTRIM(NAME), 'verify.txt')\nUSE\nRETURN\n");

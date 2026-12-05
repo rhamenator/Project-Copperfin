@@ -51,50 +51,51 @@ implementation and test evidence. Preserve the issue's distinction between
 logical outside-file integrity and physical secure-deletion guarantees on
 CoW/SSD/snapshotted storage.
 
-Progress checkpoint (2026-12-02; worktree HEAD remains base
-`9a707cde133841f770a56678ba9bd935590510b8`; changes are uncommitted):
+Progress checkpoint (2026-12-05; branch base/head before this checkpoint's
+uncommitted follow-up is `56fdae2ebded48fb18f649fe9cdc56997e2683a8`):
 
-- `secure_wipe_file` and `secure_remove_tree` now return success/failure. On
-  Linux, cleanup opens each regular file without following a final symlink,
-  checks inode identity and single-link count, retains opened descriptors,
-  revalidates names against those descriptors before writing, and rejects
-  unsafe trees before wiping/removing them. Windows uses non-reparse-point
-  handles plus file ID/link-count checks; hosted Windows verification is still
-  required.
-- Failure propagates through transaction commit, transaction replay, and
-  command-undo commit/replay. Journal memory state is not cleared on cleanup
-  rejection; physical pre-images remain available. Transaction resource locks
-  are retained until cleanup succeeds after a successful replay/commit.
-- Focused regression tests cover an outside hard-link alias through the helper,
-  a multiply-linked file passed as the root, leaf-path replacement after open,
-  a single-link zeroing control, and real transaction-commit plus command-undo
-  runtime paths paused at the actual cleanup/replay statements. Both runtime
-  tests assert execution failure, exact outside bytes, and retained journal
-  backups on rejection.
-- GNU 15.2 Debug build and `test_dbf_null_hardening` pass (1/1, 6.90 s in the
-  retained run). Contributor sign-off, changelog assembler/fragments, and native
-  isolation contracts pass (4/4). Changelog validation reports 316 fragments
-  valid; `git diff --check` is clean. Evidence/logs and the exact source patch
-  are under `/mnt/build-artifacts/copperfin/evidence/issue-7255-secure-wipe-hardlinks/`;
-  build output is under `/mnt/build-artifacts/copperfin/builds/secure-wipe-hardlinks-7255/`.
-- The local `test_agent_issue_intake` contract cannot start because snap-confine
-  lacks the permitted `cap_dac_override` capability in this environment; this
-  is retained as `test-agent-issue-intake-blocked.log`, not counted as a code
-  pass. Hosted checks must cover it.
-- This scheduled turn took about 27 minutes including final compilation, focused
-  checks, and evidence capture; earlier design and implementation work was
-  recorded in the preceding checkpoint, so cumulative slice wall time is not
-  reliable. The rclone system-drive backup remained active;
-  builds were low-I/O priority, limited to two jobs, and placed on the auxiliary
-  drive. Available RAM remained above 40 GiB and sampled I/O pressure stayed
-  near zero.
+- The Windows native failures were diagnosed. `test_dbf_null_hardening` had
+  thrown on Windows because renaming a directory with an open child file is
+  denied; the test now records that permission-denied outcome without weakening
+  the Linux anchored-handle substitution assertion. The redundant third
+  pathname revalidation after a verified write handle was removed.
+- `test_prg_engine_numeric_behavior` exceeded the workflow's 180s Windows test
+  timeout. An instrumented MSVC Release run reached all 71 test calls in
+  418.972s without assertion-failure output, but its wrapper returned a blank
+  exit-code field; do not claim that run as a pass. The CMake target now has a
+  Windows-only 900s timeout, retaining every assertion and case.
+- The latest exact-head Copilot review found one new interruption case:
+  process termination after destructive wiping corrupts a retained
+  `resolved` marker before repair. The follow-up changes startup replay to scan
+  only the active journal root; quarantined `retired_journals` are treated as
+  cleanup remnants, never recovery input. A regression damages the marker in a
+  retained retired journal, then verifies a new session completes and the
+  remnant remains available as evidence.
+- Follow-up is currently uncommitted on top of `56fdae2`. Local Debug build and
+  focused CTest pass: `test_dbf_null_hardening` and
+  `test_prg_engine_table_mutation`, 2/2. `scripts/assemble_changelog.py
+  --check` validates all 318 fragments; `git diff --check` is clean. Build is
+  under `/mnt/build-artifacts/copperfin/builds/secure-wipe-hardlinks-7255/`.
+- At the prior head `56fdae2`, all completed hosted checks passed except
+  Windows MSVC shards 1/3 and 3/3 and macOS Clang, which were still pending at
+  the last inspection. These results do not validate the uncommitted follow-up.
+- The earlier focused Windows null-hardening run passed before the final
+  platform-conditional split; its Windows branch is unchanged in 1401. New
+  exact-head hosted validation is required after pushing the follow-up.
+- Commit `1401e12184f0965f6ccb18a964480f52debc9fe2` and later head
+  `56fdae2` are DCO-signed and pushed to `fix/secure-wipe-hardlinks-7255`.
+  PR #7377 remains open. Eight older inline threads have evidence-backed
+  replies and are resolved. The newly found exact-head thread is still open;
+  reply and resolve only after the follow-up is pushed and reviewed.
+- No owner approval/sign-off is visible in the current PR conversation/reviews.
+  Do not merge until the applicable owner sign-off and all exact-head required
+  checks are complete. The shared Windows test VM `copperfin-access365-win11`
+  is shut off.
 
-NEXT: audit the full diff for failure semantics and cross-platform path binding;
-confirm requirement/hazard traceability accurately scopes the guarantees; run
-the final focused and repository-contract checks, preserve exact-head evidence,
-then sign+DCO commit, push, open a PR and request authorized Codex review. Do not
-merge before clean exact-head review, green required native checks, and resolved
-conversations. No PR exists yet.
+Next: finish proportionate local contracts, sign+DCO commit and push the
+follow-up, request exact-head Codex review, and inspect the new CI results.
+Resolve the latest review thread after the correction is reviewed. Then stop at
+the owner-sign-off/merge gate. The scheduled issue/PR loop remains paused.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 

@@ -501,56 +501,54 @@
 
         void replay_pending_transaction_journals()
         {
-            const std::array<std::filesystem::path, 2> roots = {
-                transaction_journal_root_directory(), runtime_temp_directory / "retired_journals"};
+            // The quarantine root contains journals whose outcome is already
+            // complete. Never parse those cleanup remnants as recovery input:
+            // a crash after wiping a `resolved` marker but before directory
+            // removal would otherwise make the damaged marker block startup.
+            const std::filesystem::path root = transaction_journal_root_directory();
             std::error_code ignored;
-            for (const std::filesystem::path &root : roots)
+            if (!std::filesystem::exists(root, ignored) || ignored)
             {
-                if (!std::filesystem::exists(root, ignored))
+                return;
+            }
+            for (const auto &entry : std::filesystem::directory_iterator(root, ignored))
+            {
+                if (ignored)
                 {
-                    ignored.clear();
+                    break;
+                }
+                if (!entry.is_directory())
+                {
                     continue;
                 }
-                for (const auto &entry : std::filesystem::directory_iterator(root, ignored))
+
+                const std::filesystem::path journal_path = entry.path() / "journal.log";
+                if (!std::filesystem::exists(journal_path, ignored))
                 {
-                    if (ignored)
-                    {
-                        break;
-                    }
-                    if (!entry.is_directory())
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    const std::filesystem::path journal_path = entry.path() / "journal.log";
-                    if (!std::filesystem::exists(journal_path, ignored))
-                    {
-                        continue;
-                    }
+                TransactionJournalState state;
+                if (!load_transaction_journal_from_file(journal_path, state))
+                {
+                    transaction_recovery_blocked = true;
+                    last_error_message = transaction_journal_replay_message();
+                    events.push_back({.category = "runtime.transaction.recovery_blocked",
+                                      .detail = copperfin::platform::path_to_utf8_string(entry.path()),
+                                      .location = {}});
+                    continue;
+                }
 
-                    TransactionJournalState state;
-                    if (!load_transaction_journal_from_file(journal_path, state))
+                const bool was_resolved = state.resolved;
+                if (replay_transaction_journal_state(state))
+                {
+                    if (!was_resolved)
                     {
-                        transaction_recovery_blocked = true;
-                        last_error_message = transaction_journal_replay_message();
-                        events.push_back({.category = "runtime.transaction.recovery_blocked",
-                                          .detail = copperfin::platform::path_to_utf8_string(entry.path()),
+                        events.push_back({.category = "runtime.transaction.replay",
+                                          .detail = copperfin::platform::path_to_utf8_string(journal_path),
                                           .location = {}});
-                        continue;
-                    }
-
-                    const bool was_resolved = state.resolved;
-                    if (replay_transaction_journal_state(state))
-                    {
-                        if (!was_resolved)
-                        {
-                            events.push_back({.category = "runtime.transaction.replay",
-                                              .detail = copperfin::platform::path_to_utf8_string(journal_path),
-                                              .location = {}});
-                        }
                     }
                 }
-                ignored.clear();
             }
         }
 
