@@ -147,12 +147,18 @@ Apply these rules whenever a change touches operator-facing or procedure-definin
    independent. An external issue reporter cannot self-approve.
    Verification and automated-evidence fields must be meaningful and completed;
    placeholder, deferred, unavailable, or negated values fail closed.
-   `high` and `catastrophic` changes require evidence from a second qualified
-   human reviewer before closure. The named reviewer must personally post the
-   structured sign-off from that GitHub account; an issue-author claim is not
-   reviewer-controlled evidence. The sign-off must state meaningful, non-
-   placeholder and non-negated qualification and verification evidence and the SHA-256 of the
-   exact issue body reviewed. Any later body edit requires renewed sign-off.
+   `high` and `catastrophic` changes normally require a second qualified
+   human reviewer before closure. When the repository owner is also the issue
+   author but attests that all implementation code was bot-generated and the
+   owner did not write or edit code, the owner may instead perform and sign a
+   structured `repository-owner review of bot-generated work`. This is owner
+   self-review, not independent review. The owner must personally review the
+   exact change and evidence, and post the structured sign-off from the
+   authenticated owner account, bound to the exact issue-body SHA-256. If the
+   owner authored or edited implementation code, or bot-only provenance cannot
+   be truthfully attested, the second qualified human reviewer remains
+   required. Automated/adversarial reviews and CI support the review but are
+   not human sign-off. Any later body edit requires renewed sign-off.
 6. Require simulation or walkthrough evidence that validates the expected operator outcome.
 7. Require rollback and field-notification planning for incorrect documentation.
 8. Do not close a safety-relevant documentation issue without investigation-ready evidence auditable by a third party.
