@@ -16,13 +16,15 @@ qualification. Requirement `RQ-CF-DBF-FIELD-OVERLAP-001`; hazard
 
 Current remote PR head before the latest review fixes:
 `44bba09798e739ec4d61b16193932dac89ffcb23`. At that head, the previously
-reported inspector all-violations finding was corrected. A fresh local Codex
-review then found two additional issues: targeted REPLACE fell back to the
-whole-file path after detecting a missing header terminator, and the malformed-
-header regression required the English word “header” under inherited locale.
-Both are corrected in the working tree: REPLACE now returns the localized
-`TableHeaderTruncated` failure directly, and the test compares the active
-catalog translation while covering both REPLACE and ZAP. Focused DBF CTests
+reported inspector all-violations finding was corrected. Fresh local Codex reviews then found additional issues: targeted REPLACE
+needed to return a localized failure directly after detecting a missing header
+terminator, the malformed-header regression incorrectly required English
+text under inherited locales, and the test could not itself distinguish a
+whole-file fallback that returned the same error. The first two are fixed in
+the working tree. The regression now checks the localized result and byte
+preservation for REPLACE and ZAP; the traceability record explicitly cites
+source inspection showing that the targeted function returns a failed result
+rather than `std::nullopt` before the public wrapper fallback. Focused DBF CTests
 pass 3/3; the null-hardening test passes with `COPPERFIN_LOCALE=es-419` and
 `pt-BR`; the safety traceability contract passes 1/1. Evidence is under
 `/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/`, including

@@ -532,7 +532,7 @@ void test_mutation_rejects_unterminated_header_without_scanning_record_bytes() {
     const auto replace_result = copperfin::vfp::replace_record_field_value(path.string(), 0U, "FIRST", "SAFE");
     expect(!replace_result.ok, "REPLACE must reject a DBF whose declared header has no aligned terminator");
     expect(replace_result.error == expected_error,
-           "REPLACE should return the localized bounded-header error without falling back to a whole-file rewrite");
+           "REPLACE should return the localized bounded-header error");
     expect(!contains(replace_result.error, "SENSITIVE"),
            "record payload bytes must not be surfaced as descriptor names");
     expect(slurp(path) == bytes, "rejected malformed-header REPLACE must preserve every DBF byte");
