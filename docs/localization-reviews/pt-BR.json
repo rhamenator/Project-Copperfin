@@ -22232,6 +22232,14 @@
       "reviewStatus": "ai-reviewed",
       "reviewProvenance": "2026-11-03-full-review-pt-BR-codex.json#pt-BR/Vfp.DbfTable.Error.EightByteFieldWidthInvalid"
     },
+    "Vfp.DbfTable.Error.FieldDeletionMarkerConflict": {
+      "sourceSha256": "690c3a0fe9ca19c6a9071ba256afd46ad0f277bc843882d59c0246236a57adad",
+      "sourceStatus": "current",
+      "translationSha256": "757c65d272123cde0d1903ec1893ae8d96e642cdf7c059dca43622692da1380b",
+      "translationStatus": "candidate",
+      "reviewStatus": "unreviewed",
+      "reviewProvenance": null
+    },
     "Vfp.DbfTable.Error.FieldLayoutConflict": {
       "sourceSha256": "5d2fe853f35205fe7856e987cd83745510a9819ea820ceacd64bf8b3fd94b208",
       "sourceStatus": "current",

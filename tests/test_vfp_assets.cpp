@@ -4428,6 +4428,7 @@ void test_export_database_as_json_escapes_crafted_field_type_byte() {
     write_le_u16(bytes, 8U, header_length);
     write_le_u16(bytes, 10U, record_length);
     write_ascii(bytes, 32U, "VALUE");
+    write_le_u32(bytes, 32U + 12U, 1U);  // field begins after the deletion marker
     bytes[32U + 11U] = '"';  // crafted field-type byte
     bytes[32U + 16U] = 10U;  // length
     bytes[64U] = 0x0DU;      // field descriptor terminator
@@ -4503,6 +4504,7 @@ void test_export_database_as_json_fails_closed_on_non_ascii_field_type_byte() {
     write_le_u16(bytes, 8U, header_length);
     write_le_u16(bytes, 10U, record_length);
     write_ascii(bytes, 32U, "VALUE");
+    write_le_u32(bytes, 32U + 12U, 1U);  // field begins after the deletion marker
     bytes[32U + 11U] = 0xFFU;  // crafted non-ASCII field-type byte
     bytes[32U + 16U] = 10U;    // length
     bytes[64U] = 0x0DU;        // field descriptor terminator
@@ -4571,6 +4573,7 @@ void test_export_database_family_fails_closed_on_invalid_utf8_field_name() {
     write_le_u16(bytes, 10U, record_length);
     write_ascii(bytes, 32U, "V");
     bytes[32U + 1U] = 0xFFU;   // crafted invalid-UTF-8 field-name byte
+    write_le_u32(bytes, 32U + 12U, 1U);  // field begins after the deletion marker
     bytes[32U + 11U] = 'C';    // valid, plain-ASCII field type
     bytes[32U + 16U] = 10U;    // length
     bytes[64U] = 0x0DU;        // field descriptor terminator
@@ -4676,6 +4679,7 @@ void test_export_database_family_still_accepts_valid_multibyte_utf8_field_name()
     bytes[32U + 2U] = 'L';
     bytes[32U + 3U] = 0xC3U;
     bytes[32U + 4U] = 0xA9U;
+    write_le_u32(bytes, 32U + 12U, 1U);  // field begins after the deletion marker
     bytes[32U + 11U] = 'C';    // valid, plain-ASCII field type
     bytes[32U + 16U] = 10U;    // length
     bytes[64U] = 0x0DU;        // field descriptor terminator
@@ -4762,6 +4766,7 @@ void test_export_database_family_decodes_legacy_code_page_field_name() {
     bytes[32U + 1U] = 'A';
     bytes[32U + 2U] = 'F';
     bytes[32U + 3U] = 0xE9U;
+    write_le_u32(bytes, 32U + 12U, 1U);  // field begins after the deletion marker
     bytes[32U + 11U] = 'C';    // valid, plain-ASCII field type
     bytes[32U + 16U] = 10U;    // length
     bytes[64U] = 0x0DU;        // field descriptor terminator
@@ -4844,6 +4849,7 @@ void test_export_database_family_decodes_code_page_field_name_shaped_like_utf8()
     bytes[29U] = 0x03U;  // code_page_mark: Windows-1252
     bytes[32U + 0U] = 0xC3U;
     bytes[32U + 1U] = 0xA9U;
+    write_le_u32(bytes, 32U + 12U, 1U);  // field begins after the deletion marker
     bytes[32U + 11U] = 'C';    // valid, plain-ASCII field type
     bytes[32U + 16U] = 10U;    // length
     bytes[64U] = 0x0DU;        // field descriptor terminator

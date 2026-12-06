@@ -1,0 +1,1 @@
+- 2026-12-05: Reject DBF field descriptors that claim the record deletion-marker byte at parsing, inspection, and mutation boundaries.

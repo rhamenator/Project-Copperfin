@@ -2779,6 +2779,7 @@
   "Vfp.DbfTable.Error.DropLastField": "Cannot drop the last field from a DBF table.",
   "Vfp.DbfTable.Error.EightByteFieldWidthInvalid": "{fieldType} fields require a width of exactly 8 bytes.",
   "Vfp.DbfTable.Error.FieldLayoutConflict": "DBF fields {firstFieldName} and {secondFieldName} overlap at record byte range {byteRange}.",
+  "Vfp.DbfTable.Error.FieldDeletionMarkerConflict": "DBF field {fieldName} claims the record deletion marker at byte 0.",
   "Vfp.DbfTable.Error.FieldLengthRequired": "Field lengths must be greater than zero.",
   "Vfp.DbfTable.Error.FieldNameRequired": "Field names cannot be empty.",
   "Vfp.DbfTable.Error.FreeTableFieldNameTooLong": "Free-table field names cannot exceed {maxBytes} bytes: {fieldName}",

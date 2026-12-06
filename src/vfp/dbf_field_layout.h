@@ -19,6 +19,21 @@ struct DbfFieldLayoutOverlap {
     std::uint64_t end_byte_exclusive = 0U;
 };
 
+// A descriptor at offset zero claims the record's deletion marker. Keep this
+// check beside the overlap calculation so parsing, inspection, and mutation
+// admission can share the same structural rule.
+template <typename FieldDescriptor>
+std::vector<std::size_t> find_dbf_fields_claiming_deletion_marker(
+    const std::vector<FieldDescriptor>& fields) {
+    std::vector<std::size_t> conflicts;
+    for (std::size_t index = 0U; index < fields.size(); ++index) {
+        if (fields[index].offset == 0U) {
+            conflicts.push_back(index);
+        }
+    }
+    return conflicts;
+}
+
 // Return the first pair of non-empty descriptor ranges that claim the same
 // record byte. Keep this small structural primitive shared by inspection,
 // parsing, and mutation admission; callers own family-specific diagnostics

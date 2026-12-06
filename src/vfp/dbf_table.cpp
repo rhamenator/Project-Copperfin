@@ -536,6 +536,19 @@ std::optional<std::string> field_layout_overlap_error(
             {"byteRange", dbf_record_byte_range(overlap->first_byte, overlap->end_byte_exclusive)}});
 }
 
+template <typename FieldDescriptor>
+std::optional<std::string> field_layout_deletion_marker_error(
+    const std::vector<FieldDescriptor>& fields) {
+    const auto conflicts = detail::find_dbf_fields_claiming_deletion_marker(fields);
+    if (conflicts.empty()) {
+        return std::nullopt;
+    }
+    const FieldDescriptor& field = fields[conflicts.front()];
+    return dbf_table_text(
+        "Vfp.DbfTable.Error.FieldDeletionMarkerConflict",
+        {{"fieldName", safe_dbf_field_name(field.name)}});
+}
+
 // Keep the hidden bitmap's byte ownership unambiguous anywhere a VFP table
 // crosses a read or write boundary. The parser and raw mutation paths use
 // different descriptor types, so this shared structural check is templated
@@ -976,6 +989,10 @@ std::optional<std::string> table_mutation_preflight_error(
             bitmap_error.has_value()) {
             return bitmap_error;
         }
+    }
+    if (const auto layout_error = field_layout_deletion_marker_error(fields);
+        layout_error.has_value()) {
+        return layout_error;
     }
     if (const auto layout_error = field_layout_overlap_error(fields);
         layout_error.has_value()) {
@@ -2316,6 +2333,11 @@ FieldDescriptorParseResult parse_dbf_field_descriptor_block(
                 return result;
             }
         }
+    }
+    if (const auto layout_error = field_layout_deletion_marker_error(result.fields);
+        layout_error.has_value()) {
+        result.error = *layout_error;
+        return result;
     }
     if (const auto layout_error = field_layout_overlap_error(result.fields);
         layout_error.has_value()) {

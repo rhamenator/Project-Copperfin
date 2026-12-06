@@ -2,146 +2,36 @@
 
 ## Current continuation — 2026-12-06
 
-Issue #7285 / PR #7383 is complete and merged to `main` at
-`cac2a1dead02a6089aedf829a6223dd1972195fb`. The older #7255 and #7285
-progress below is historical; do not resume those slices.
+Latest completed slice: owner-authored, agent-approved #7302 / PR #7382 merged
+at `b6815eeeb6a0e05af4ba282f9a638dc8de9adf4d` from exact head
+`6af3e1edc6c361b3a009ce9b756c6a33266e0460`. Hosted checks passed, Codex
+review was clean on that exact head, both review conversations were resolved,
+and local `main` synchronized to `origin/main`. Focused evidence is under
+`/mnt/build-artifacts/copperfin/evidence/issue-7302-posix-descriptor-isolation/review-fix-20261206/`.
+Do not resume #7302.
 
-Active slice: owner-authored, `agent-approved` issue #7302 / PR #7382, branch
-`fix/bounded-process-fd-7302-impl`, rebased onto the current `origin/main`
-`cac2a1dead02a6089aedf829a6223dd1972195fb`. The branch currently ends at
-`a7d3b7d385bd48c589f61152025c7197192082a4` for the implementation and test
-tree recorded below; this handoff refresh is a following documentation-only
-commit, so read the live PR for its current exact head. The branch contains
-signed+DCO implementation and review-fix commits. Copilot's two
-actionable review comments were addressed: Linux seccomp tests now force
-`close_range` unavailable and prove procfs fallback isolation, public/private
-image execution, launch-error reporting, and fail-closed enumeration errors;
-the traceability matrix has all six column headings. Focused local CTests
-`test_bounded_process` and `test_platform_private_directory` passed 2/2 after
-rebasing, with complete isolation labels, and `git diff --check` passed. A
-broader safety-traceability workflow contract CTest was stopped after it spent
-several minutes running unrelated PowerShell qualification scenarios; it has
-no pass/fail result and must not be claimed as passed. Retained build and
-outputs are under
-`/mnt/build-artifacts/copperfin/builds/bounded-process-fd-7302-impl/`; no VM was
-used.
+Active bounded slice: owner-authored, open, `agent-approved` #6094 / PR #7381,
+field offset zero aliasing the DBF deletion marker. The original PR head
+`e0de3017d089a8d0f9f8f72d96a586c343a0893c` had all hosted checks pass, a clean
+exact-head Codex review, and no review threads. GitHub reports it is not
+mergeable because `main` advanced; the dedicated worktree
+`/home/rich/.codex/worktrees/reconcile-dbf-field-6094/Project-Copperfin` is
+merging the PR branch with `origin/main` at
+`b6815eeeb6a0e05af4ba282f9a638dc8de9adf4d`. The only merge conflict is this
+handoff. Resolve it without discarding the current merge history, then make a
+signed+DCO update, push to `fix/dbf-field-structure-6094`, request fresh exact-
+head Codex review, and require fresh hosted checks before merging. The old-head
+review and checks do not qualify the updated head.
 
-Next: preserve this rebased branch by pushing with lease-aware force update,
-request a fresh Codex review on the exact pushed head, and require fresh hosted
-checks. Resolve both old review conversations only after the new exact-head
-review and required checks pass. Current source main did not contain the
-original PR implementation after #7383 merged; the rebased PR restores the
-scoped #7302 implementation plus its regression coverage. Do not expand scope
-or create another issue for the same finding.
+This slice rejects ordinary fields whose offset aliases byte 0; it does not
+complete #6094. Keep #6094 open for zero-width/out-of-record fields,
+descriptor/record-length consistency, type-mix cases, sidecar preservation,
+and broader mutation-path qualification. Do not broaden this PR or claim the
+parent issue complete.
 
-## Earlier shipped slice — DBF `_NullFlags` writer bitmap capacity (#7235)
-
-Issue #7235 is closed. PR #7376 merged into `main` at
-`84a3520db70326929e2bb7c5f3e3e102622ed3f4` from signed+DCO exact head
-`c18048942c56da23dc440f96abde2d4981d86d63`. Codex reviewed that exact head
-without findings; every required hosted check passed; the sole review thread is
-resolved. The primary checkout fast-forwarded to the merge and retains its
-unrelated untracked owner assets.
-
-The writer now rejects `_NullFlags` bitmaps wider than 255 bytes before
-narrowing or producing DBF/FPT output. The owner-reported 2,041-field harness
-is at `/home/rich/.codex/defect-discovery/project-copperfin/probes/dbf-nullflags-uint8-wrap-20261031/`.
-Tests verify the 2,040-field/255-byte positive boundary, rejection of 2,041
-nullable fields without output files, and schema-rewrite rejection without
-changing original bytes. Keep malformed-reader bitmap handling (#7226),
-mutation-time validation (#7372), and descriptor ownership (#6094) separate;
-do not infer VFP9 support for schemas its one-byte bitmap descriptor cannot
-represent. Requirement
-`RQ-CF-DBF-NULLFLAGS-CAPACITY-001` and hazard `HZ-data-corruption-01` are in the
-traceability matrix. The localized capacity diagnostic is present in all five
-catalogs. New locale review-ledger entries are accurately marked unreviewed
-(en-GB untriaged; es-419 and pt-BR candidate). The initial CI failure from
-missing ledger records is resolved; the fresh Linux, macOS, and Windows native
-checks, including aggregate shard coverage, passed.
-
-Retained implementation and CI evidence:
-`/mnt/build-artifacts/copperfin/evidence/issue-7235-nullflags-writer-capacity/`.
-The merged change is recorded in
-`changelog.d/2026-12-02-7235-nullflags-writer-capacity.md`.
-
-## Last shipped slice — secure journal cleanup hard-link alias protection (#7255)
-
-Issue #7255 is closed. PR #7377 merged on 2026-12-05 as merge commit
-`783c024fc940ae26143daab3dbf6afbe0e2b3dce` from signed+DCO head
-`5ed34c5797236c9398a53aa70eceecf3bf0f9704`. The exact-head hosted checks
-passed and the review conversations were resolved. Do not resume this slice.
-
-The following detailed progress record is retained for history; any checkpoint
-state and next actions in it are superseded by the merge record above.
-
-At the 2026-12-05 checkpoint, issue #7255 was open, owner-authored, and
-labeled `agent-approved`. The worktree was in
-`/home/rich/.codex/worktrees/secure-wipe-hardlinks-7255/Project-Copperfin` on
-`fix/secure-wipe-hardlinks-7255`, based on `origin/main` at
-`9a707cde133841f770a56678ba9bd935590510b8`. The issue documents a controlled
-reproduction where cleanup zeroes an outside hard-link alias through a
-transaction journal entry. Retained independent probe evidence is
-`/home/rich/.codex/defect-discovery/project-copperfin/probes/secure-wipe-hardlink-20261105/result.md`.
-
-Bounded objective: make secure cleanup fail safely before mutating data when a
-tree contains unsafe/multiply-linked entries, bind validation and wiping to the
-same opened object, and propagate cleanup failure so transaction and
-command-undo recovery evidence is retained. Add deterministic regression
-coverage for transaction and command-undo paths, outside hard-link preservation,
-ordinary owned journal controls, and cleanup rejection. Keep cross-platform
-behavior explicit; do not claim Windows identity/reparse guarantees without
-implementation and test evidence. Preserve the issue's distinction between
-logical outside-file integrity and physical secure-deletion guarantees on
-CoW/SSD/snapshotted storage.
-
-Historical progress checkpoint (2026-12-05; the interrupted-retirement fix is in signed
-commit `5db2202f0f30472359ed6b79930bba4be9312cb0` on
-`fix/secure-wipe-hardlinks-7255`):
-
-- The Windows native failures were diagnosed. `test_dbf_null_hardening` had
-  thrown on Windows because renaming a directory with an open child file is
-  denied; the test now records that permission-denied outcome without weakening
-  the Linux anchored-handle substitution assertion. The redundant third
-  pathname revalidation after a verified write handle was removed.
-- `test_prg_engine_numeric_behavior` exceeded the workflow's 180s Windows test
-  timeout. An instrumented MSVC Release run reached all 71 test calls in
-  418.972s without assertion-failure output, but its wrapper returned a blank
-  exit-code field; do not claim that run as a pass. The CMake target now has a
-  Windows-only 900s timeout, retaining every assertion and case.
-- The latest exact-head Copilot review found one new interruption case:
-  process termination after destructive wiping corrupts a retained
-  `resolved` marker before repair. The follow-up changes startup replay to scan
-  only the active journal root; quarantined `retired_journals` are treated as
-  cleanup remnants, never recovery input. A regression damages the marker in a
-  retained retired journal, then verifies a new session completes and the
-  remnant remains available as evidence.
-- At that checkpoint the follow-up commit was pushed and was the current code
-  head. Local Debug
-  build and focused CTest pass: `test_dbf_null_hardening` and
-  `test_prg_engine_table_mutation`, 2/2. `scripts/assemble_changelog.py
-  --check` validates all 318 fragments; `git diff --check` is clean. Build is
-  under `/mnt/build-artifacts/copperfin/builds/secure-wipe-hardlinks-7255/`.
-- On prior head `56fdae2`, the remaining Windows MSVC shards and macOS Clang
-  later passed; those results do not validate `5db2202`.
-- After pushing `5db2202`, a reply was posted to the new exact-head Copilot
-  review thread and `@codex review` was requested for that SHA. All checks on
-  that SHA were pending at the last inspection; no exact-head review result is
-  available yet.
-- The earlier focused Windows null-hardening run passed before the final
-  platform-conditional split; its Windows branch is unchanged in 1401. New
-  exact-head hosted validation is required after pushing the follow-up.
-- Commits `1401e12184f0965f6ccb18a964480f52debc9fe2`, `56fdae2`, and
-  `5db2202` are DCO-signed and pushed to `fix/secure-wipe-hardlinks-7255`.
-  At that checkpoint, PR #7377 remained open. Eight older inline threads have evidence-backed
-  replies and are resolved. The newly found exact-head thread is still open;
-  reply and resolve only after the follow-up is pushed and reviewed.
-- No owner approval/sign-off was visible at that checkpoint. That gate was
-  later satisfied before merge, as reflected by the closed PR. The shared
-  Windows test VM `copperfin-access365-win11` was shut off.
-
-The next action recorded at that historical checkpoint was to inspect CI and
-Codex review. That action was superseded by PR #7377 merging on 2026-12-05; do
-not resume it. The scheduled issue/PR loop was paused at that checkpoint.
+The prior recent PR #7380 merge is `c9a5774db51edf3ae99f3bbd26d18833be3e2eb3`.
+The older detailed entries below are historical; verify live issue/PR state
+before treating any as active work.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 

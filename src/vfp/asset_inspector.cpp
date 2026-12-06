@@ -794,7 +794,9 @@ void validate_dbf_field_descriptors(
     });
 
     std::uint32_t computed_record_length = 1U;
-    for (const RawFieldDescriptor& field : fields) {
+    const auto deletion_marker_fields = detail::find_dbf_fields_claiming_deletion_marker(fields);
+    for (std::size_t field_index = 0U; field_index < fields.size(); ++field_index) {
+        const RawFieldDescriptor& field = fields[field_index];
         const std::string trimmed_name = field.name;
         if (trimmed_name.empty()) {
             append_validation_issue(
@@ -828,7 +830,7 @@ void validate_dbf_field_descriptors(
             }
         }
 
-        if (field.offset < 1U) {
+        if (std::binary_search(deletion_marker_fields.begin(), deletion_marker_fields.end(), field_index)) {
             append_validation_issue(
                 result,
                 AssetValidationSeverity::error,
