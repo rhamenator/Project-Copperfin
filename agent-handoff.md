@@ -39,11 +39,19 @@ personally reviews the relevant exact diff/evidence and binds to the current
 body hash above.
 
 Next action: push the signed policy change and open a reviewable PR, then obtain
-an exact-head Codex review and all required hosted checks. Keep the issue
-resolution automation paused until the owner personally reviews and signs
-#7384 and the policy change; confirm the live #6094 body digest before the
-sign-off comment is posted. Exact base is `8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`;
-the branch identifies its current head.
+**Update:** policy PR #7385 is open at the branch head recorded by GitHub; its
+initial exact head `0e334eb3f0cc9640c897741447bd43db040050d7` automatically
+started Codex review. The PR/worktree attachments could not be added because
+this chat has reached the 100-attachment identity limit. The first handoff
+update is being committed now; after that push, refresh CI and trigger Codex
+review against the new exact head, since the initial review will be stale.
+
+Next action: finish the handoff-only checkpoint, push it, and verify the new
+exact-head Codex review and hosted checks; resolve every actionable comment.
+Keep the issue-resolution automation paused until the owner personally reviews
+and signs #7384 and the policy change. Confirm the live #6094 body digest before
+the sign-off comment is posted. Exact base is
+`8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`; use GitHub for the live branch head.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
