@@ -1055,19 +1055,37 @@ AuditChainVerifyResult verify_immutable_audit_chain(const std::string& log_path)
 #else
     // Open nonblocking so an unpaired FIFO cannot stall verification. Inspect
     // and stream from this descriptor, even if the pathname changes later.
-    ScopedFd descriptor(::open(native_log_path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK));
-    if (!descriptor.valid()) {
-        const int open_error = errno;
-        struct stat path_status {};
-        if (open_error == ENXIO ||
-            (::stat(native_log_path.c_str(), &path_status) == 0 && !S_ISREG(path_status.st_mode))) {
-            return {
-                .ok = false,
-                .error = security_text("Security.Audit.Error.ReadExistingLogFailed"),
-                .entries = 0U};
+    ScopedFd descriptor;
+    int open_error = 0;
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        descriptor.reset(::open(native_log_path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK));
+        if (descriptor.valid()) {
+            break;
         }
-        // Preserve the established absent/unopenable regular-file result.
-        return {.ok = true, .error = {}, .entries = 0U};
+        open_error = errno;
+        if (open_error != ENOENT && open_error != EINTR) {
+            break;
+        }
+    }
+    if (!descriptor.valid()) {
+        struct stat path_status {};
+        if (::stat(native_log_path.c_str(), &path_status) == 0) {
+            // A later regular pathname does not prove the failed open targeted
+            // that same object. Only a stable permission failure preserves the
+            // historical empty-chain result for an unopenable regular file.
+            if (S_ISREG(path_status.st_mode) &&
+                (open_error == EACCES || open_error == EPERM)) {
+                return {.ok = true, .error = {}, .entries = 0U};
+            }
+        } else if ((open_error == ENOENT && errno == ENOENT) ||
+                   (open_error == ENOTDIR && errno == ENOTDIR) ||
+                   ((open_error == EACCES || open_error == EPERM) && errno == EACCES)) {
+            return {.ok = true, .error = {}, .entries = 0U};
+        }
+        return {
+            .ok = false,
+            .error = security_text("Security.Audit.Error.ReadExistingLogFailed"),
+            .entries = 0U};
     }
     struct stat opened_status {};
     if (::fstat(descriptor.get(), &opened_status) != 0 || !S_ISREG(opened_status.st_mode)) {

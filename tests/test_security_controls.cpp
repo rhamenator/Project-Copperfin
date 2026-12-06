@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <cctype>
 #include <chrono>
 #include <cstring>
@@ -38,6 +39,7 @@
 #include <windows.h>
 #else
 #include <csignal>
+#include <fcntl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -547,6 +549,22 @@ void test_audit_chain_rejects_fifo_paths_and_binds_read_to_open_file() {
     expect(!malformed_result.ok && !malformed_result.error.empty(),
            "malformed regular audit log should remain a structured verification failure");
 
+    const fs::path unreadable = temp_root / "unreadable.log";
+    write_file_bytes(unreadable, read_file_bytes(valid));
+    expect(::chmod(unreadable.c_str(), 0000) == 0, "unreadable regular audit fixture should be set up");
+    const int readability_probe = ::open(unreadable.c_str(), O_RDONLY | O_CLOEXEC);
+    if (readability_probe < 0 && (errno == EACCES || errno == EPERM)) {
+        const auto unreadable_result = copperfin::security::verify_immutable_audit_chain(
+            unreadable.string());
+        expect(unreadable_result.ok && unreadable_result.entries == 0U,
+               "unopenable regular audit log should preserve the empty-chain result");
+    }
+    if (readability_probe >= 0) {
+        (void)::close(readability_probe);
+    }
+    expect(::chmod(unreadable.c_str(), 0600) == 0,
+           "unreadable regular audit fixture should restore owner access");
+
     const fs::path fifo = temp_root / "events.fifo";
     expect(::mkfifo(fifo.c_str(), 0600) == 0, "audit FIFO fixture should be created");
     (void)verify_nonregular_path_promptly_rejected(fifo, "direct FIFO");
@@ -666,26 +684,26 @@ void test_audit_chain_rejects_fifo_paths_and_binds_read_to_open_file() {
                         fs::rename(pivot_next, pivot, replace_error);
                     }
                     if (replace_error) {
-                        _exit(EXIT_FAILURE);
+                        _exit(4);
                     }
                     use_fifo = !use_fifo;
                 }
             });
-            bool okay = true;
+            int outcome = EXIT_SUCCESS;
             for (int attempt = 0; attempt < 250; ++attempt) {
                 const auto result = copperfin::security::verify_immutable_audit_chain(pivot.string());
                 if (result.ok && result.entries != 1U) {
-                    okay = false;
+                    outcome = 2;
                     break;
                 }
                 if (!result.ok && result.error.empty()) {
-                    okay = false;
+                    outcome = 3;
                     break;
                 }
             }
             stop.store(true, std::memory_order_relaxed);
             replacer.join();
-            _exit(okay ? EXIT_SUCCESS : EXIT_FAILURE);
+            _exit(outcome);
         } else {
             int status = 0;
             const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
@@ -707,7 +725,9 @@ void test_audit_chain_rejects_fifo_paths_and_binds_read_to_open_file() {
             }
             expect(finished, "path-replacement race should complete within its watchdog bound");
             expect(finished && WIFEXITED(status) && WEXITSTATUS(status) == EXIT_SUCCESS,
-                   "path-replacement race should read regular descriptors or reject FIFO descriptors");
+                   "path-replacement race should read regular descriptors or reject FIFO descriptors"
+                   " (exit status " + std::to_string(finished && WIFEXITED(status)
+                       ? WEXITSTATUS(status) : -1) + ")");
         }
     }
 
