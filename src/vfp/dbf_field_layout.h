@@ -35,31 +35,33 @@ struct DbfFieldBoundsViolation {
 // fit inside the declared record. Widen before adding so malformed offsets
 // cannot wrap around the descriptor's storage type.
 template <typename FieldDescriptor>
-std::optional<DbfFieldBoundsViolation> find_dbf_field_bounds_violation(
+std::vector<DbfFieldBoundsViolation> find_dbf_field_bounds_violations(
     const std::vector<FieldDescriptor>& fields,
     std::uint64_t record_length) {
+    std::vector<DbfFieldBoundsViolation> violations;
     for (std::size_t index = 0U; index < fields.size(); ++index) {
         const std::uint64_t first_byte = fields[index].offset;
         const std::uint64_t length = fields[index].length;
         const std::uint64_t end_byte_exclusive = first_byte + length;
         if (length == 0U) {
-            return DbfFieldBoundsViolation{
+            violations.push_back(DbfFieldBoundsViolation{
                 .field_index = index,
                 .first_byte = first_byte,
                 .end_byte_exclusive = end_byte_exclusive,
                 .kind = DbfFieldBoundsViolationKind::zero_width
-            };
+            });
+            continue;
         }
         if (first_byte > record_length || length > record_length - first_byte) {
-            return DbfFieldBoundsViolation{
+            violations.push_back(DbfFieldBoundsViolation{
                 .field_index = index,
                 .first_byte = first_byte,
                 .end_byte_exclusive = end_byte_exclusive,
                 .kind = DbfFieldBoundsViolationKind::outside_record
-            };
+            });
         }
     }
-    return std::nullopt;
+    return violations;
 }
 
 // A descriptor at offset zero claims the record's deletion marker. Keep this

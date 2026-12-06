@@ -1,1 +1,1 @@
-- 2026-12-06: Reject zero-width and out-of-record DBF field descriptors consistently during parsing, inspection, and mutation preflight, preserving table bytes when mutation is refused.
+- 2026-12-06: Reject zero-width and out-of-record DBF field descriptors during parsing, inspection, and mutation preflight. Bound mutation descriptor scans to the declared header and preserve table bytes on rejection.

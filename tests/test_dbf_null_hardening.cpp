@@ -501,6 +501,41 @@ void test_ordinary_field_width_and_record_bounds_fail_closed() {
     }
 }
 
+void test_mutation_rejects_unterminated_header_without_scanning_record_bytes() {
+    const fs::path root = fresh_dir("unterminated_header_payload_not_descriptor");
+    const fs::path path = root / "malformed.dbf";
+    std::string bytes(106U, '\0');
+    bytes[0U] = static_cast<char>(0x30U);
+    write_le_u32(bytes, 4U, 1U);
+    write_le_u16(bytes, 8U, 65U);
+    write_le_u16(bytes, 10U, 40U);
+    std::copy_n("FIRST", 5U, bytes.begin() + 32);
+    bytes[43U] = 'C';
+    write_le_u32(bytes, 44U, 1U);
+    bytes[48U] = 1;
+    // There is no aligned descriptor terminator at byte 64. The following
+    // record starts with bytes that resemble an invalid field descriptor; a
+    // descriptor walk that escapes the declared header would expose its name
+    // in the mutation diagnostic.
+    std::copy_n("SENSITIVE", 9U, bytes.begin() + 64);
+    bytes[75U] = 'C';
+    write_le_u32(bytes, 76U, 1000U);
+    bytes[80U] = 5;
+    bytes[105U] = static_cast<char>(0x1AU);
+    write_binary(path, bytes);
+
+    const auto result = copperfin::vfp::zap_dbf_table_file(path.string());
+    expect(!result.ok, "ZAP must reject a DBF whose declared header has no aligned terminator");
+    expect(contains(result.error, "header") || contains(result.error, "Header"),
+           "unterminated descriptor diagnostics should use the bounded header error");
+    expect(!contains(result.error, "SENSITIVE"),
+           "record payload bytes must not be surfaced as descriptor names");
+    expect(slurp(path) == bytes, "rejected malformed-header mutation must preserve every DBF byte");
+
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
+}
+
 void test_ordinary_field_cannot_claim_deletion_marker() {
     const fs::path root = fresh_dir("ordinary_field_deletion_marker");
     const fs::path source_path = root / "source.dbf";
@@ -2413,6 +2448,7 @@ int main() {
     test_writer_nullflags_capacity_boundary();
     test_ordinary_overlapping_field_layout_fails_closed();
     test_ordinary_field_width_and_record_bounds_fail_closed();
+    test_mutation_rejects_unterminated_header_without_scanning_record_bytes();
     test_ordinary_field_cannot_claim_deletion_marker();
     test_nullflags_bitmap_width_and_record_bounds_fail_closed();
     test_mutations_reject_missing_or_short_nullflags_bitmap_before_writing();

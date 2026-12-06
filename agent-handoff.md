@@ -21,41 +21,60 @@ slice. Requirement `RQ-CF-DBF-FIELD-OVERLAP-001`; hazard `HZ-data-corruption-01`
 Dedicated worktree `/home/rich/.codex/worktrees/dbf-field-bounds-6094/Project-Copperfin`
 is on `codex/dbf-field-bounds-6094`, based on `origin/main`
 `8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`. The implementation and
-regressions are present but not committed. Frozen pre-fix failure is retained
-at `/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/baseline-ctest.log`;
-it fails 71 assertions in the new cases. Post-fix Release Ninja build succeeds.
-Focused CTests `test_dbf_null_hardening`, `test_dbf_table`, and `test_vfp_assets`
-pass 3/3; intake, sign-off, changelog, native-isolation, and safety-traceability
-contracts pass 6/6 (the safety traceability contract took 275.46 seconds).
-Locale review, locale catalog install, locale review negative/gate fixtures,
-and changelog contracts pass 6/6. Exact logs are under
-`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/`. An official
-locale-ledger refresh initially caused formatting-only churn; it was reverted
-and the three locale ledgers now contain only the needed per-key hash/status
-updates. Review status is current and existing independent review records are
-preserved. `git diff --check` is clean.
+`origin/main` `8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`. Initial PR work is
+committed in `0c373deef44f55cf8ffc2d90709b93f4bcd7c099`; handoff commit
+`d33a5cffa214074ce00cc38503b776bbd5500ede` records the initial review state.
+Frozen pre-fix failure is retained at
+`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/baseline-ctest.log`;
+it fails 71 assertions in the new cases. Release Ninja build succeeds. The
+initial focused CTests `test_dbf_null_hardening`, `test_dbf_table`, and
+`test_vfp_assets` passed 3/3. Intake, contributor sign-off, changelog,
+localization, native-isolation, and safety-traceability contracts passed 9/9;
+the safety traceability contract took 272.29 seconds. The exact contract log is
+`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/review-fix-contracts-ctest.log`.
+An official locale-ledger refresh initially caused formatting-only churn; it
+was reverted and only required per-key hash/status changes remain. `git diff
+--check` passes.
 
 The current-main Windows Deep Validation run `47651885404` at SHA `8f7d2a...`
 was still running native CTest when last checked; it is unrelated to this
 branch. The July 23 zombie CI records and their current-head replacement check
 are documented at `/mnt/build-artifacts/copperfin/evidence/stale-july23-ci-20261206/decision.txt`.
 
-PR #7384 is open from this branch; the implementation commit is
-`0c373deef44f55cf8ffc2d90709b93f4bcd7c099`. The PR is on its exact-head
-hosted checks; the review queue was empty because only the owner account is an
-available GitHub collaborator, so an authorized local Codex adversarial review
-is underway. Recheck both checks and review at the final PR head before merge.
-The hosted Windows Deep Validation run at main `8f7d2a...` is separate.
+PR #7384 is open from this branch. At the last live check, its head was
+`d33a5cffa214074ce00cc38503b776bbd5500ede`; GitHub checks for this and the
+prior `0c373de...` head were still running. The review queue was empty because
+only the owner account is an available GitHub collaborator. The authorized
+local Codex adversarial review of `d33a5c...` identified these actionable
+points, now addressed in the uncommitted follow-up: (1) bound raw mutation
+descriptor scans to the declared header so record bytes cannot become
+diagnostic field names; (2) report all inspector field-bounds findings; (3)
+normalize legacy dBASE packed offsets instead of treating its in-memory
+address slot as a physical range; (4) restore the traceability row to its
+four-column Markdown table; and (5) correct two memo mismatch test fixtures
+to their actual six-byte records. Staged raw append/reorder paths already fail
+closed but retain generic diagnostics; this PR does not claim complete
+qualification of those paths. The GitHub Copilot review thread about reporting
+all inspector findings remains unresolved pending the follow-up push. The
+separate current-main Windows Deep Validation run is not part of this PR.
 
-NEXT: complete exact-head review and green hosted checks; provide the owner the
-exact evidence and obtain the required repository-owner safety sign-off for
-catastrophic `HZ-data-corruption-01` before merging. Keep #6094 open because
-record-length consistency, cross-type overlap cases, memo/index sidecar
-preservation, and broader mutation-path qualification remain. After merge,
-synchronize main and remove only this slice's worktree/build, preserving
-retained evidence. Focused tests passed in 1.42s; contracts took 281.10s.
-Latest resource snapshot: ~52 GiB available RAM, 752 KiB swap use, I/O PSI near
-zero.
+After the final legacy-format guard, the focused DBF tests passed 3/3. Intake,
+contributor sign-off, changelog, and safety-traceability checks passed 5/5
+after the final four-column traceability-row correction (273.57 seconds). The
+broader nine-contract set had passed 9/9 before that formatting-only correction.
+Exact final PR head and final test logs must be retained under
+`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/`.
+
+NEXT: rerun exact-final-tree focused and contract gates, sign and push the
+follow-up commit, re-review the exact resulting PR head, respond to and resolve
+the Copilot review thread, then require green hosted checks and the owner’s
+exact-change safety sign-off for catastrophic `HZ-data-corruption-01` before
+merging. Keep #6094 open because record-length consistency, cross-type overlap
+cases, memo/index sidecar preservation, and broader mutation-path qualification
+remain. After merge, synchronize main and remove only this slice's worktree and
+build, preserving evidence. This turn's contract suite took 280.01 seconds;
+current resource snapshot is ~52 GiB available RAM, 752 KiB swap use, and I/O
+PSI near zero.
 ## Superseded handoff snapshot
 
 The continuation snapshot immediately before this section was stale: it described #7381 as open, though it merged as noted above. Its historical issue and PR details are retained in Git history; verify live GitHub state before reusing any old record.

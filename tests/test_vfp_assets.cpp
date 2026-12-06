@@ -9032,6 +9032,31 @@ void test_inspect_asset_reports_dbf_descriptor_validation_findings() {
         has_validation_issue(record_layout_result, "dbf.record_length_mismatch", "record_layout.dbf"),
         "inspect_asset should report descriptor-derived record length mismatches");
 
+    const fs::path multiple_bounds_path = temp_dir / "multiple_bounds.dbf";
+    {
+        std::vector<std::uint8_t> bytes(129U, 0U);
+        bytes[0U] = 0x30U;
+        write_le_u32(bytes, 4U, 1U);
+        write_le_u16(bytes, 8U, 97U);
+        write_le_u16(bytes, 10U, 9U);
+        write_field_descriptor(bytes, 32U, "FIRST", 'C', 1U, 0U);
+        write_field_descriptor(bytes, 64U, "SECOND", 'C', 9U, 2U);
+        bytes[96U] = 0x0DU;
+        bytes[97U] = 0x20U;
+        bytes[128U] = 0x1AU;
+        std::ofstream output(multiple_bounds_path, std::ios::binary);
+        output.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    }
+    const auto multiple_bounds_result = copperfin::vfp::inspect_asset(multiple_bounds_path.string());
+    expect(count_validation_issues(multiple_bounds_result, "dbf.field_length_invalid") == 1U,
+           "inspector should retain the zero-width finding when another field is invalid");
+    expect(count_validation_issues(multiple_bounds_result, "dbf.field_layout_overflow") == 1U,
+           "inspector should report later out-of-record fields as well as earlier findings");
+    const auto* later_overflow = find_validation_issue(
+        multiple_bounds_result, "dbf.field_layout_overflow", "multiple_bounds.dbf");
+    expect(later_overflow != nullptr && later_overflow->message.find("SECOND") != std::string::npos,
+           "later field diagnostics should identify the overflowing descriptor");
+
     const fs::path field_names_path = temp_dir / "field_names.dbf";
     {
         std::vector<std::uint8_t> bytes(129U, 0U);
@@ -9056,6 +9081,18 @@ void test_inspect_asset_reports_dbf_descriptor_validation_findings() {
     expect(
         has_validation_issue(field_names_result, "dbf.field_name_invalid", "field_names.dbf"),
         "inspect_asset should report invalid DBF field names");
+
+    const fs::path legacy_dbase_path = fs::path(COPPERFIN_TEST_SOURCE_DIR) /
+        "tests" / "fixtures" / "legacy-dbase-infused" / "dbase_8b.dbf";
+    const auto legacy_dbase_result = copperfin::vfp::inspect_asset(legacy_dbase_path.string());
+    expect(legacy_dbase_result.ok, "valid dBASE IV memo fixture should remain inspectable");
+    expect(!has_validation_issue(legacy_dbase_result, "dbf.field_layout_overflow", "dbase_8b.dbf"),
+           "dBASE IV in-memory field addresses must not be misreported as physical offsets");
+    const auto* legacy_overflow = find_validation_issue(
+        legacy_dbase_result, "dbf.field_layout_overflow", "dbase_8b.dbf");
+    expect(legacy_overflow == nullptr ||
+               legacy_overflow->message.find("1242824707") == std::string::npos,
+           "dBASE IV inspector diagnostics must not expose its nonphysical address slot");
 
     fs::remove_all(temp_dir, ignored);
 }
