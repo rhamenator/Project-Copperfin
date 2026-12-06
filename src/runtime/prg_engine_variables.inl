@@ -855,57 +855,147 @@
                 return make_number_value(0.0);
             }
 
-            std::vector<std::string> lines;
-            if (!parse_tokens.empty())
+            const bool trim_lines = (flags & 1) != 0;
+            const bool omit_empty = (flags & 2) != 0;
+            std::vector<PrgValue> values;
+            std::size_t decoded_bytes = 0U;
+            std::size_t cancellation_poll = 0U;
+            const auto check_cancellation = [&]()
             {
-                std::string current = text;
-                lines.push_back(current);
-                for (const std::string &token : parse_tokens)
+#if defined(COPPERFIN_ENABLE_PRG_STRING_FUNCTION_TEST_HOOKS)
+                test_hooks::fire_resource_bound_scan_poll_test_hook();
+#endif
+                if (task_cancel_requested != nullptr &&
+                    task_cancel_requested->load(std::memory_order_relaxed))
                 {
-                    if (token.empty())
+                    throw PrgStringFunctionCancellation{};
+                }
+            };
+            const auto poll_cancellation = [&]()
+            {
+                if ((cancellation_poll++ & 1023U) == 0U)
+                {
+                    check_cancellation();
+                }
+            };
+            const auto append_range = [&](const std::size_t begin, const std::size_t end)
+            {
+                std::size_t output_begin = begin;
+                std::size_t output_end = end;
+                if (trim_lines)
+                {
+                    while (output_begin < output_end &&
+                           std::isspace(static_cast<unsigned char>(text[output_begin])) != 0)
+                    {
+                        poll_cancellation();
+                        ++output_begin;
+                    }
+                    while (output_end > output_begin &&
+                           std::isspace(static_cast<unsigned char>(text[output_end - 1U])) != 0)
+                    {
+                        poll_cancellation();
+                        --output_end;
+                    }
+                }
+                if (omit_empty && output_begin == output_end)
+                {
+                    return;
+                }
+                if (values.size() >= maximum_runtime_array_elements)
+                {
+                    throw_invalid_array_dimensions();
+                }
+                check_cancellation();
+                const std::size_t byte_count = output_end - output_begin;
+                // Each emitted range is disjoint; the total decoded payload
+                // must remain bounded by the source text size.
+                if (decoded_bytes > text.size() || byte_count > text.size() - decoded_bytes)
+                {
+                    throw_invalid_array_dimensions();
+                }
+                std::string line = text.substr(output_begin, byte_count);
+                decoded_bytes += byte_count;
+                values.push_back(make_string_value(std::move(line)));
+            };
+
+            if (parse_tokens.empty())
+            {
+                // Match split_text_lines() without retaining one std::string
+                // per line. In particular, a trailing line break does not
+                // create an additional final empty line, while consecutive
+                // line breaks do create empty lines between them.
+                std::size_t line_start = 0U;
+                for (std::size_t index = 0U; index < text.size(); ++index)
+                {
+                    poll_cancellation();
+                    const char ch = text[index];
+                    if (ch != '\r' && ch != '\n')
                     {
                         continue;
                     }
-                    std::vector<std::string> next;
-                    for (const std::string &part : lines)
+                    append_range(line_start, index);
+                    if (ch == '\r' && index + 1U < text.size() && text[index + 1U] == '\n')
                     {
-                        std::size_t start = 0U;
-                        while (true)
-                        {
-                            const std::size_t found = part.find(token, start);
-                            if (found == std::string::npos)
-                            {
-                                next.push_back(part.substr(start));
-                                break;
-                            }
-                            next.push_back(part.substr(start, found - start));
-                            start = found + token.size();
-                        }
+                        ++index;
                     }
-                    lines = std::move(next);
+                    line_start = index + 1U;
+                }
+                if (line_start < text.size())
+                {
+                    append_range(line_start, text.size());
                 }
             }
             else
             {
-                lines = split_text_lines(text);
-            }
+                // Apply parse tokens in their declared order while carrying
+                // byte ranges into `text`, rather than materializing every
+                // intermediate string vector. The final output is admitted
+                // incrementally against the same element ceiling as arrays.
+                struct SplitFrame
+                {
+                    std::size_t token_index = 0U;
+                    std::size_t begin = 0U;
+                    std::size_t end = 0U;
+                    std::size_t cursor = 0U;
+                };
+                std::vector<SplitFrame> pending;
+                pending.push_back({0U, 0U, text.size(), 0U});
+                while (!pending.empty())
+                {
+                    poll_cancellation();
+                    SplitFrame &frame = pending.back();
+                    if (frame.token_index >= parse_tokens.size())
+                    {
+                        append_range(frame.begin, frame.end);
+                        pending.pop_back();
+                        continue;
+                    }
 
-            const bool trim_lines = (flags & 1) != 0;
-            const bool omit_empty = (flags & 2) != 0;
-            std::vector<PrgValue> values;
-            values.reserve(lines.size());
-            for (std::string line : lines)
-            {
-                if (trim_lines)
-                {
-                    line = trim_copy(line);
+                    const std::string &token = parse_tokens[frame.token_index];
+                    if (token.empty())
+                    {
+                        ++frame.token_index;
+                        frame.cursor = frame.begin;
+                        continue;
+                    }
+
+                    const std::size_t found = text.find(token, frame.cursor);
+                    if (found == std::string::npos || found > frame.end ||
+                        token.size() > frame.end - found)
+                    {
+                        frame.begin = frame.cursor;
+                        ++frame.token_index;
+                        frame.cursor = frame.begin;
+                        continue;
+                    }
+
+                    const std::size_t segment_begin = frame.cursor;
+                    const std::size_t next_token = frame.token_index + 1U;
+                    frame.cursor = found + token.size();
+                    pending.push_back({next_token, segment_begin, found, segment_begin});
                 }
-                if (omit_empty && line.empty())
-                {
-                    continue;
-                }
-                values.push_back(make_string_value(std::move(line)));
             }
+            check_cancellation();
             assign_array(target_name, std::move(values), 1U);
             return make_number_value(static_cast<double>(array_length(target_name, 0)));
         }

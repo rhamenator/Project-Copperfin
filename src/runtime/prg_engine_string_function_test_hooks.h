@@ -20,4 +20,11 @@ void set_wildcard_match_poll_test_hook(
     void (*hook)(),
     std::size_t fire_on_poll);
 
+// Deterministically pauses resource-bounded runtime scans so session
+// cancellation can be requested without depending on wall-clock timing.
+void set_resource_bound_scan_poll_test_hook(
+    void (*hook)(),
+    std::size_t fire_on_poll);
+void fire_resource_bound_scan_poll_test_hook();
+
 }  // namespace copperfin::runtime::test_hooks

@@ -1,0 +1,1 @@
+- 2026-12-05: Bound `ALINES` result construction to Copperfin's existing 65,000-element array ceiling before copying an over-limit value, retain target arrays on error or cancellation, and replace `ATLINE`/`ATCLINE`/`RATLINE` all-lines materialization with cooperative one-line-at-a-time scans (#7285).

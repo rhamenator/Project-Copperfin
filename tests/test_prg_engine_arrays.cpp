@@ -1121,6 +1121,53 @@ void test_array_dimension_boundaries_are_catchable_and_atomic() {
 // instead of O(n). This proves both correctness (every value survives
 // thousands of one-row growths) and, implicitly, performance: this test
 // would have been prohibitively slow under the old quadratic behavior.
+void test_alines_enforces_array_limit_atomically() {
+    namespace fs = std::filesystem;
+    const fs::path temp_root = fs::temp_directory_path() / "copperfin_prg_engine_alines_limit";
+    std::error_code ignored;
+    fs::remove_all(temp_root, ignored);
+    fs::create_directories(temp_root);
+
+    const fs::path main_path = temp_root / "alines_limit.prg";
+    write_text(
+        main_path,
+        "DIMENSION aLines[2]\n"
+        "aLines[1] = 'old-value'\n"
+        "nAtLimit = ALINES(aLines, REPLICATE('x,',64999) + 'x', 0, ',')\n"
+        "nArrayAtLimit = ALEN(aLines)\n"
+        "nOmitEmptyAtLimit = ALINES(aLines, REPLICATE('x' + CHR(10),65000) + CHR(10), 2)\n"
+        "nArrayOmitEmptyAtLimit = ALEN(aLines)\n"
+        "aLines[1] = 'preserved'\n"
+        "nError = 0\n"
+        "TRY\n"
+        "  nOverLimit = ALINES(aLines, REPLICATE('x,',65000) + 'x', 0, ',')\n"
+        "CATCH TO oError\n"
+        "  nError = oError.ErrorNo\n"
+        "ENDTRY\n"
+        "nArrayAfterError = ALEN(aLines)\n"
+        "firstAfterError = aLines[1]\n"
+        "RETURN\n");
+
+    auto session = copperfin::runtime::PrgRuntimeSession::create(
+        make_runtime_session_options(main_path, temp_root, false));
+    const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+    expect(state.completed, "ALINES over-limit rejection should be catchable");
+
+    const auto value = [&](const std::string& name) -> std::string {
+        const auto found = state.globals.find(name);
+        return found == state.globals.end() ? std::string{} : copperfin::runtime::format_value(found->second);
+    };
+    expect(value("natlimit") == "65000", "ALINES should accept exactly the runtime array element limit");
+    expect(value("narrayatlimit") == "65000", "ALINES should publish all values at the array element limit");
+    expect(value("nomitemptyatlimit") == "65000", "ALINES omit-empty should skip an empty candidate after the runtime array limit");
+    expect(value("narrayomitemptyatlimit") == "65000", "omitted empty candidates should not trigger the ALINES element limit");
+    expect(value("nerror") == "230", "ALINES should raise the localized catchable dimension error one past the limit");
+    expect(value("narrayaftererror") == "65000", "over-limit ALINES should preserve the existing target array size");
+    expect(value("firstaftererror") == "preserved", "over-limit ALINES should preserve existing target values");
+
+    fs::remove_all(temp_root, ignored);
+}
+
 void test_array_single_row_growth_loop_preserves_all_values() {
     namespace fs = std::filesystem;
     const fs::path temp_root = fs::temp_directory_path() / "copperfin_prg_engine_arrays_growth_loop";
@@ -2532,6 +2579,7 @@ int main() {
     test_preprocessor_constants_expand_in_array_subscripts_but_not_bracket_literals();
     test_asize_two_argument_form_preserves_existing_column_count();
     test_array_dimension_boundaries_are_catchable_and_atomic();
+    test_alines_enforces_array_limit_atomically();
     test_array_single_row_growth_loop_preserves_all_values();
     test_array_metadata_and_text_functions();
     test_macro_expanded_array_helpers_and_access();

@@ -36,6 +36,8 @@ namespace {
 #if defined(COPPERFIN_ENABLE_PRG_STRING_FUNCTION_TEST_HOOKS)
 std::atomic<void (*)()> wildcard_match_poll_test_hook{nullptr};
 std::atomic<std::size_t> wildcard_match_poll_test_countdown{0U};
+std::atomic<void (*)()> resource_bound_scan_poll_test_hook{nullptr};
+std::atomic<std::size_t> resource_bound_scan_poll_test_countdown{0U};
 
 void fire_wildcard_match_poll_test_hook() {
     if (wildcard_match_poll_test_hook.load(std::memory_order_relaxed) == nullptr) {
@@ -45,6 +47,21 @@ void fire_wildcard_match_poll_test_hook() {
         wildcard_match_poll_test_countdown.fetch_sub(1U, std::memory_order_relaxed);
     if (remaining <= 1U) {
         if (const auto hook = wildcard_match_poll_test_hook.exchange(
+                nullptr, std::memory_order_relaxed);
+            hook != nullptr) {
+            hook();
+        }
+    }
+}
+
+void fire_resource_bound_scan_poll_test_hook_internal() {
+    if (resource_bound_scan_poll_test_hook.load(std::memory_order_relaxed) == nullptr) {
+        return;
+    }
+    const std::size_t remaining =
+        resource_bound_scan_poll_test_countdown.fetch_sub(1U, std::memory_order_relaxed);
+    if (remaining <= 1U) {
+        if (const auto hook = resource_bound_scan_poll_test_hook.exchange(
                 nullptr, std::memory_order_relaxed);
             hook != nullptr) {
             hook();
@@ -212,6 +229,17 @@ void set_wildcard_match_poll_test_hook(
     std::size_t fire_on_poll) {
     wildcard_match_poll_test_countdown.store(fire_on_poll, std::memory_order_relaxed);
     wildcard_match_poll_test_hook.store(hook, std::memory_order_relaxed);
+}
+
+void set_resource_bound_scan_poll_test_hook(
+    void (*hook)(),
+    std::size_t fire_on_poll) {
+    resource_bound_scan_poll_test_countdown.store(fire_on_poll, std::memory_order_relaxed);
+    resource_bound_scan_poll_test_hook.store(hook, std::memory_order_relaxed);
+}
+
+void fire_resource_bound_scan_poll_test_hook() {
+    fire_resource_bound_scan_poll_test_hook_internal();
 }
 
 }  // namespace test_hooks
@@ -997,42 +1025,99 @@ std::optional<PrgValue> evaluate_string_function(
         const bool reverse = function == "ratline";
         const bool case_insensitive = function == "atcline";
         std::string needle = value_as_string(arguments[0]);
-        std::vector<std::string> lines = split_text_lines(value_as_string(arguments[1]));
+        const std::string text = value_as_string(arguments[1]);
         const std::size_t occurrence = arguments.size() >= 3U
                                            ? saturating_size_argument(value_as_number(arguments[2]), 1U)
                                            : 1U;
         if (case_insensitive) {
             needle = uppercase_copy(std::move(needle));
-            for (std::string& line : lines) {
-                line = uppercase_copy(std::move(line));
-            }
         }
-        if (needle.empty()) {
+        if (needle.empty() || occurrence == 0U) {
             return make_number_value(0.0);
         }
-        std::size_t found_count = 0U;
+
+        // Keep only the current line while searching. split_text_lines()
+        // materializes a string for every line, which can dwarf the source
+        // when it contains many short or empty lines.
+        const auto line_contains_needle = [&](const std::size_t begin, const std::size_t end) {
+            const std::string_view line(text.data() + begin, end - begin);
+            if (case_insensitive) {
+                return uppercase_copy(std::string(line)).find(needle) != std::string::npos;
+            }
+            return line.find(needle) != std::string_view::npos;
+        };
+        const auto scan_lines = [&](const auto& visit) {
+            std::size_t line_number = 0U;
+            std::size_t line_start = 0U;
+            std::size_t cancellation_poll = 0U;
+            const auto check_cancellation = [&]() {
+#if defined(COPPERFIN_ENABLE_PRG_STRING_FUNCTION_TEST_HOOKS)
+                test_hooks::fire_resource_bound_scan_poll_test_hook();
+#endif
+                if (cancellation_requested && cancellation_requested()) {
+                    throw PrgStringFunctionCancellation{};
+                }
+            };
+            while (line_start < text.size()) {
+                std::size_t line_end = line_start;
+                while (line_end < text.size() && text[line_end] != '\r' && text[line_end] != '\n') {
+                    if ((cancellation_poll++ & 1023U) == 0U) {
+                        check_cancellation();
+                    }
+                    ++line_end;
+                }
+                ++line_number;
+                if ((line_number & 1023U) == 0U) {
+                    check_cancellation();
+                }
+                if (visit(line_start, line_end, line_number)) {
+                    return true;
+                }
+                if (line_end == text.size()) {
+                    break;
+                }
+                line_start = line_end + 1U;
+                if (text[line_end] == '\r' && line_start < text.size() && text[line_start] == '\n') {
+                    ++line_start;
+                }
+            }
+            return false;
+        };
+
         if (reverse) {
-            for (std::size_t index = lines.size(); index > 0U; --index) {
-                if (lines[index - 1U].find(needle) == std::string::npos) {
-                    continue;
+            std::size_t matching_lines = 0U;
+            scan_lines([&](const std::size_t begin, const std::size_t end, const std::size_t) {
+                if (line_contains_needle(begin, end)) {
+                    ++matching_lines;
                 }
-                ++found_count;
-                if (found_count == occurrence) {
-                    return make_number_value(static_cast<double>(index));
-                }
+                return false;
+            });
+            if (occurrence > matching_lines) {
+                return make_number_value(0.0);
             }
+            const std::size_t target_match = matching_lines - occurrence + 1U;
+            std::size_t matching_index = 0U;
+            std::size_t result_line = 0U;
+            scan_lines([&](const std::size_t begin, const std::size_t end, const std::size_t line_number) {
+                if (line_contains_needle(begin, end) && ++matching_index == target_match) {
+                    result_line = line_number;
+                    return true;
+                }
+                return false;
+            });
+            return make_number_value(static_cast<double>(result_line));
         } else {
-            for (std::size_t index = 0U; index < lines.size(); ++index) {
-                if (lines[index].find(needle) == std::string::npos) {
-                    continue;
+            std::size_t matching_lines = 0U;
+            std::size_t result_line = 0U;
+            scan_lines([&](const std::size_t begin, const std::size_t end, const std::size_t line_number) {
+                if (line_contains_needle(begin, end) && ++matching_lines == occurrence) {
+                    result_line = line_number;
+                    return true;
                 }
-                ++found_count;
-                if (found_count == occurrence) {
-                    return make_number_value(static_cast<double>(index + 1U));
-                }
-            }
+                return false;
+            });
+            return make_number_value(static_cast<double>(result_line));
         }
-        return make_number_value(0.0);
     }
     if (function == "substr" && arguments.size() >= 2U) {
         const std::string source = value_as_string(arguments[0]);
