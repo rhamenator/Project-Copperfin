@@ -1318,8 +1318,10 @@ foreach ($issue in $issues) {
     $hasMisuseAnalysis = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Misuse Analysis" -LegacyPattern '(?im)^\s*Misuse\s+Analysis\s*$'
     $hasSimulationEvidence = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Simulation/Walkthrough Evidence" -LegacyPattern '(?im)^\s*(?:Simulation\b.*|.*\bWalkthrough\b.*)$'
     $hasRollbackAndNotificationPlan = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Rollback And Field Notification Plan" -LegacyPattern '(?im)^\s*Rollback\b.*\b(?:field\s+notification|notification\s+plan)\b'
-    $hasCurrentReviewSchema = $currentReviewHeadingCount -gt 0 -and
-        -not $currentReviewFieldIsUnanswered
+    # Schema presence is independent from whether its field contains usable
+    # evidence. Keep an unanswered optional issue-form section visible here so
+    # it cannot mask a simultaneously supplied legacy review schema.
+    $hasCurrentReviewSchema = $currentReviewHeadingCount -gt 0
     $hasLegacyReviewSchema = $legacyReviewHeadingCount -gt 0
     $hasCurrentReviewEvidence = $currentReviewHeadingCount -eq 1 -and
         -not $currentReviewFieldIsUnanswered -and
@@ -1327,7 +1329,8 @@ foreach ($issue in $issues) {
     $hasLegacyIndependentReviewEvidence = $legacyReviewHeadingCount -eq 1 -and
         -not [string]::IsNullOrWhiteSpace($legacyIndependentReviewEvidence)
     $hasMixedReviewSchemas = $hasCurrentReviewSchema -and $hasLegacyReviewSchema
-    $hasReviewEvidence = $hasCurrentReviewSchema -or $hasLegacyReviewSchema
+    $hasReviewEvidence = ($hasCurrentReviewSchema -and
+        -not $currentReviewFieldIsUnanswered) -or $hasLegacyReviewSchema
 
     $currentMode = (Get-EvidenceField -Text $reviewEvidence -Name "mode").ToLowerInvariant()
     $currentReviewer = Get-GitHubLogin -Value (Get-EvidenceField -Text $reviewEvidence -Name "reviewer")

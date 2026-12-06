@@ -65,6 +65,32 @@ and signs #7384 and the policy change. Confirm the live #6094 body digest before
 the sign-off comment is posted. Exact base is
 `8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`; use GitHub for the live branch head.
 
+**Update — mixed-schema bypass correction (2026-12-06):** The next exact-head
+Codex review found that treating the unanswered issue-form section as absent
+from schema detection could let a valid legacy independent-review section
+coexist with it and pass. Confirmed the counterexample passed before the fix,
+using a reviewer-authenticated legacy sign-off bound to the modified body.
+Schema presence is now tracked independently from whether a single current
+section is the exact `_No response_` placeholder. The comment-only lane still
+treats that one placeholder as omitted, while mixed schemas are rejected.
+Added
+`safety_traceability_high_unanswered_current_with_legacy_review_issues.json`
+and an exact-diagnostic workflow regression. The counterexample now fails with
+`Review Evidence and legacy Independent Review Evidence sections are mutually
+exclusive.`; the regular GitHub unanswered-field owner-signoff fixture still
+passes. The full
+`tests/run_safety_traceability_workflow_contract_check.cmake` passed in
+279.72 seconds, and changelog validation passed (324 fragments). Output and
+machine-readable run record are under
+`/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`.
+
+Current next actions: commit the regression and schema-presence fix with DCO
+sign-off, push, update the PR summary and reply to Codex finding
+`4818794895`, then request a fresh exact-head review. Do not resolve that thread
+or merge until the new review and required hosted checks are clean. Current
+remote branch head before this follow-up is
+`fbcc0c36d3cd40eb422200eed59ea246aa57e7ae`.
+
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
 PR #7375 merged to `main` at
