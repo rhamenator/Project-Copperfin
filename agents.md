@@ -157,8 +157,11 @@ Apply these rules whenever a change touches operator-facing or procedure-definin
    authenticated owner account. That comment is the complete review record: it
    must state the exact bot-only provenance attestation, meaningful
    qualification and verification evidence, and the SHA-256 of the issue body
-   reviewed. The issue body need not duplicate those review fields. Any later
-   body edit requires renewed sign-off. If the owner authored or edited
+   reviewed. The issue body need not duplicate those review fields; an
+   unanswered optional Review Evidence field rendered as `_No response_` is
+   treated as omitted. Any populated duplicate section must be complete and
+   consistent. Any later body edit requires renewed sign-off. If the owner
+   authored or edited
    implementation code, or bot-only provenance cannot be truthfully attested,
    the second qualified human reviewer remains required. Automated/adversarial
    reviews and CI support the review but are not human sign-off.

@@ -1312,13 +1312,17 @@ foreach ($issue in $issues) {
     $legacyReviewHeadingCount = Get-MarkdownHeadingCount -Body $renderedBody -Heading "Independent Review Evidence"
     $reviewEvidence = Get-MarkdownSection -Body $renderedBody -Heading "Review Evidence"
     $legacyIndependentReviewEvidence = Get-MarkdownSection -Body $renderedBody -Heading "Independent Review Evidence"
+    $currentReviewFieldIsUnanswered = $currentReviewHeadingCount -eq 1 -and
+        $reviewEvidence -match '^\s*_No response_\s*$'
     $hasProceduralDeltaMap = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Procedural Delta Map" -LegacyPattern '(?im)^\s*Procedural\s+Delta\s+Map\s*$'
     $hasMisuseAnalysis = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Misuse Analysis" -LegacyPattern '(?im)^\s*Misuse\s+Analysis\s*$'
     $hasSimulationEvidence = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Simulation/Walkthrough Evidence" -LegacyPattern '(?im)^\s*(?:Simulation\b.*|.*\bWalkthrough\b.*)$'
     $hasRollbackAndNotificationPlan = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Rollback And Field Notification Plan" -LegacyPattern '(?im)^\s*Rollback\b.*\b(?:field\s+notification|notification\s+plan)\b'
-    $hasCurrentReviewSchema = $currentReviewHeadingCount -gt 0
+    $hasCurrentReviewSchema = $currentReviewHeadingCount -gt 0 -and
+        -not $currentReviewFieldIsUnanswered
     $hasLegacyReviewSchema = $legacyReviewHeadingCount -gt 0
     $hasCurrentReviewEvidence = $currentReviewHeadingCount -eq 1 -and
+        -not $currentReviewFieldIsUnanswered -and
         -not [string]::IsNullOrWhiteSpace($reviewEvidence)
     $hasLegacyIndependentReviewEvidence = $legacyReviewHeadingCount -eq 1 -and
         -not [string]::IsNullOrWhiteSpace($legacyIndependentReviewEvidence)

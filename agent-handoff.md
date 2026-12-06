@@ -41,13 +41,25 @@ body hash above.
 Next action: push the signed policy change and open a reviewable PR, then obtain
 **Update:** policy PR #7385 is open at the branch head recorded by GitHub; its
 initial exact head `0e334eb3f0cc9640c897741447bd43db040050d7` automatically
-started Codex review. The PR/worktree attachments could not be added because
-this chat has reached the 100-attachment identity limit. The first handoff
-update is being committed now; after that push, refresh CI and trigger Codex
-review against the new exact head, since the initial review will be stale.
+started Codex review. Its actionable finding at
+`966f807133ceb6313fa4f8d6911790cecda0ac0c` identified GitHub rendering an
+unanswered optional issue-form field as `_No response_`; this was confirmed by
+reproducing that exact body shape. The validator now treats only one exact
+unanswered optional section as omitted, while populated duplicates must remain
+complete and consistent. A regression fixture binds the rendered placeholder
+case to the owner comment digest. The PR/worktree attachments could not be
+added because this chat has reached the 100-attachment identity limit.
 
-Next action: finish the handoff-only checkpoint, push it, and verify the new
-exact-head Codex review and hosted checks; resolve every actionable comment.
+Follow-up evidence: the form-generated `_No response_` fixture passed directly,
+and the full safety-traceability workflow contract passed 1/1 in 275.61s on the
+current source changes. The command, log, fixture result, and hashes are under
+`/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`
+(`followup-run-record.json`, `followup-safety-traceability-contract.log`, and
+`followup-fixture-case.json`).
+
+Next action: sign and push the correction plus this handoff, then trigger Codex
+review against the new exact head and verify hosted checks; reply to and resolve
+the actionable review thread only after exact-head review confirms the fix.
 Keep the issue-resolution automation paused until the owner personally reviews
 and signs #7384 and the policy change. Confirm the live #6094 body digest before
 the sign-off comment is posted. Exact base is

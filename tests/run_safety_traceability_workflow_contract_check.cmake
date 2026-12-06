@@ -281,11 +281,15 @@ function(assert_high_independent_review_fixture)
 endfunction()
 
 function(assert_high_owner_bot_work_review_fixture)
+    set(fixture_name safety_traceability_high_owner_bot_review_issues.json)
+    if(ARGC GREATER 0)
+        set(fixture_name "${ARGV0}")
+    endif()
     set(report "${CMAKE_CURRENT_BINARY_DIR}/safety-traceability-high-owner-bot-review-report.json")
     execute_process(
         COMMAND "${POWERSHELL_EXECUTABLE}" -NoLogo -NoProfile -NonInteractive -File
             "${SOURCE_DIR}/scripts/validate-safety-traceability.ps1"
-            -IssueJsonPath "${SOURCE_DIR}/tests/fixtures/safety_traceability_high_owner_bot_review_issues.json"
+            -IssueJsonPath "${SOURCE_DIR}/tests/fixtures/${fixture_name}"
             -ReportPath "${report}"
         RESULT_VARIABLE result
         OUTPUT_VARIABLE standard_output
@@ -1619,6 +1623,8 @@ if(POWERSHELL_EXECUTABLE)
     assert_high_self_review_rejected()
     assert_high_independent_review_fixture()
     assert_high_owner_bot_work_review_fixture()
+    assert_high_owner_bot_work_review_fixture(
+        safety_traceability_high_owner_bot_review_issue_form_no_response_issues.json)
     assert_high_owner_bot_work_review_rejected(
         safety_traceability_high_owner_bot_review_with_human_code_issues.json
         "owner-authored implementation is outside the bot-work lane")
