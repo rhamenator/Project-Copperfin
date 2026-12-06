@@ -3,6 +3,7 @@
 // Additional permission: Copperfin Application, Runtime, and Toolchain Exception 1.0; see LICENSE.
 
 #include "copperfin/runtime/prg_engine.h"
+#include "copperfin/localization/localization.h"
 #include "copperfin/vfp/asset_inspector.h"
 #include "copperfin/vfp/dbf_table.h"
 #include "../src/vfp/dbf_table_raw_mutation.h"
@@ -524,13 +525,25 @@ void test_mutation_rejects_unterminated_header_without_scanning_record_bytes() {
     bytes[105U] = static_cast<char>(0x1AU);
     write_binary(path, bytes);
 
-    const auto result = copperfin::vfp::zap_dbf_table_file(path.string());
-    expect(!result.ok, "ZAP must reject a DBF whose declared header has no aligned terminator");
-    expect(contains(result.error, "header") || contains(result.error, "Header"),
-           "unterminated descriptor diagnostics should use the bounded header error");
-    expect(!contains(result.error, "SENSITIVE"),
+    const auto active_catalog = copperfin::localization::load_catalogs(
+        copperfin::localization::resolve_catalog_root(),
+        copperfin::localization::select_locale());
+    const std::string expected_error = active_catalog.translate("Vfp.DbfTable.Error.TableHeaderTruncated");
+    const auto replace_result = copperfin::vfp::replace_record_field_value(path.string(), 0U, "FIRST", "SAFE");
+    expect(!replace_result.ok, "REPLACE must reject a DBF whose declared header has no aligned terminator");
+    expect(replace_result.error == expected_error,
+           "REPLACE should return the localized bounded-header error without falling back to a whole-file rewrite");
+    expect(!contains(replace_result.error, "SENSITIVE"),
            "record payload bytes must not be surfaced as descriptor names");
-    expect(slurp(path) == bytes, "rejected malformed-header mutation must preserve every DBF byte");
+    expect(slurp(path) == bytes, "rejected malformed-header REPLACE must preserve every DBF byte");
+
+    const auto zap_result = copperfin::vfp::zap_dbf_table_file(path.string());
+    expect(!zap_result.ok, "ZAP must reject a DBF whose declared header has no aligned terminator");
+    expect(zap_result.error == expected_error,
+           "ZAP should report the localized bounded-header error for an unterminated descriptor region");
+    expect(!contains(zap_result.error, "SENSITIVE"),
+           "record payload bytes must not be surfaced as descriptor names");
+    expect(slurp(path) == bytes, "rejected malformed-header ZAP must preserve every DBF byte");
 
     std::error_code ignored;
     fs::remove_all(root, ignored);

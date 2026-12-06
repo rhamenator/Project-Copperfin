@@ -4343,7 +4343,10 @@ std::optional<DbfWriteResult> replace_record_field_value_targeted(
 
     const auto field_descriptors = read_raw_field_descriptors(header_bytes, header.header_length);
     if (!field_descriptors.has_value()) {
-        return std::nullopt;
+        return DbfWriteResult{
+            .ok = false,
+            .error = dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+            .record_count = header.record_count};
     }
     const std::vector<RawFieldDescriptor>& fields = *field_descriptors;
     if (const auto error = table_mutation_preflight_error(path, header, fields); error.has_value()) {
