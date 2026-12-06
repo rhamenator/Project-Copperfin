@@ -40,6 +40,9 @@
 #include "native_declared_library.h"
 #include "prg_engine_date_time_functions.h"
 #include "prg_engine_string_functions.h"
+#if defined(COPPERFIN_ENABLE_PRG_STRING_FUNCTION_TEST_HOOKS)
+#include "prg_engine_string_function_test_hooks.h"
+#endif
 #include "prg_compatibility_error.h"
 #include "copperfin/runtime/xasset_methods.h"
 #include "copperfin/studio/document_model.h"

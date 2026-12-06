@@ -53,11 +53,21 @@ namespace
 
     std::atomic<bool> wildcard_match_poll_entered{false};
     std::atomic<bool> release_wildcard_match_poll{false};
+    std::atomic<bool> resource_bound_scan_poll_entered{false};
+    std::atomic<bool> release_resource_bound_scan_poll{false};
 
     void pause_at_wildcard_match_poll()
     {
         wildcard_match_poll_entered.store(true, std::memory_order_release);
         while (!release_wildcard_match_poll.load(std::memory_order_acquire)) {
+            std::this_thread::yield();
+        }
+    }
+
+    void pause_at_resource_bound_scan_poll()
+    {
+        resource_bound_scan_poll_entered.store(true, std::memory_order_release);
+        while (!release_resource_bound_scan_poll.load(std::memory_order_acquire)) {
             std::this_thread::yield();
         }
     }
@@ -1610,6 +1620,194 @@ namespace
 #endif
     }
 
+    void test_alines_and_line_search_bound_intermediate_memory()
+    {
+#if defined(__linux__) && !defined(COPPERFIN_TRIM_TEST_ASAN)
+        namespace fs = std::filesystem;
+        const fs::path temp_root = fs::temp_directory_path() / "copperfin_alines_line_search_memory_bound";
+        std::error_code ignored;
+        fs::remove_all(temp_root, ignored);
+        fs::create_directories(temp_root);
+
+        const fs::path main_path = temp_root / "bounded_lines.prg";
+        write_text(
+            main_path,
+            "DIMENSION aLines[2]\n"
+            "aLines[1] = 'old-value'\n"
+            "nAtLimit = ALINES(aLines, REPLICATE('x,',64999) + 'x', 0, ',')\n"
+            "nArrayAtLimit = ALEN(aLines)\n"
+            "aLines[1] = 'preserved'\n"
+            "splitSource = REPLICATE('x,',64999) + REPLICATE('x',4000000)\n"
+            "nMultiToken = ALINES(aSplitLines, splitSource, 0, ',', 'z')\n"
+            "firstMultiToken = aSplitLines[1]\n"
+            "lastMultiTokenLength = LEN(aSplitLines[65000])\n"
+            "nFoundToken = ALINES(aFoundToken, 'one::two:three', 0, '::', ':')\n"
+            "firstFoundToken = aFoundToken[1]\n"
+            "lastFoundToken = aFoundToken[3]\n"
+            "nError = 0\n"
+            "TRY\n"
+            "  nOverLimit = ALINES(aLines, REPLICATE('x,',2000000), 0, ',')\n"
+            "CATCH TO oError\n"
+            "  nError = oError.ErrorNo\n"
+            "ENDTRY\n"
+            "nArrayAfterError = ALEN(aLines)\n"
+            "firstAfterError = aLines[1]\n"
+            "lineSource = REPLICATE(CHR(10),8000000)\n"
+            "atlineMiss = ATLINE('z', lineSource)\n"
+            "atclineMiss = ATCLINE('Z', lineSource)\n"
+            "ratlineMiss = RATLINE('z', lineSource, 2)\n"
+            "RETURN\n");
+
+        const pid_t child = ::fork();
+        expect(child >= 0, "#7285: fork should create the capped public-PRG child");
+        if (child == 0) {
+            ::alarm(20U);
+            constexpr rlim_t address_cap = 256ULL * 1024ULL * 1024ULL;
+            const rlimit limit{address_cap, address_cap};
+            if (::setrlimit(RLIMIT_AS, &limit) != 0) {
+                _exit(2);
+            }
+            auto session = copperfin::runtime::PrgRuntimeSession::create(
+                make_runtime_session_options(main_path.string(), temp_root.string()));
+            const auto state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+            const auto value = [&](const std::string& name) -> std::string {
+                const auto found = state.globals.find(name);
+                return found == state.globals.end()
+                    ? std::string{}
+                    : copperfin::runtime::format_value(found->second);
+            };
+            const bool passed = state.completed &&
+                value("natlimit") == "65000" &&
+                value("narrayatlimit") == "65000" &&
+                value("nerror") == "230" &&
+                value("narrayaftererror") == "65000" &&
+                value("firstaftererror") == "preserved" &&
+                value("nmultitoken") == "65000" &&
+                value("firstmultitoken") == "x" &&
+                value("lastmultitokenlength") == "4000000" &&
+                value("nfoundtoken") == "3" &&
+                value("firstfoundtoken") == "one" &&
+                value("lastfoundtoken") == "three" &&
+                value("atlinemiss") == "0" &&
+                value("atclinemiss") == "0" &&
+                value("ratlinemiss") == "0";
+            _exit(passed ? 0 : 3);
+        }
+
+        int status = 0;
+        const bool passed = child > 0 && ::waitpid(child, &status, 0) == child &&
+            WIFEXITED(status) && WEXITSTATUS(status) == 0;
+        expect(passed,
+               "#7285: ALINES should reject after the supported array bound and line search should scan many lines under a 256 MiB cap");
+        fs::remove_all(temp_root, ignored);
+#endif
+    }
+
+    void test_alines_and_line_search_cooperate_with_session_cancellation()
+    {
+#if defined(__linux__) && !defined(COPPERFIN_TRIM_TEST_ASAN)
+        namespace fs = std::filesystem;
+        const fs::path temp_root = fs::temp_directory_path() / "copperfin_resource_bound_scan_cancel";
+        std::error_code ignored;
+        fs::remove_all(temp_root, ignored);
+        fs::create_directories(temp_root);
+
+        const auto run_cancelled = [&](
+            const std::string& filename,
+            const std::string& body,
+            const std::size_t fire_on_poll) {
+            const fs::path main_path = temp_root / filename;
+            write_text(main_path, body);
+            auto session = copperfin::runtime::PrgRuntimeSession::create(
+                make_runtime_session_options(main_path.string(), temp_root.string()));
+            resource_bound_scan_poll_entered.store(false, std::memory_order_relaxed);
+            release_resource_bound_scan_poll.store(false, std::memory_order_relaxed);
+            copperfin::runtime::test_hooks::set_resource_bound_scan_poll_test_hook(
+                pause_at_resource_bound_scan_poll,
+                fire_on_poll);
+
+            copperfin::runtime::RuntimePauseState state;
+            std::mutex runner_mutex;
+            std::condition_variable runner_condition;
+            bool runner_done = false;
+            std::thread runner([&]() {
+                state = session.run(copperfin::runtime::DebugResumeAction::continue_run);
+                {
+                    std::lock_guard lock(runner_mutex);
+                    runner_done = true;
+                }
+                runner_condition.notify_one();
+            });
+            std::thread watchdog([&]() {
+                std::unique_lock lock(runner_mutex);
+                if (!runner_condition.wait_for(lock, std::chrono::seconds(8), [&]() { return runner_done; })) {
+                    std::cerr << "FAIL: #7285: resource-bounded scan cancellation exceeded the 8-second watchdog.\n";
+                    std::abort();
+                }
+            });
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+            while (!resource_bound_scan_poll_entered.load(std::memory_order_acquire) &&
+                   std::chrono::steady_clock::now() < deadline) {
+                std::this_thread::yield();
+            }
+            const bool reached_scan = resource_bound_scan_poll_entered.load(std::memory_order_acquire);
+            session.request_cancel();
+            release_resource_bound_scan_poll.store(true, std::memory_order_release);
+            runner.join();
+            watchdog.join();
+            copperfin::runtime::test_hooks::set_resource_bound_scan_poll_test_hook(nullptr, 0U);
+            return reached_scan && !state.completed && state.message == "Async task cancelled.";
+        };
+
+        expect(run_cancelled(
+                   "alines_cancel.prg",
+                   "DIMENSION aLines[1]\n"
+                   "aLines[1] = 'preserved'\n"
+                   "n = ALINES(aLines, REPLICATE(CHR(10),8000000))\n"
+                   "RETURN\n",
+                   1U),
+               "#7285: ALINES should observe session cancellation while scanning and before publishing a partial target array");
+        expect(run_cancelled(
+                   "atline_cancel.prg",
+                   "lineSource = REPLICATE(CHR(10),8000000)\n"
+                   "n = ATLINE('z', lineSource)\n"
+                   "RETURN\n",
+                   1U),
+               "#7285: ATLINE should observe session cancellation while scanning many lines");
+        expect(run_cancelled(
+                   "alines_token_cancel.prg",
+                   "sourceText = REPLICATE('a',16000000)\n"
+                   "splitToken = REPLICATE('a',8000000)+'b'\n"
+                   "n = ALINES(aLines, sourceText, 0, splitToken)\n"
+                   "RETURN\n",
+                   2U),
+               "#7285: ALINES should observe cancellation while preparing a long parse-token matcher");
+        expect(run_cancelled(
+                   "alines_token_search_cancel.prg",
+                   "sourceText = REPLICATE('a',16000000)\n"
+                   "splitToken = REPLICATE('a',100000)+'b'\n"
+                   "n = ALINES(aLines, sourceText, 0, splitToken)\n"
+                   "RETURN\n",
+                   100U),
+               "#7285: ALINES should observe cancellation while scanning a long frame for a parse token");
+        expect(run_cancelled(
+                   "atcline_match_cancel.prg",
+                   "lineSource = REPLICATE('a',8000000)\n"
+                   "n = ATCLINE('z', lineSource)\n"
+                   "RETURN\n",
+                   7814U),
+               "#7285: ATCLINE should observe cancellation while matching within one long line");
+        expect(run_cancelled(
+                   "atcline_casefold_cancel.prg",
+                   "needle = REPLICATE('a',2000000)\n"
+                   "n = ATCLINE(needle, 'x')\n"
+                   "RETURN\n",
+                   2U),
+               "#7285: ATCLINE should observe cancellation while case-folding a long needle");
+        fs::remove_all(temp_root, ignored);
+#endif
+    }
+
     void test_like_wildcard_suffix_matching_is_bounded_and_cancellable()
     {
 #if defined(__linux__) && !defined(COPPERFIN_TRIM_TEST_ASAN)
@@ -2984,6 +3182,8 @@ int main()
     test_trim_family_supports_parse_characters_and_flags();
     test_trim_family_matches_whole_parse_string_tokens();
     test_trim_parse_tokens_do_not_duplicate_evaluated_character_arguments();
+    test_alines_and_line_search_bound_intermediate_memory();
+    test_alines_and_line_search_cooperate_with_session_cancellation();
     test_like_wildcard_suffix_matching_is_bounded_and_cancellable();
     test_like_packed_nfa_preserves_wildcard_semantics();
     test_space_and_replicate_reject_oversized_requests();

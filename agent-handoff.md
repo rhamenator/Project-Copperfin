@@ -1,6 +1,27 @@
 # Agent Handoff
 
-## Last shipped slice — DBF `_NullFlags` writer bitmap capacity (#7235)
+## Current continuation — 2026-12-06
+
+The earlier #7255 / PR #7377 entry below is historical, not active: issue
+#7255 is closed, and PR #7377 merged on 2026-12-05 as
+`783c024fc940ae26143daab3dbf6afbe0e2b3dce` from signed+DCO head
+`5ed34c5797236c9398a53aa70eceecf3bf0f9704`. Do not resume that slice.
+
+The current implementation slice is owner-approved issue #7285 and PR #7383,
+branch `fix/alines-resource-bound-7285`, based on `origin/main`
+`c9a5774db51edf3ae99f3bbd26d18833be3e2eb3`. The code is in signed+DCO commits
+`a828a7f96daa67f082310064ef4aef70054e0bff` and
+`c5868987cd59fe77abcc854d0b8c232b9795f563`. It bounds ALINES token searches
+to each source frame, makes token and line matching cancellable, and avoids
+materializing case-folded full lines. Focused Release CTest passed 2/2 and all
+321 changelog fragments validated. Because this handoff travels with the PR
+branch, read its exact head, current review, and hosted-check state from live PR
+metadata at the next scheduled run. Retained verification evidence is at
+`/mnt/build-artifacts/copperfin/evidence/issue-7285-alines-bound-20261206/review-fix/`.
+Do not resolve the review conversations or merge until fresh exact-head review,
+required checks, and all other merge gates are satisfied.
+
+## Earlier shipped slice — DBF `_NullFlags` writer bitmap capacity (#7235)
 
 Issue #7235 is closed. PR #7376 merged into `main` at
 `84a3520db70326929e2bb7c5f3e3e102622ed3f4` from signed+DCO exact head
@@ -30,9 +51,18 @@ Retained implementation and CI evidence:
 The merged change is recorded in
 `changelog.d/2026-12-02-7235-nullflags-writer-capacity.md`.
 
-## Active slice — prevent secure journal cleanup from wiping hard-link aliases (#7255)
+## Last shipped slice — secure journal cleanup hard-link alias protection (#7255)
 
-Issue #7255 is open, owner-authored, and labeled `agent-approved`. Work is in
+Issue #7255 is closed. PR #7377 merged on 2026-12-05 as merge commit
+`783c024fc940ae26143daab3dbf6afbe0e2b3dce` from signed+DCO head
+`5ed34c5797236c9398a53aa70eceecf3bf0f9704`. The exact-head hosted checks
+passed and the review conversations were resolved. Do not resume this slice.
+
+The following detailed progress record is retained for history; any checkpoint
+state and next actions in it are superseded by the merge record above.
+
+At the 2026-12-05 checkpoint, issue #7255 was open, owner-authored, and
+labeled `agent-approved`. The worktree was in
 `/home/rich/.codex/worktrees/secure-wipe-hardlinks-7255/Project-Copperfin` on
 `fix/secure-wipe-hardlinks-7255`, based on `origin/main` at
 `9a707cde133841f770a56678ba9bd935590510b8`. The issue documents a controlled
@@ -51,7 +81,7 @@ implementation and test evidence. Preserve the issue's distinction between
 logical outside-file integrity and physical secure-deletion guarantees on
 CoW/SSD/snapshotted storage.
 
-Progress checkpoint (2026-12-05; the interrupted-retirement fix is in signed
+Historical progress checkpoint (2026-12-05; the interrupted-retirement fix is in signed
 commit `5db2202f0f30472359ed6b79930bba4be9312cb0` on
 `fix/secure-wipe-hardlinks-7255`):
 
@@ -72,7 +102,8 @@ commit `5db2202f0f30472359ed6b79930bba4be9312cb0` on
   cleanup remnants, never recovery input. A regression damages the marker in a
   retained retired journal, then verifies a new session completes and the
   remnant remains available as evidence.
-- The follow-up commit was pushed and is the current code head. Local Debug
+- At that checkpoint the follow-up commit was pushed and was the current code
+  head. Local Debug
   build and focused CTest pass: `test_dbf_null_hardening` and
   `test_prg_engine_table_mutation`, 2/2. `scripts/assemble_changelog.py
   --check` validates all 318 fragments; `git diff --check` is clean. Build is
@@ -88,18 +119,16 @@ commit `5db2202f0f30472359ed6b79930bba4be9312cb0` on
   exact-head hosted validation is required after pushing the follow-up.
 - Commits `1401e12184f0965f6ccb18a964480f52debc9fe2`, `56fdae2`, and
   `5db2202` are DCO-signed and pushed to `fix/secure-wipe-hardlinks-7255`.
-  PR #7377 remains open. Eight older inline threads have evidence-backed
+  At that checkpoint, PR #7377 remained open. Eight older inline threads have evidence-backed
   replies and are resolved. The newly found exact-head thread is still open;
   reply and resolve only after the follow-up is pushed and reviewed.
-- No owner approval/sign-off is visible in the current PR conversation/reviews.
-  Do not merge until the applicable owner sign-off and all exact-head required
-  checks are complete. The shared Windows test VM `copperfin-access365-win11`
-  is shut off.
+- No owner approval/sign-off was visible at that checkpoint. That gate was
+  later satisfied before merge, as reflected by the closed PR. The shared
+  Windows test VM `copperfin-access365-win11` was shut off.
 
-Next: inspect CI and Codex review for the exact pushed head after the handoff
-checkpoint commit; resolve the latest review thread only after clean review.
-Then stop at the owner-sign-off/merge gate. The scheduled issue/PR loop remains
-paused.
+The next action recorded at that historical checkpoint was to inspect CI and
+Codex review. That action was superseded by PR #7377 merging on 2026-12-05; do
+not resume it. The scheduled issue/PR loop was paused at that checkpoint.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
