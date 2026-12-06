@@ -474,8 +474,8 @@ int run_procfs_fallback_probe(
     if (fail_enumeration) {
         const bool expected =
             result.status == copperfin::platform::BoundedProcessStatus::launch_failed &&
-                !result.started && result.native_error == EIO && result.process_tree_closed
-            ;
+            !result.started && result.native_error == EIO &&
+            result.process_tree_closed;
         if (!expected) {
             std::cerr << "#7302 procfs enumeration failure result: status="
                       << static_cast<int>(result.status) << " started=" << result.started
@@ -485,8 +485,7 @@ int run_procfs_fallback_probe(
         return expected ? 0 : 88;
     }
     const bool expected = result.completed() && result.started && result.exit_code == 0 &&
-            result.process_tree_closed
-        ;
+        result.process_tree_closed;
     if (!expected) {
         std::cerr << "#7302 procfs fallback execution result: status="
                   << static_cast<int>(result.status) << " started=" << result.started
