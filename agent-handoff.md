@@ -15,7 +15,9 @@ bot-only provenance still requires a second qualified human.
 Implementation is in dedicated worktree
 `/home/rich/.codex/worktrees/owner-signoff-comment-evidence/Project-Copperfin`,
 branch `policy/owner-signoff-comment-evidence`, based on `origin/main`
-`8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`. Focused PowerShell direct checks
+`8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`. The functional policy change is
+committed as signed+DCO commit `c37282262f96376664561b9083fd60dd7911829d`.
+Focused PowerShell direct checks
 passed: the comment-only bot-work fixture is accepted and the missing-comment-
 provenance fixture is rejected. Full `tests/run_safety_traceability_workflow_contract_check.cmake`
 passed using the packaged PowerShell 7.7.0 executable at
@@ -36,12 +38,12 @@ review are complete, the owner can post one authenticated comment on #6094 that
 personally reviews the relevant exact diff/evidence and binds to the current
 body hash above.
 
-Next action: finish source-contract/documentation review, preserve test evidence,
-run final diff checks, make a signed+DCO commit, push and open a policy PR. Then
-obtain exact-head Codex review and all required hosted checks. Keep automation
-paused until the owner personally reviews and signs #7384 and the policy change;
-confirm the live #6094 body digest before the sign-off comment is posted. Latest
-worktree base/head before commit: `8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`.
+Next action: push the signed policy change and open a reviewable PR, then obtain
+an exact-head Codex review and all required hosted checks. Keep the issue
+resolution automation paused until the owner personally reviews and signs
+#7384 and the policy change; confirm the live #6094 body digest before the
+sign-off comment is posted. Exact base is `8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`;
+the branch identifies its current head.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
