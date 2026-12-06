@@ -2,24 +2,37 @@
 
 ## Current continuation — 2026-12-06
 
-The earlier #7255 / PR #7377 entry below is historical, not active: issue
-#7255 is closed, and PR #7377 merged on 2026-12-05 as
-`783c024fc940ae26143daab3dbf6afbe0e2b3dce` from signed+DCO head
-`5ed34c5797236c9398a53aa70eceecf3bf0f9704`. Do not resume that slice.
+Issue #7285 / PR #7383 is complete and merged to `main` at
+`cac2a1dead02a6089aedf829a6223dd1972195fb`. The older #7255 and #7285
+progress below is historical; do not resume those slices.
 
-The current implementation slice is owner-approved issue #7285 and PR #7383,
-branch `fix/alines-resource-bound-7285`, based on `origin/main`
-`c9a5774db51edf3ae99f3bbd26d18833be3e2eb3`. The code is in signed+DCO commits
-`a828a7f96daa67f082310064ef4aef70054e0bff` and
-`c5868987cd59fe77abcc854d0b8c232b9795f563`. It bounds ALINES token searches
-to each source frame, makes token and line matching cancellable, and avoids
-materializing case-folded full lines. Focused Release CTest passed 2/2 and all
-321 changelog fragments validated. Because this handoff travels with the PR
-branch, read its exact head, current review, and hosted-check state from live PR
-metadata at the next scheduled run. Retained verification evidence is at
-`/mnt/build-artifacts/copperfin/evidence/issue-7285-alines-bound-20261206/review-fix/`.
-Do not resolve the review conversations or merge until fresh exact-head review,
-required checks, and all other merge gates are satisfied.
+Active slice: owner-authored, `agent-approved` issue #7302 / PR #7382, branch
+`fix/bounded-process-fd-7302-impl`, rebased onto the current `origin/main`
+`cac2a1dead02a6089aedf829a6223dd1972195fb`. The branch currently ends at
+`a7d3b7d385bd48c589f61152025c7197192082a4` for the implementation and test
+tree recorded below; this handoff refresh is a following documentation-only
+commit, so read the live PR for its current exact head. The branch contains
+signed+DCO implementation and review-fix commits. Copilot's two
+actionable review comments were addressed: Linux seccomp tests now force
+`close_range` unavailable and prove procfs fallback isolation, public/private
+image execution, launch-error reporting, and fail-closed enumeration errors;
+the traceability matrix has all six column headings. Focused local CTests
+`test_bounded_process` and `test_platform_private_directory` passed 2/2 after
+rebasing, with complete isolation labels, and `git diff --check` passed. A
+broader safety-traceability workflow contract CTest was stopped after it spent
+several minutes running unrelated PowerShell qualification scenarios; it has
+no pass/fail result and must not be claimed as passed. Retained build and
+outputs are under
+`/mnt/build-artifacts/copperfin/builds/bounded-process-fd-7302-impl/`; no VM was
+used.
+
+Next: preserve this rebased branch by pushing with lease-aware force update,
+request a fresh Codex review on the exact pushed head, and require fresh hosted
+checks. Resolve both old review conversations only after the new exact-head
+review and required checks pass. Current source main did not contain the
+original PR implementation after #7383 merged; the rebased PR restores the
+scoped #7302 implementation plus its regression coverage. Do not expand scope
+or create another issue for the same finding.
 
 ## Earlier shipped slice — DBF `_NullFlags` writer bitmap capacity (#7235)
 
