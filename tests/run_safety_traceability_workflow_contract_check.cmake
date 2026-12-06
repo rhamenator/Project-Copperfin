@@ -310,6 +310,13 @@ function(assert_high_owner_bot_work_review_rejected fixture_name description)
     if(result EQUAL 0)
         message(FATAL_ERROR "Safety validator accepted invalid owner bot-work review: ${description}")
     endif()
+    if(ARGC GREATER 2)
+        string(FIND "${standard_output}\n${standard_error}" "${ARGV2}" expected_error_index)
+        if(expected_error_index EQUAL -1)
+            message(FATAL_ERROR
+                "Safety validator rejected the invalid owner review for an unexpected reason (${description}):\n${standard_output}\n${standard_error}")
+        endif()
+    endif()
     file(REMOVE "${report}")
 endfunction()
 
@@ -1618,6 +1625,10 @@ if(POWERSHELL_EXECUTABLE)
     assert_high_owner_bot_work_review_rejected(
         safety_traceability_high_owner_bot_review_bot_account_issues.json
         "sign-off must be personally authored by a human GitHub User account")
+    assert_high_owner_bot_work_review_rejected(
+        safety_traceability_high_owner_bot_review_missing_provenance_issues.json
+        "the authenticated owner comment must state bot-only provenance even when the issue body omits review evidence"
+        "Missing Review Evidence.")
     assert_stale_independent_review_rejected()
     assert_withdrawn_independent_review_rejected()
     assert_edited_withdrawal_precedence()

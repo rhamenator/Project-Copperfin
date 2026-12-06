@@ -1,0 +1,1 @@
+- 2026-12-06: Make the authenticated owner sign-off comment the complete review record for high-risk bot-generated changes, avoiding duplicated issue-body review fields while retaining provenance, evidence, and exact-body hash checks.

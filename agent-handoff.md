@@ -2,36 +2,46 @@
 
 ## Current continuation — 2026-12-06
 
-Latest completed slice: owner-authored, agent-approved #7302 / PR #7382 merged
-at `b6815eeeb6a0e05af4ba282f9a638dc8de9adf4d` from exact head
-`6af3e1edc6c361b3a009ce9b756c6a33266e0460`. Hosted checks passed, Codex
-review was clean on that exact head, both review conversations were resolved,
-and local `main` synchronized to `origin/main`. Focused evidence is under
-`/mnt/build-artifacts/copperfin/evidence/issue-7302-posix-descriptor-isolation/review-fix-20261206/`.
-Do not resume #7302.
+Active owner-directed policy slice: make the authenticated owner sign-off comment
+the complete high-risk bot-work review record, so the issue body no longer needs
+to duplicate provenance, qualification, verification, and result fields. Keep
+the trusted owner identity, bot-only provenance attestation, meaningful
+qualification and completed verification, exact issue-body SHA-256 binding,
+latest-sign-off withdrawal behavior, and the independent release-readiness gate.
+The owner must personally review the exact diff and evidence; this is not
+independent review. Owner-authored implementation or untruthful/uncertain
+bot-only provenance still requires a second qualified human.
 
-Active bounded slice: owner-authored, open, `agent-approved` #6094 / PR #7381,
-field offset zero aliasing the DBF deletion marker. The original PR head
-`e0de3017d089a8d0f9f8f72d96a586c343a0893c` had all hosted checks pass, a clean
-exact-head Codex review, and no review threads. GitHub reports it is not
-mergeable because `main` advanced; the dedicated worktree
-`/home/rich/.codex/worktrees/reconcile-dbf-field-6094/Project-Copperfin` is
-merging the PR branch with `origin/main` at
-`b6815eeeb6a0e05af4ba282f9a638dc8de9adf4d`. The only merge conflict is this
-handoff. Resolve it without discarding the current merge history, then make a
-signed+DCO update, push to `fix/dbf-field-structure-6094`, request fresh exact-
-head Codex review, and require fresh hosted checks before merging. The old-head
-review and checks do not qualify the updated head.
+Implementation is in dedicated worktree
+`/home/rich/.codex/worktrees/owner-signoff-comment-evidence/Project-Copperfin`,
+branch `policy/owner-signoff-comment-evidence`, based on `origin/main`
+`8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`. Focused PowerShell direct checks
+passed: the comment-only bot-work fixture is accepted and the missing-comment-
+provenance fixture is rejected. Full `tests/run_safety_traceability_workflow_contract_check.cmake`
+passed using the packaged PowerShell 7.7.0 executable at
+`/snap/powershell/456/opt/powershell/pwsh`; the `/snap/bin/pwsh` launcher itself
+is currently blocked by the host's snap-confine capability restriction. No
+build or VM was needed. The full contract passed in 274.66 seconds; the exact
+command, output log, fixture-case results, and log digest are retained under
+`/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`.
+Exact issue-body SHA-256 for live #6094 remains
+`7b02f12c7dab365f2f530bfd4147d7894c9b41d73e67c2530d6ddfd566fe0be1`.
 
-This slice rejects ordinary fields whose offset aliases byte 0; it does not
-complete #6094. Keep #6094 open for zero-width/out-of-record fields,
-descriptor/record-length consistency, type-mix cases, sidecar preservation,
-and broader mutation-path qualification. Do not broaden this PR or claim the
-parent issue complete.
+The related product PR #7384 remains open at exact head
+`510409839d59c78b741b332b4198a49ff0db537b`; hosted checks pass, merge state is
+CLEAN/MERGEABLE, and the Copilot thread is resolved/outdated. Its bounded slice
+is not complete enough to close #6094. The automation remains paused pending
+owner review/sign-off. Do not edit #6094's body: after policy PR checks and
+review are complete, the owner can post one authenticated comment on #6094 that
+personally reviews the relevant exact diff/evidence and binds to the current
+body hash above.
 
-The prior recent PR #7380 merge is `c9a5774db51edf3ae99f3bbd26d18833be3e2eb3`.
-The older detailed entries below are historical; verify live issue/PR state
-before treating any as active work.
+Next action: finish source-contract/documentation review, preserve test evidence,
+run final diff checks, make a signed+DCO commit, push and open a policy PR. Then
+obtain exact-head Codex review and all required hosted checks. Keep automation
+paused until the owner personally reviews and signs #7384 and the policy change;
+confirm the live #6094 body digest before the sign-off comment is posted. Latest
+worktree base/head before commit: `8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
