@@ -558,27 +558,53 @@ void test_audit_chain_rejects_fifo_paths_and_binds_read_to_open_file() {
         (void)verify_nonregular_path_promptly_rejected(fifo_link, "symlink to FIFO");
     }
 
-    const fs::path socket_path = temp_root / "events.sock";
-    const int socket_descriptor = ::socket(AF_UNIX, SOCK_STREAM, 0);
-    expect(socket_descriptor >= 0, "audit socket fixture should open");
-    if (socket_descriptor >= 0) {
+    // Bind from a child with a short relative name: macOS sun_path can be too
+    // small for a socket path beneath its long system TMPDIR.
+    const pid_t socket_child = ::fork();
+    expect(socket_child >= 0, "audit socket fixture child should start");
+    if (socket_child == 0) {
+        if (::chdir(temp_root.c_str()) != 0) {
+            _exit(EXIT_FAILURE);
+        }
+        const int socket_descriptor = ::socket(AF_UNIX, SOCK_STREAM, 0);
+        if (socket_descriptor < 0) {
+            _exit(EXIT_FAILURE);
+        }
         sockaddr_un address {};
         address.sun_family = AF_UNIX;
-        const std::string socket_name = socket_path.string();
-        expect(socket_name.size() < sizeof(address.sun_path), "audit socket path should fit");
-        if (socket_name.size() < sizeof(address.sun_path)) {
-            std::memcpy(address.sun_path, socket_name.c_str(), socket_name.size() + 1U);
-            expect(::bind(socket_descriptor, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0,
-                   "audit socket fixture should bind");
-            (void)verify_nonregular_path_promptly_rejected(socket_path, "direct socket");
-            const fs::path socket_link = temp_root / "events-socket-link.log";
-            fs::create_symlink(socket_path.filename(), socket_link, error);
-            expect(!error, "symlink-to-socket fixture should be created");
-            if (!error) {
-                (void)verify_nonregular_path_promptly_rejected(socket_link, "symlink to socket");
-            }
+        constexpr char socket_name[] = "events.sock";
+        std::memcpy(address.sun_path, socket_name, sizeof(socket_name));
+        if (::bind(socket_descriptor, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0 ||
+            ::symlink(socket_name, "events-socket-link.log") != 0) {
+            _exit(EXIT_FAILURE);
         }
-        (void)::close(socket_descriptor);
+        const auto direct = copperfin::security::verify_immutable_audit_chain(socket_name);
+        const auto linked = copperfin::security::verify_immutable_audit_chain(
+            "events-socket-link.log");
+        _exit(!direct.ok && !direct.error.empty() && !linked.ok && !linked.error.empty()
+            ? EXIT_SUCCESS : EXIT_FAILURE);
+    }
+    if (socket_child > 0) {
+        int status = 0;
+        bool finished = false;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (std::chrono::steady_clock::now() < deadline) {
+            const pid_t waited = ::waitpid(socket_child, &status, WNOHANG);
+            if (waited == socket_child) {
+                finished = true;
+                break;
+            }
+            if (waited < 0) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        if (!finished) {
+            (void)::kill(socket_child, SIGKILL);
+            (void)::waitpid(socket_child, &status, 0);
+        }
+        expect(finished && WIFEXITED(status) && WEXITSTATUS(status) == EXIT_SUCCESS,
+               "direct and linked socket paths should reject promptly");
     }
 
 #if defined(__linux__)
