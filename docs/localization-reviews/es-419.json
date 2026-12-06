@@ -21569,12 +21569,20 @@
       "reviewProvenance": "2026-11-03-full-review-es-419-codex.json#es-419/Vfp.AssetInspector.Validation.DbfFieldCountZero"
     },
     "Vfp.AssetInspector.Validation.DbfFieldLayoutOverflow": {
-      "sourceSha256": "911ad96f9c8e5c67ea244b49b4eda78ffd0cf89dbe42d0dffbac6ad496d5d448",
+      "sourceSha256": "39c866c65f59fa165f5846de0e2f34ad1aca0c33dd80d7b223ea909c57e6cb34",
       "sourceStatus": "current",
-      "translationSha256": "03b69bd092d76e726bdd226bba86405dcd469072d18d35c4f559a361e424d509",
+      "translationSha256": "2477d16a1cdb34ad573a237adb95ed377d83c739d80d41903f970abcbf93cd09",
       "translationStatus": "candidate",
-      "reviewStatus": "ai-reviewed",
-      "reviewProvenance": "2026-11-03-es-419-codex-corrections-001.json#es-419/Vfp.AssetInspector.Validation.DbfFieldLayoutOverflow"
+      "reviewStatus": "unreviewed",
+      "reviewProvenance": null
+    },
+    "Vfp.AssetInspector.Validation.DbfFieldWidthZero": {
+      "sourceSha256": "4c5abac9bc03c2621dd851f34deb6b7ffa421b28aaf574633dd7ecd1cafbfacd",
+      "sourceStatus": "current",
+      "translationSha256": "6bbf9b611cedddab46e407db7795576359d201e04b93a2082a4ef380d0220160",
+      "translationStatus": "candidate",
+      "reviewStatus": "unreviewed",
+      "reviewProvenance": null
     },
     "Vfp.AssetInspector.Validation.DbfFieldLayoutOverlap": {
       "sourceSha256": "a27e6e53a4aa3660bd83d5653dd5294cf471b428113dadb3d31567156c6c6f9a",
@@ -22236,6 +22244,22 @@
       "sourceSha256": "690c3a0fe9ca19c6a9071ba256afd46ad0f277bc843882d59c0246236a57adad",
       "sourceStatus": "current",
       "translationSha256": "45858d2d22b4bd59a73988b010b08eb8dd5e63bc053cdaa6dfc2ac050ad22430",
+      "translationStatus": "candidate",
+      "reviewStatus": "unreviewed",
+      "reviewProvenance": null
+    },
+    "Vfp.DbfTable.Error.FieldWidthZero": {
+      "sourceSha256": "10784528a6422e97e77ce610c8c525b8ea259866f4c3d65cdc1820146788e567",
+      "sourceStatus": "current",
+      "translationSha256": "26f7c7045521062ab7cd2c92cdae76ce5a15cb34c151d7bf04911b79f222edcf",
+      "translationStatus": "candidate",
+      "reviewStatus": "unreviewed",
+      "reviewProvenance": null
+    },
+    "Vfp.DbfTable.Error.FieldOutsideRecord": {
+      "sourceSha256": "3ed173136fb26dd62ca8f1a9f13ebfb7f0c75282e924c4fe0cb80e973ece6530",
+      "sourceStatus": "current",
+      "translationSha256": "9b8e9f1a071a245e7c1466db9baa46d23fe1d153e3f1e06ac481127877846de5",
       "translationStatus": "candidate",
       "reviewStatus": "unreviewed",
       "reviewProvenance": null
