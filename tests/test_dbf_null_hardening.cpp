@@ -3,6 +3,7 @@
 // Additional permission: Copperfin Application, Runtime, and Toolchain Exception 1.0; see LICENSE.
 
 #include "copperfin/runtime/prg_engine.h"
+#include "copperfin/localization/localization.h"
 #include "copperfin/vfp/asset_inspector.h"
 #include "copperfin/vfp/dbf_table.h"
 #include "../src/vfp/dbf_table_raw_mutation.h"
@@ -312,6 +313,23 @@ std::string make_overlapping_user_fields_fixture(
     return bytes;
 }
 
+std::string make_invalid_user_field_bounds_fixture(
+    const fs::path &path,
+    std::uint32_t second_offset,
+    std::uint8_t second_length,
+    std::uint16_t record_length) {
+    std::string bytes = make_overlapping_user_fields_fixture(path, 9U, 8U);
+    if (bytes.empty()) {
+        return {};
+    }
+    const std::size_t second_descriptor = 32U + 32U;
+    write_le_u32(bytes, second_descriptor + 12U, second_offset);
+    bytes[second_descriptor + 16U] = static_cast<char>(second_length);
+    write_le_u16(bytes, 10U, record_length);
+    write_binary(path, bytes);
+    return bytes;
+}
+
 void test_ordinary_overlapping_field_layout_fails_closed() {
     struct OverlapCase {
         const char *name;
@@ -389,6 +407,146 @@ void test_ordinary_overlapping_field_layout_fails_closed() {
         std::error_code ignored;
         fs::remove_all(root, ignored);
     }
+}
+
+void test_ordinary_field_width_and_record_bounds_fail_closed() {
+    struct InvalidLayoutCase {
+        const char *name;
+        std::uint32_t second_offset;
+        std::uint8_t second_length;
+        std::uint16_t record_length;
+        const char *byte_range;
+        const char *inspection_code;
+    };
+    const std::vector<InvalidLayoutCase> cases = {
+        {"zero_width", 9U, 0U, 9U, "9..9", "dbf.field_length_invalid"},
+        {"outside_record", 10U, 2U, 11U, "10..11", "dbf.field_layout_overflow"}
+    };
+    const std::vector<std::pair<std::string, std::function<copperfin::vfp::DbfWriteResult(const std::string&)>>> mutations = {
+        {"replace_targeted", [](const std::string &path) {
+            return copperfin::vfp::replace_record_field_value(path, 0U, "SECOND", "ZZ", false, false);
+        }},
+        {"replace_full_rewrite", [](const std::string &path) {
+            return copperfin::vfp::replace_record_field_value_full_rewrite(path, 0U, "SECOND", "ZZ", false, false);
+        }},
+        {"append_targeted", [](const std::string &path) {
+            return copperfin::vfp::append_blank_record_to_file(path);
+        }},
+        {"append_full_rewrite", [](const std::string &path) {
+            return copperfin::vfp::append_blank_record_to_file_full_rewrite(path);
+        }},
+        {"delete_marker", [](const std::string &path) {
+            return copperfin::vfp::set_record_deleted_flag(path, 0U, true);
+        }},
+        {"truncate", [](const std::string &path) {
+            return copperfin::vfp::truncate_dbf_table_file(path, 0U);
+        }},
+        {"pack", [](const std::string &path) {
+            return copperfin::vfp::pack_dbf_table_file(path);
+        }},
+        {"zap", [](const std::string &path) {
+            return copperfin::vfp::zap_dbf_table_file(path);
+        }}
+    };
+
+    for (const InvalidLayoutCase &invalid_case : cases) {
+        const fs::path root = fresh_dir(std::string("ordinary_field_bounds_") + invalid_case.name);
+        const std::string fixture_bytes = make_invalid_user_field_bounds_fixture(
+            root / "source.dbf", invalid_case.second_offset, invalid_case.second_length, invalid_case.record_length);
+        expect(!fixture_bytes.empty(), std::string(invalid_case.name) + ": fixture bytes should be available");
+        if (fixture_bytes.empty()) {
+            continue;
+        }
+
+        const fs::path parse_path = root / "parse.dbf";
+        write_binary(parse_path, fixture_bytes);
+        const auto parsed = copperfin::vfp::parse_dbf_table_from_file(parse_path.string());
+        const auto fields = copperfin::vfp::parse_dbf_fields_from_file(parse_path.string());
+        expect(!parsed.ok, std::string(invalid_case.name) + ": full parser should reject invalid field bounds");
+        expect(!fields.ok, std::string(invalid_case.name) + ": fields-only parser should reject invalid field bounds");
+        expect(parsed.table.records.empty(), std::string(invalid_case.name) + ": full parser must not expose records");
+        expect(fields.fields.empty(), std::string(invalid_case.name) + ": fields-only parser must not expose descriptors");
+        for (const std::string *error : {&parsed.error, &fields.error}) {
+            expect(contains(*error, "SECOND"), "invalid-bounds diagnostic should identify the field");
+            expect(contains(*error, invalid_case.byte_range), "invalid-bounds diagnostic should identify the byte range");
+        }
+
+        const auto inspection = copperfin::vfp::inspect_asset(parse_path.string());
+        const auto inspection_issue = std::find_if(
+            inspection.validation_issues.begin(), inspection.validation_issues.end(), [&](const auto &issue) {
+                return issue.code == invalid_case.inspection_code;
+            });
+        expect(
+            inspection_issue != inspection.validation_issues.end(),
+            std::string(invalid_case.name) + ": inspector should classify the field layout violation");
+        if (inspection_issue != inspection.validation_issues.end()) {
+            expect(contains(inspection_issue->message, "SECOND"),
+                   std::string(invalid_case.name) + ": inspector diagnostic should identify the field");
+            expect(contains(inspection_issue->message, invalid_case.byte_range),
+                   std::string(invalid_case.name) + ": inspector diagnostic should identify the byte range");
+        }
+
+        for (const auto &[suffix, mutation] : mutations) {
+            const fs::path path = root / (std::string(invalid_case.name) + "_" + suffix + ".dbf");
+            write_binary(path, fixture_bytes);
+            const auto result = mutation(path.string());
+            const std::string label = std::string(invalid_case.name) + " " + suffix;
+            expect(!result.ok, label + " must reject invalid field bounds before writing");
+            expect(slurp(path) == fixture_bytes, label + " must preserve the DBF bytes on rejection");
+            expect(contains(result.error, "SECOND"), label + " diagnostic should identify the field");
+            expect(contains(result.error, invalid_case.byte_range), label + " diagnostic should identify the byte range");
+        }
+
+        std::error_code ignored;
+        fs::remove_all(root, ignored);
+    }
+}
+
+void test_mutation_rejects_unterminated_header_without_scanning_record_bytes() {
+    const fs::path root = fresh_dir("unterminated_header_payload_not_descriptor");
+    const fs::path path = root / "malformed.dbf";
+    std::string bytes(106U, '\0');
+    bytes[0U] = static_cast<char>(0x30U);
+    write_le_u32(bytes, 4U, 1U);
+    write_le_u16(bytes, 8U, 65U);
+    write_le_u16(bytes, 10U, 40U);
+    std::copy_n("FIRST", 5U, bytes.begin() + 32);
+    bytes[43U] = 'C';
+    write_le_u32(bytes, 44U, 1U);
+    bytes[48U] = 1;
+    // There is no aligned descriptor terminator at byte 64. The following
+    // record starts with bytes that resemble an invalid field descriptor; a
+    // descriptor walk that escapes the declared header would expose its name
+    // in the mutation diagnostic.
+    std::copy_n("SENSITIVE", 9U, bytes.begin() + 64);
+    bytes[75U] = 'C';
+    write_le_u32(bytes, 76U, 1000U);
+    bytes[80U] = 5;
+    bytes[105U] = static_cast<char>(0x1AU);
+    write_binary(path, bytes);
+
+    const auto active_catalog = copperfin::localization::load_catalogs(
+        copperfin::localization::resolve_catalog_root(),
+        copperfin::localization::select_locale());
+    const std::string expected_error = active_catalog.translate("Vfp.DbfTable.Error.TableHeaderTruncated");
+    const auto replace_result = copperfin::vfp::replace_record_field_value(path.string(), 0U, "FIRST", "SAFE");
+    expect(!replace_result.ok, "REPLACE must reject a DBF whose declared header has no aligned terminator");
+    expect(replace_result.error == expected_error,
+           "REPLACE should return the localized bounded-header error");
+    expect(!contains(replace_result.error, "SENSITIVE"),
+           "record payload bytes must not be surfaced as descriptor names");
+    expect(slurp(path) == bytes, "rejected malformed-header REPLACE must preserve every DBF byte");
+
+    const auto zap_result = copperfin::vfp::zap_dbf_table_file(path.string());
+    expect(!zap_result.ok, "ZAP must reject a DBF whose declared header has no aligned terminator");
+    expect(zap_result.error == expected_error,
+           "ZAP should report the localized bounded-header error for an unterminated descriptor region");
+    expect(!contains(zap_result.error, "SENSITIVE"),
+           "record payload bytes must not be surfaced as descriptor names");
+    expect(slurp(path) == bytes, "rejected malformed-header ZAP must preserve every DBF byte");
+
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
 }
 
 void test_ordinary_field_cannot_claim_deletion_marker() {
@@ -2302,6 +2460,8 @@ int main() {
     copperfin::test_support::ScopedEnvironmentValue isolated_scrub_setting("COPPERFIN_DBF_MEMO_SCRUB");
     test_writer_nullflags_capacity_boundary();
     test_ordinary_overlapping_field_layout_fails_closed();
+    test_ordinary_field_width_and_record_bounds_fail_closed();
+    test_mutation_rejects_unterminated_header_without_scanning_record_bytes();
     test_ordinary_field_cannot_claim_deletion_marker();
     test_nullflags_bitmap_width_and_record_bounds_fail_closed();
     test_mutations_reject_missing_or_short_nullflags_bitmap_before_writing();
