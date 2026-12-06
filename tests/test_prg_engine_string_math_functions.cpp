@@ -1637,6 +1637,13 @@ namespace
             "nAtLimit = ALINES(aLines, REPLICATE('x,',64999) + 'x', 0, ',')\n"
             "nArrayAtLimit = ALEN(aLines)\n"
             "aLines[1] = 'preserved'\n"
+            "splitSource = REPLICATE('x,',64999) + REPLICATE('x',4000000)\n"
+            "nMultiToken = ALINES(aSplitLines, splitSource, 0, ',', 'z')\n"
+            "firstMultiToken = aSplitLines[1]\n"
+            "lastMultiTokenLength = LEN(aSplitLines[65000])\n"
+            "nFoundToken = ALINES(aFoundToken, 'one::two:three', 0, '::', ':')\n"
+            "firstFoundToken = aFoundToken[1]\n"
+            "lastFoundToken = aFoundToken[3]\n"
             "nError = 0\n"
             "TRY\n"
             "  nOverLimit = ALINES(aLines, REPLICATE('x,',2000000), 0, ',')\n"
@@ -1675,6 +1682,12 @@ namespace
                 value("nerror") == "230" &&
                 value("narrayaftererror") == "65000" &&
                 value("firstaftererror") == "preserved" &&
+                value("nmultitoken") == "65000" &&
+                value("firstmultitoken") == "x" &&
+                value("lastmultitokenlength") == "4000000" &&
+                value("nfoundtoken") == "3" &&
+                value("firstfoundtoken") == "one" &&
+                value("lastfoundtoken") == "three" &&
                 value("atlinemiss") == "0" &&
                 value("atclinemiss") == "0" &&
                 value("ratlinemiss") == "0";
@@ -1699,7 +1712,10 @@ namespace
         fs::remove_all(temp_root, ignored);
         fs::create_directories(temp_root);
 
-        const auto run_cancelled = [&](const std::string& filename, const std::string& body) {
+        const auto run_cancelled = [&](
+            const std::string& filename,
+            const std::string& body,
+            const std::size_t fire_on_poll) {
             const fs::path main_path = temp_root / filename;
             write_text(main_path, body);
             auto session = copperfin::runtime::PrgRuntimeSession::create(
@@ -1708,7 +1724,7 @@ namespace
             release_resource_bound_scan_poll.store(false, std::memory_order_relaxed);
             copperfin::runtime::test_hooks::set_resource_bound_scan_poll_test_hook(
                 pause_at_resource_bound_scan_poll,
-                1U);
+                fire_on_poll);
 
             copperfin::runtime::RuntimePauseState state;
             std::mutex runner_mutex;
@@ -1748,14 +1764,32 @@ namespace
                    "DIMENSION aLines[1]\n"
                    "aLines[1] = 'preserved'\n"
                    "n = ALINES(aLines, REPLICATE(CHR(10),8000000))\n"
-                   "RETURN\n"),
+                   "RETURN\n",
+                   1U),
                "#7285: ALINES should observe session cancellation while scanning and before publishing a partial target array");
         expect(run_cancelled(
                    "atline_cancel.prg",
                    "lineSource = REPLICATE(CHR(10),8000000)\n"
                    "n = ATLINE('z', lineSource)\n"
-                   "RETURN\n"),
+                   "RETURN\n",
+                   1U),
                "#7285: ATLINE should observe session cancellation while scanning many lines");
+        expect(run_cancelled(
+                   "alines_token_cancel.prg",
+                   "sourceText = REPLICATE('a',16000000)\n"
+                   "splitToken = REPLICATE('a',8000000)+'b'\n"
+                   "n = ALINES(aLines, sourceText, 0, splitToken)\n"
+                   "RETURN\n",
+                   2U),
+               "#7285: ALINES should observe cancellation while preparing a long parse-token matcher");
+        expect(run_cancelled(
+                   "alines_token_search_cancel.prg",
+                   "sourceText = REPLICATE('a',16000000)\n"
+                   "splitToken = REPLICATE('a',100000)+'b'\n"
+                   "n = ALINES(aLines, sourceText, 0, splitToken)\n"
+                   "RETURN\n",
+                   100U),
+               "#7285: ALINES should observe cancellation while scanning a long frame for a parse token");
         fs::remove_all(temp_root, ignored);
 #endif
     }

@@ -960,6 +960,73 @@
                 };
                 std::vector<SplitFrame> pending;
                 pending.push_back({0U, 0U, text.size(), 0U});
+                std::vector<std::vector<std::size_t>> token_prefix_tables(parse_tokens.size());
+                std::vector<unsigned char> token_prefix_ready(parse_tokens.size(), 0U);
+                const auto find_token_in_frame = [&](
+                    const std::size_t token_index,
+                    const std::size_t begin,
+                    const std::size_t end)
+                {
+                    const std::string &search_token = parse_tokens[token_index];
+                    if (begin > end || search_token.size() > end - begin)
+                    {
+                        return std::string::npos;
+                    }
+                    if (search_token.size() == 1U)
+                    {
+                        for (std::size_t index = begin; index < end; ++index)
+                        {
+                            poll_cancellation();
+                            if (text[index] == search_token[0])
+                            {
+                                return index;
+                            }
+                        }
+                        return std::string::npos;
+                    }
+
+                    std::vector<std::size_t> &prefix = token_prefix_tables[token_index];
+                    if (token_prefix_ready[token_index] == 0U)
+                    {
+                        prefix.assign(search_token.size(), 0U);
+                        std::size_t matched = 0U;
+                        for (std::size_t index = 1U; index < search_token.size(); ++index)
+                        {
+                            poll_cancellation();
+                            while (matched > 0U && search_token[index] != search_token[matched])
+                            {
+                                poll_cancellation();
+                                matched = prefix[matched - 1U];
+                            }
+                            if (search_token[index] == search_token[matched])
+                            {
+                                ++matched;
+                            }
+                            prefix[index] = matched;
+                        }
+                        token_prefix_ready[token_index] = 1U;
+                    }
+
+                    std::size_t matched = 0U;
+                    for (std::size_t index = begin; index < end; ++index)
+                    {
+                        poll_cancellation();
+                        while (matched > 0U && text[index] != search_token[matched])
+                        {
+                            poll_cancellation();
+                            matched = prefix[matched - 1U];
+                        }
+                        if (text[index] == search_token[matched])
+                        {
+                            ++matched;
+                            if (matched == search_token.size())
+                            {
+                                return index + 1U - matched;
+                            }
+                        }
+                    }
+                    return std::string::npos;
+                };
                 while (!pending.empty())
                 {
                     poll_cancellation();
@@ -979,9 +1046,9 @@
                         continue;
                     }
 
-                    const std::size_t found = text.find(token, frame.cursor);
-                    if (found == std::string::npos || found > frame.end ||
-                        token.size() > frame.end - found)
+                    const std::size_t found =
+                        find_token_in_frame(frame.token_index, frame.cursor, frame.end);
+                    if (found == std::string::npos)
                     {
                         frame.begin = frame.cursor;
                         ++frame.token_index;
