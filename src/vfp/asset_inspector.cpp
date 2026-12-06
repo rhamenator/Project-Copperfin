@@ -330,6 +330,23 @@ std::string read_ascii_name(const std::vector<std::uint8_t>& bytes, std::size_t 
     return value;
 }
 
+std::string safe_inspector_field_name(std::string name) {
+    for (char& character : name) {
+        const unsigned char byte = static_cast<unsigned char>(character);
+        if (byte < 0x20U || byte > 0x7EU) {
+            character = '?';
+        }
+    }
+    return name;
+}
+
+std::string inspector_record_byte_range(std::uint64_t first_byte, std::uint64_t end_byte_exclusive) {
+    if (end_byte_exclusive <= first_byte) {
+        return std::to_string(first_byte) + ".." + std::to_string(first_byte);
+    }
+    return std::to_string(first_byte) + ".." + std::to_string(end_byte_exclusive - 1U);
+}
+
 struct RawFieldDescriptor {
     std::string name;
     char type = '\0';
@@ -337,16 +354,26 @@ struct RawFieldDescriptor {
     std::uint8_t length = 0;
 };
 
-std::vector<RawFieldDescriptor> read_raw_field_descriptors(const std::vector<std::uint8_t>& table_bytes) {
+std::vector<RawFieldDescriptor> read_raw_field_descriptors(
+    const std::vector<std::uint8_t>& table_bytes,
+    const DbfHeader& header) {
     std::vector<RawFieldDescriptor> fields;
     std::size_t descriptor_offset = 32U;
+    std::uint32_t next_physical_field_offset = 1U;
+    const DbfFormatFamily family = header.format_family();
+    const bool uses_packed_offsets = header.version == 0xFBU ||
+        (family == DbfFormatFamily::dbase && (header.version & 0x07U) != 0x04U);
     while ((descriptor_offset + 32U) <= table_bytes.size() && table_bytes[descriptor_offset] != 0x0DU) {
+        const std::uint8_t field_length = table_bytes[descriptor_offset + 16U];
         fields.push_back({
             .name = read_ascii_name(table_bytes, descriptor_offset, 11U),
             .type = static_cast<char>(table_bytes[descriptor_offset + 11U]),
-            .offset = read_le_u32(table_bytes, descriptor_offset + 12U),
-            .length = table_bytes[descriptor_offset + 16U]
+            .offset = uses_packed_offsets
+                ? next_physical_field_offset
+                : read_le_u32(table_bytes, descriptor_offset + 12U),
+            .length = field_length
         });
+        next_physical_field_offset += field_length;
         descriptor_offset += 32U;
     }
     return fields;
@@ -765,7 +792,9 @@ void validate_dbf_field_descriptors(
             asset_inspector_text("Vfp.AssetInspector.Validation.DbfHeaderLengthDescriptorMismatch"));
     }
 
-    const auto fields = read_raw_field_descriptors(std::vector<std::uint8_t>(table_bytes.begin(), table_bytes.begin() + static_cast<std::ptrdiff_t>(terminator_offset + 1U)));
+    const auto fields = read_raw_field_descriptors(
+        std::vector<std::uint8_t>(table_bytes.begin(), table_bytes.begin() + static_cast<std::ptrdiff_t>(terminator_offset + 1U)),
+        header);
     if (fields.empty()) {
         // #5697: an aligned terminator immediately at the descriptor start
         // parses "successfully" with zero fields -- a schema with no
@@ -795,6 +824,21 @@ void validate_dbf_field_descriptors(
 
     std::uint32_t computed_record_length = 1U;
     const auto deletion_marker_fields = detail::find_dbf_fields_claiming_deletion_marker(fields);
+    for (const auto& violation : detail::find_dbf_field_bounds_violations(fields, header.record_length)) {
+        const RawFieldDescriptor& field = fields[violation.field_index];
+        const bool zero_width = violation.kind == detail::DbfFieldBoundsViolationKind::zero_width;
+        append_validation_issue(
+            result,
+            AssetValidationSeverity::error,
+            zero_width ? "dbf.field_length_invalid" : "dbf.field_layout_overflow",
+            path,
+            asset_inspector_text(
+                zero_width
+                    ? "Vfp.AssetInspector.Validation.DbfFieldWidthZero"
+                    : "Vfp.AssetInspector.Validation.DbfFieldLayoutOverflow",
+                {{"fieldName", safe_inspector_field_name(field.name)},
+                 {"byteRange", inspector_record_byte_range(violation.first_byte, violation.end_byte_exclusive)}}));
+    }
     for (std::size_t field_index = 0U; field_index < fields.size(); ++field_index) {
         const RawFieldDescriptor& field = fields[field_index];
         const std::string trimmed_name = field.name;
@@ -837,16 +881,6 @@ void validate_dbf_field_descriptors(
                 "dbf.field_offset_invalid",
                 path,
                 asset_inspector_text("Vfp.AssetInspector.Validation.DbfFieldOffsetInvalid"));
-        }
-
-        const std::uint32_t field_end = field.offset + static_cast<std::uint32_t>(field.length);
-        if (field_end > header.record_length) {
-            append_validation_issue(
-                result,
-                AssetValidationSeverity::error,
-                "dbf.field_layout_overflow",
-                path,
-                asset_inspector_text("Vfp.AssetInspector.Validation.DbfFieldLayoutOverflow"));
         }
 
         computed_record_length += static_cast<std::uint32_t>(field.length);
@@ -1000,7 +1034,7 @@ void validate_memo_sidecar(
     }
     const auto fields = read_raw_field_descriptors(std::vector<std::uint8_t>(
         table_bytes.begin(),
-        table_bytes.begin() + static_cast<std::ptrdiff_t>(*descriptor_terminator_offset + 1U)));
+        table_bytes.begin() + static_cast<std::ptrdiff_t>(*descriptor_terminator_offset + 1U)), header);
     const bool has_memo_pointer_field =
         std::any_of(fields.begin(), fields.end(), [](const RawFieldDescriptor& field) {
             return field.type == 'M' || field.type == 'G' || field.type == 'P';
@@ -1547,7 +1581,7 @@ std::vector<RawDbcRow> read_raw_dbc_rows(
     }
 
     // Read field descriptors from the raw bytes
-    std::vector<RawFieldDescriptor> raw_fields = read_raw_field_descriptors(file_bytes);
+    std::vector<RawFieldDescriptor> raw_fields = read_raw_field_descriptors(file_bytes, header);
 
     // Find relevant field offsets
     const RawFieldDescriptor* f_type    = nullptr;

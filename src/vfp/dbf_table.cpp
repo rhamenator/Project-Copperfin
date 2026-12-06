@@ -549,6 +549,25 @@ std::optional<std::string> field_layout_deletion_marker_error(
         {{"fieldName", safe_dbf_field_name(field.name)}});
 }
 
+template <typename FieldDescriptor>
+std::optional<std::string> field_layout_bounds_error(
+    const std::vector<FieldDescriptor>& fields,
+    std::uint64_t record_length) {
+    const auto violations = detail::find_dbf_field_bounds_violations(fields, record_length);
+    if (violations.empty()) {
+        return std::nullopt;
+    }
+    const auto& violation = violations.front();
+    const FieldDescriptor& field = fields[violation.field_index];
+    const localization::PlaceholderMap placeholders{
+        {"fieldName", safe_dbf_field_name(field.name)},
+        {"byteRange", dbf_record_byte_range(violation.first_byte, violation.end_byte_exclusive)}};
+    if (violation.kind == detail::DbfFieldBoundsViolationKind::zero_width) {
+        return dbf_table_text("Vfp.DbfTable.Error.FieldWidthZero", placeholders);
+    }
+    return dbf_table_text("Vfp.DbfTable.Error.FieldOutsideRecord", placeholders);
+}
+
 // Keep the hidden bitmap's byte ownership unambiguous anywhere a VFP table
 // crosses a read or write boundary. The parser and raw mutation paths use
 // different descriptor types, so this shared structural check is templated
@@ -833,10 +852,16 @@ std::vector<std::uint32_t> collect_referenced_memo_blocks(
     return block_numbers;
 }
 
-std::vector<RawFieldDescriptor> read_raw_field_descriptors(const std::vector<std::uint8_t>& table_bytes) {
+std::optional<std::vector<RawFieldDescriptor>> read_raw_field_descriptors(
+    const std::vector<std::uint8_t>& table_bytes,
+    std::uint16_t header_length) {
+    if (header_length > table_bytes.size() || header_length < 33U) {
+        return std::nullopt;
+    }
     std::vector<RawFieldDescriptor> fields;
     std::size_t descriptor_offset = 32U;
-    while ((descriptor_offset + 32U) <= table_bytes.size() && table_bytes[descriptor_offset] != 0x0DU) {
+    const std::size_t header_limit = header_length;
+    while ((descriptor_offset + 32U) <= header_limit && table_bytes[descriptor_offset] != 0x0DU) {
         fields.push_back({
             .name = read_ascii_name(table_bytes, descriptor_offset, dbf_descriptor_name_width),
             .type = static_cast<char>(table_bytes[descriptor_offset + dbf_descriptor_name_width]),
@@ -851,6 +876,9 @@ std::vector<RawFieldDescriptor> read_raw_field_descriptors(const std::vector<std
             .nullable = (table_bytes[descriptor_offset + 18U] & dbf_field_flag_nullable) != 0U
         });
         descriptor_offset += 32U;
+    }
+    if (descriptor_offset >= header_limit || table_bytes[descriptor_offset] != 0x0DU) {
+        return std::nullopt;
     }
     return fields;
 }
@@ -989,6 +1017,10 @@ std::optional<std::string> table_mutation_preflight_error(
             bitmap_error.has_value()) {
             return bitmap_error;
         }
+    }
+    if (const auto bounds_error = field_layout_bounds_error(fields, header.record_length);
+        bounds_error.has_value()) {
+        return bounds_error;
     }
     if (const auto layout_error = field_layout_deletion_marker_error(fields);
         layout_error.has_value()) {
@@ -1760,7 +1792,14 @@ std::optional<DbfWriteResult> append_blank_record_to_file_targeted(const std::st
         return std::nullopt;
     }
     descriptor_input.close();
-    const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(header_bytes);
+    const auto field_descriptors = read_raw_field_descriptors(header_bytes, header.header_length);
+    if (!field_descriptors.has_value()) {
+        return DbfWriteResult{
+            .ok = false,
+            .error = dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+            .record_count = header.record_count};
+    }
+    const std::vector<RawFieldDescriptor>& fields = *field_descriptors;
     if (const auto error = table_mutation_preflight_error(path, header, fields); error.has_value()) {
         return DbfWriteResult{.ok = false, .error = *error, .record_count = header.record_count};
     }
@@ -2265,18 +2304,6 @@ FieldDescriptorParseResult parse_dbf_field_descriptor_block(
         field.nullable = layout.descriptor_size == 32U && flags_offset < bytes.size() &&
             flags_offset < field_offset + layout.descriptor_size &&
             (bytes[flags_offset] & dbf_field_flag_nullable) != 0U;
-        const DbfFormatFamily strict_layout_family = header.format_family();
-        const bool is_strict_legacy_family =
-            strict_layout_family == DbfFormatFamily::dbase ||
-            strict_layout_family == DbfFormatFamily::foxbase ||
-            strict_layout_family == DbfFormatFamily::foxpro;
-        if (is_strict_legacy_family &&
-            (field.length == 0U || field.offset == 0U ||
-             field.offset >= header.record_length ||
-             field.length > header.record_length - field.offset)) {
-            result.error = dbf_table_text("Vfp.DbfTable.Error.RecordLayoutExceedsSize");
-            return result;
-        }
         next_physical_field_offset += field.length;
         result.fields.push_back(std::move(field));
         field_offset += layout.descriptor_size;
@@ -2333,6 +2360,11 @@ FieldDescriptorParseResult parse_dbf_field_descriptor_block(
                 return result;
             }
         }
+    }
+    if (const auto bounds_error = field_layout_bounds_error(result.fields, header.record_length);
+        bounds_error.has_value()) {
+        result.error = *bounds_error;
+        return result;
     }
     if (const auto layout_error = field_layout_deletion_marker_error(result.fields);
         layout_error.has_value()) {
@@ -2431,7 +2463,11 @@ std::optional<std::uint16_t> read_memo_field_block_size(const std::string& table
     }
 
     bool has_memo_field = false;
-    for (const RawFieldDescriptor& field : read_raw_field_descriptors(table_bytes)) {
+    const auto field_descriptors = read_raw_field_descriptors(table_bytes, header_result.header.header_length);
+    if (!field_descriptors.has_value()) {
+        return std::nullopt;
+    }
+    for (const RawFieldDescriptor& field : *field_descriptors) {
         if (is_memo_pointer_field(field.type)) {
             has_memo_field = true;
             break;
@@ -3357,7 +3393,14 @@ bool load_raw_dbf_mutation_state(
         return false;
     }
 
-    state.fields = read_raw_field_descriptors(state.table_bytes);
+    const auto field_descriptors = read_raw_field_descriptors(state.table_bytes, state.header.header_length);
+    if (!field_descriptors.has_value()) {
+        failure = failed_raw_record_mutation(
+            dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+            state.header.record_count);
+        return false;
+    }
+    state.fields = *field_descriptors;
     if (state.fields.size() != descriptor_count) {
         failure = failed_raw_record_mutation(
             dbf_table_text("Vfp.DbfTable.Error.RecordLayoutExceedsSize"),
@@ -4215,7 +4258,12 @@ DbfWriteResult append_blank_record_to_file_full_rewrite(const std::string& path)
     if (!header_result.ok) {
         return {.ok = false, .error = header_result.error};
     }
-    const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
+    const auto field_descriptors = read_raw_field_descriptors(bytes, header_result.header.header_length);
+    if (!field_descriptors.has_value()) {
+        return {.ok = false, .error = dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+                .record_count = header_result.header.record_count};
+    }
+    const std::vector<RawFieldDescriptor>& fields = *field_descriptors;
     if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
@@ -4293,7 +4341,14 @@ std::optional<DbfWriteResult> replace_record_field_value_targeted(
     }
     descriptor_input.close();
 
-    const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(header_bytes);
+    const auto field_descriptors = read_raw_field_descriptors(header_bytes, header.header_length);
+    if (!field_descriptors.has_value()) {
+        return DbfWriteResult{
+            .ok = false,
+            .error = dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+            .record_count = header.record_count};
+    }
+    const std::vector<RawFieldDescriptor>& fields = *field_descriptors;
     if (const auto error = table_mutation_preflight_error(path, header, fields); error.has_value()) {
         return DbfWriteResult{.ok = false, .error = *error, .record_count = header.record_count};
     }
@@ -4514,7 +4569,12 @@ static DbfWriteResult replace_record_field_value_impl(
     if (!header_result.ok) {
         return {.ok = false, .error = header_result.error};
     }
-    const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
+    const auto field_descriptors = read_raw_field_descriptors(bytes, header_result.header.header_length);
+    if (!field_descriptors.has_value()) {
+        return {.ok = false, .error = dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+                .record_count = header_result.header.record_count};
+    }
+    const std::vector<RawFieldDescriptor>& fields = *field_descriptors;
     if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
@@ -4786,7 +4846,12 @@ DbfWriteResult set_record_deleted_flag(
     if (!header_result.ok) {
         return {.ok = false, .error = header_result.error};
     }
-    const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
+    const auto field_descriptors = read_raw_field_descriptors(bytes, header_result.header.header_length);
+    if (!field_descriptors.has_value()) {
+        return {.ok = false, .error = dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+                .record_count = header_result.header.record_count};
+    }
+    const std::vector<RawFieldDescriptor>& fields = *field_descriptors;
     if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
@@ -4824,7 +4889,12 @@ DbfWriteResult truncate_dbf_table_file(const std::string& path, std::size_t reco
     if (!header_result.ok) {
         return {.ok = false, .error = header_result.error};
     }
-    const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
+    const auto field_descriptors = read_raw_field_descriptors(bytes, header_result.header.header_length);
+    if (!field_descriptors.has_value()) {
+        return {.ok = false, .error = dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+                .record_count = header_result.header.record_count};
+    }
+    const std::vector<RawFieldDescriptor>& fields = *field_descriptors;
     if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
@@ -4869,7 +4939,12 @@ DbfWriteResult pack_dbf_table_file(const std::string& path) {
     if (!header_result.ok) {
         return {.ok = false, .error = header_result.error};
     }
-    const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
+    const auto field_descriptors = read_raw_field_descriptors(bytes, header_result.header.header_length);
+    if (!field_descriptors.has_value()) {
+        return {.ok = false, .error = dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+                .record_count = header_result.header.record_count};
+    }
+    const std::vector<RawFieldDescriptor>& fields = *field_descriptors;
     if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};
@@ -4970,7 +5045,12 @@ DbfWriteResult zap_dbf_table_file(const std::string& path) {
     if (!header_result.ok) {
         return {.ok = false, .error = header_result.error};
     }
-    const std::vector<RawFieldDescriptor> fields = read_raw_field_descriptors(bytes);
+    const auto field_descriptors = read_raw_field_descriptors(bytes, header_result.header.header_length);
+    if (!field_descriptors.has_value()) {
+        return {.ok = false, .error = dbf_table_text("Vfp.DbfTable.Error.TableHeaderTruncated"),
+                .record_count = header_result.header.record_count};
+    }
+    const std::vector<RawFieldDescriptor>& fields = *field_descriptors;
     if (const auto error = table_mutation_preflight_error(
             path, header_result.header, fields); error.has_value()) {
         return {.ok = false, .error = *error, .record_count = header_result.header.record_count};

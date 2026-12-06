@@ -2,96 +2,30 @@
 
 ## Current continuation — 2026-12-06
 
-Active owner-directed policy slice: make the authenticated owner sign-off comment
-the complete high-risk bot-work review record, so the issue body no longer needs
-to duplicate provenance, qualification, verification, and result fields. Keep
-the trusted owner identity, bot-only provenance attestation, meaningful
-qualification and completed verification, exact issue-body SHA-256 binding,
-latest-sign-off withdrawal behavior, and the independent release-readiness gate.
-The owner must personally review the exact diff and evidence; this is not
-independent review. Owner-authored implementation or untruthful/uncertain
-bot-only provenance still requires a second qualified human.
+Latest merged slice: PR #7384 merged at `09ac0bd417165170f2e80d9b8fc745974236b70b`.
+It adds zero-width and out-of-record DBF field rejection to the partial #6094
+integrity work. Issue #6094 remains open for descriptor/record-length consistency,
+cross-type overlap, sidecar preservation, and broader mutation qualification.
+Focused and hosted validation passed; retained evidence is under
+`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/`.
 
-Implementation is in dedicated worktree
-`/home/rich/.codex/worktrees/owner-signoff-comment-evidence/Project-Copperfin`,
-branch `policy/owner-signoff-comment-evidence`, based on `origin/main`
-`8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`. The functional policy change is
-committed as signed+DCO commit `c37282262f96376664561b9083fd60dd7911829d`.
-Focused PowerShell direct checks
-passed: the comment-only bot-work fixture is accepted and the missing-comment-
-provenance fixture is rejected. Full `tests/run_safety_traceability_workflow_contract_check.cmake`
-passed using the packaged PowerShell 7.7.0 executable at
-`/snap/powershell/456/opt/powershell/pwsh`; the `/snap/bin/pwsh` launcher itself
-is currently blocked by the host's snap-confine capability restriction. No
-build or VM was needed. The full contract passed in 274.66 seconds; the exact
-command, output log, fixture-case results, and log digest are retained under
+Active owner-directed policy slice: PR #7385 makes an authenticated repository
+owner's structured comment the complete high-risk bot-work review record when
+all implementation was bot-generated. The owner must personally review the
+exact diff and evidence; this is owner self-review, not independent review.
+Owner-authored code or uncertain bot-only provenance still requires a second
+qualified human. The validator preserves exact issue-body hash binding,
+completed verification, and mixed-schema rejection. The full safety-traceability
+workflow contract passed after the issue-form `_No response_` and mixed-schema
+corrections. Evidence is retained under
 `/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`.
-Exact issue-body SHA-256 for live #6094 remains
-`7b02f12c7dab365f2f530bfd4147d7894c9b41d73e67c2530d6ddfd566fe0be1`.
+PR #7385 is being reconciled with the merged #7384 handoff and traceability row;
+its review conversations and refreshed hosted checks must be cleared before merge.
 
-The related product PR #7384 remains open at exact head
-`510409839d59c78b741b332b4198a49ff0db537b`; hosted checks pass, merge state is
-CLEAN/MERGEABLE, and the Copilot thread is resolved/outdated. Its bounded slice
-is not complete enough to close #6094. The automation remains paused pending
-owner review/sign-off. Do not edit #6094's body: after policy PR checks and
-review are complete, the owner can post one authenticated comment on #6094 that
-personally reviews the relevant exact diff/evidence and binds to the current
-body hash above.
-
-Next action: push the signed policy change and open a reviewable PR, then obtain
-**Update:** policy PR #7385 is open at the branch head recorded by GitHub; its
-initial exact head `0e334eb3f0cc9640c897741447bd43db040050d7` automatically
-started Codex review. Its actionable finding at
-`966f807133ceb6313fa4f8d6911790cecda0ac0c` identified GitHub rendering an
-unanswered optional issue-form field as `_No response_`; this was confirmed by
-reproducing that exact body shape. The validator now treats only one exact
-unanswered optional section as omitted, while populated duplicates must remain
-complete and consistent. A regression fixture binds the rendered placeholder
-case to the owner comment digest. The PR/worktree attachments could not be
-added because this chat has reached the 100-attachment identity limit.
-
-Follow-up evidence: the form-generated `_No response_` fixture passed directly,
-and the full safety-traceability workflow contract passed 1/1 in 275.61s on the
-current source changes. The command, log, fixture result, and hashes are under
-`/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`
-(`followup-run-record.json`, `followup-safety-traceability-contract.log`, and
-`followup-fixture-case.json`).
-
-Next action: sign and push the correction plus this handoff, then trigger Codex
-review against the new exact head and verify hosted checks; reply to and resolve
-the actionable review thread only after exact-head review confirms the fix.
-Keep the issue-resolution automation paused until the owner personally reviews
-and signs #7384 and the policy change. Confirm the live #6094 body digest before
-the sign-off comment is posted. Exact base is
-`8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`; use GitHub for the live branch head.
-
-**Update — mixed-schema bypass correction (2026-12-06):** The next exact-head
-Codex review found that treating the unanswered issue-form section as absent
-from schema detection could let a valid legacy independent-review section
-coexist with it and pass. Confirmed the counterexample passed before the fix,
-using a reviewer-authenticated legacy sign-off bound to the modified body.
-Schema presence is now tracked independently from whether a single current
-section is the exact `_No response_` placeholder. The comment-only lane still
-treats that one placeholder as omitted, while mixed schemas are rejected.
-Added
-`safety_traceability_high_unanswered_current_with_legacy_review_issues.json`
-and an exact-diagnostic workflow regression. The counterexample now fails with
-`Review Evidence and legacy Independent Review Evidence sections are mutually
-exclusive.`; the regular GitHub unanswered-field owner-signoff fixture still
-passes. The full
-`tests/run_safety_traceability_workflow_contract_check.cmake` passed in
-279.72 seconds, and changelog validation passed (324 fragments). Output and
-machine-readable run record are under
-`/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`.
-
-The regression and schema-presence fix were committed with GPG signature and
-DCO sign-off as `8bcc70eec4801b8521839a8d8e9d1d3eff3b497f` and pushed to the PR
-branch. The PR summary now describes the mixed-schema regression. Replied to
-Codex finding `4818794895` at `4818849817` with the exact fix and evidence, then
-requested a fresh Codex review through comment `7464936789`. Next action is to
-check CI and review against the latest exact head; keep the finding unresolved
-until the fresh review confirms the correction, and do not merge until every
-required check and review gate is clean.
+Parallel audit-security slice: PR #7386 addresses FIFO admission in audit-chain
+verification. Exact-head review found whole-file buffering and nonregular
+socket-path handling regressions. Repair and reverify these before integration;
+its traceability row must be preserved alongside #6094 and #7385.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 

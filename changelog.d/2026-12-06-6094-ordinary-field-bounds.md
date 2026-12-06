@@ -1,0 +1,1 @@
+- 2026-12-06: Reject zero-width and out-of-record DBF field descriptors during parsing, inspection, and mutation preflight. Bound mutation descriptor scans to the declared header, return the localized malformed-header error directly from targeted REPLACE instead of falling back to a whole-file read, and preserve table bytes on rejection.
