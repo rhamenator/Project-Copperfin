@@ -4,10 +4,12 @@
 
 #include "copperfin/platform/private_directory.h"
 #include "copperfin/platform/private_executable_image.h"
+#include "bounded_process_private.h"
 
 #include <array>
 #include <chrono>
 #include <cerrno>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -21,13 +23,18 @@
 #else
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #if defined(__APPLE__)
 #include <membership.h>
 #include <sys/acl.h>
-#include <unistd.h>
 #elif defined(__linux__)
+#include <linux/filter.h>
 #include <linux/posix_acl.h>
 #include <linux/posix_acl_xattr.h>
+#include <linux/seccomp.h>
+#include <sys/prctl.h>
+#include <sys/syscall.h>
 #include <sys/xattr.h>
 #endif
 #endif
@@ -41,6 +48,8 @@ using copperfin::platform::remove_empty_private_directory_in_verified_parent;
 using copperfin::platform::verify_private_directory;
 using copperfin::platform::PrivateExecutableImageFailure;
 using copperfin::platform::materialize_private_executable_image_in_verified_parent;
+using copperfin::platform::PrivatePosixBoundedProcessRequest;
+using copperfin::platform::run_bounded_posix_private_executable;
 
 int failures = 0;
 
@@ -246,6 +255,206 @@ void test_writable_mapping_blocks_launch_transition() {
     }
     (void)::DeleteFileW(image_path.c_str());
 }
+#else
+std::vector<std::uint8_t> current_executable_bytes(const char* executable_path) {
+    std::error_code error;
+    const auto resolved = std::filesystem::canonical(executable_path, error);
+    if (error) {
+        return {};
+    }
+    std::ifstream input(resolved, std::ios::binary | std::ios::ate);
+    const std::streamoff size = input.tellg();
+    constexpr std::streamoff maximum_fixture_bytes = 64LL * 1024LL * 1024LL;
+    if (!input || size <= 0 || size > maximum_fixture_bytes) {
+        return {};
+    }
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    input.seekg(0, std::ios::beg);
+    input.read(reinterpret_cast<char*>(bytes.data()),
+               static_cast<std::streamsize>(bytes.size()));
+    return input && input.gcount() == static_cast<std::streamsize>(bytes.size())
+        ? bytes
+        : std::vector<std::uint8_t>{};
+}
+#endif
+
+#if !defined(_WIN32)
+int descriptor_probe_child(const int argc, const char* const* argv) {
+    for (int index = 2; index < argc; ++index) {
+        const int descriptor = std::stoi(argv[index]);
+        errno = 0;
+        if (::fcntl(descriptor, F_GETFD) != -1 || errno != EBADF) {
+            return 80;
+        }
+    }
+    return 0;
+}
+
+void test_private_executable_does_not_inherit_descriptors(
+    const char* executable_path) {
+    TempTree tree;
+    const auto ancestor = tree.root / "private-executable-ancestor";
+    const auto parent_created = create_private_directory(ancestor);
+    if (!parent_created.ok) {
+        expect(false,
+               "the private-executable descriptor test must create verified private directories");
+        return;
+    }
+    const auto private_root = ancestor / "image-root";
+    const auto root_created = create_private_directory(private_root);
+    expect(root_created.ok,
+           "the private-executable descriptor test must create verified private directories");
+    if (!root_created.ok) {
+        return;
+    }
+
+    const auto identity = directory_identity(private_root);
+    const auto bytes = current_executable_bytes(executable_path);
+    auto materialized = materialize_private_executable_image_in_verified_parent(
+        private_root, identity.storage_id, identity.file_id,
+        identity.creation_ticks, "private-fd-probe", bytes);
+    expect(!bytes.empty() && materialized.materialized &&
+               materialized.image.has_value(),
+           "the current test executable must materialize as a private executable image");
+    if (!materialized.materialized || !materialized.image.has_value()) {
+        return;
+    }
+
+    const int inherited_descriptor = ::open("/dev/null", O_RDONLY);
+    const int close_on_exec_descriptor = ::open("/dev/null", O_RDONLY);
+    expect(inherited_descriptor >= 3 && close_on_exec_descriptor >= 3,
+           "descriptor probes must use descriptors above standard I/O");
+    if (inherited_descriptor < 3 || close_on_exec_descriptor < 3) {
+        if (inherited_descriptor >= 0) {
+            (void)::close(inherited_descriptor);
+        }
+        if (close_on_exec_descriptor >= 0) {
+            (void)::close(close_on_exec_descriptor);
+        }
+        return;
+    }
+    const int original_flags = ::fcntl(close_on_exec_descriptor, F_GETFD);
+    const bool made_close_on_exec = original_flags >= 0 &&
+        ::fcntl(close_on_exec_descriptor, F_SETFD,
+                original_flags | FD_CLOEXEC) == 0;
+    expect(made_close_on_exec,
+           "the control descriptor must be marked close-on-exec in the parent");
+    if (!made_close_on_exec) {
+        (void)::close(inherited_descriptor);
+        (void)::close(close_on_exec_descriptor);
+        return;
+    }
+
+    const int working_directory_descriptor = ::open(
+        private_root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    expect(working_directory_descriptor >= 0,
+           "private executable launch must pin its working directory");
+    if (working_directory_descriptor >= 0) {
+        PrivatePosixBoundedProcessRequest request;
+        request.arguments = {
+            "private-fd-probe", "--fd-closed",
+            std::to_string(inherited_descriptor),
+            std::to_string(close_on_exec_descriptor),
+            std::to_string(working_directory_descriptor)};
+        request.environment = {"PATH=/usr/bin:/bin"};
+        request.working_directory = private_root;
+        request.working_directory_descriptor = working_directory_descriptor;
+        request.transport.timeout_ms = 10000U;
+        const auto result = run_bounded_posix_private_executable(
+            *materialized.image, request);
+        expect(result.status == copperfin::platform::BoundedProcessStatus::exited &&
+                   result.started && result.process_tree_closed &&
+                   result.exit_code == 0,
+               "a private POSIX executable must not inherit unrelated descriptors, including an already-close-on-exec descriptor");
+        (void)::close(working_directory_descriptor);
+    }
+    (void)::close(inherited_descriptor);
+    (void)::close(close_on_exec_descriptor);
+}
+
+#if defined(__linux__)
+bool force_procfs_descriptor_fallback() noexcept {
+#if defined(SYS_close_range)
+    const sock_filter filter[] = {
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS,
+                 static_cast<unsigned int>(offsetof(struct seccomp_data, nr))),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_close_range, 0U, 1U),
+        BPF_STMT(BPF_RET | BPF_K,
+                 SECCOMP_RET_ERRNO | static_cast<unsigned int>(ENOSYS)),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
+    };
+    const sock_fprog program{
+        .len = static_cast<unsigned short>(std::size(filter)),
+        .filter = const_cast<sock_filter*>(filter)};
+    return ::prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0 &&
+        ::prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program) == 0;
+#else
+    return true;
+#endif
+}
+
+void test_private_shebang_image_executes_with_private_descriptor() {
+    TempTree tree;
+    const auto private_root = tree.root / "private-script-root";
+    const auto root_created = create_private_directory(private_root);
+    expect(root_created.ok,
+           "the private-script test must create a verified private directory");
+    if (!root_created.ok) {
+        return;
+    }
+    const auto identity = directory_identity(private_root);
+    const std::string script = "#!/bin/sh\nexit 127\n";
+    const std::vector<std::uint8_t> bytes(script.begin(), script.end());
+    auto materialized = materialize_private_executable_image_in_verified_parent(
+        private_root, identity.storage_id, identity.file_id,
+        identity.creation_ticks, "private-exit-127", bytes);
+    expect(materialized.materialized && materialized.image.has_value(),
+           "the private shebang fixture must materialize successfully");
+    if (!materialized.materialized || !materialized.image.has_value()) {
+        return;
+    }
+    const int working_directory_descriptor = ::open(
+        private_root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    expect(working_directory_descriptor >= 0,
+           "the private shebang launch must pin its working directory");
+    if (working_directory_descriptor < 0) {
+        return;
+    }
+    PrivatePosixBoundedProcessRequest request;
+    request.arguments = {"private-exit-127"};
+    request.environment = {"PATH=/usr/bin:/bin"};
+    request.working_directory = private_root;
+    request.working_directory_descriptor = working_directory_descriptor;
+    request.transport.timeout_ms = 10000U;
+    const auto result = run_bounded_posix_private_executable(
+        *materialized.image, request);
+    expect(result.status == copperfin::platform::BoundedProcessStatus::exited &&
+               result.started && result.process_tree_closed &&
+               result.exit_code == 127,
+           "private fexecve must clear close-on-exec on its image descriptor for the kernel's shebang interpreter handoff");
+    (void)::close(working_directory_descriptor);
+}
+
+void test_private_exec_under_procfs_fallback(const char* executable_path) {
+    const pid_t child = ::fork();
+    if (child == 0) {
+        ::execl(executable_path, executable_path, "--procfs-fallback",
+                static_cast<char*>(nullptr));
+        _exit(90);
+    }
+    if (child < 0) {
+        expect(false, "#7302: fork should create the private-image procfs fallback harness");
+        return;
+    }
+    int status = 0;
+    pid_t waited = -1;
+    do {
+        waited = ::waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    expect(waited == child && WIFEXITED(status) && WEXITSTATUS(status) == 0,
+           "#7302: private-image isolation and shebang execution should pass with close_range forced unavailable");
+}
+#endif
 #endif
 
 void test_creation_and_verification() {
@@ -693,8 +902,24 @@ int main(const int argc, const char* const* argv) {
     }
     test_writable_mapping_blocks_launch_transition();
 #else
-    (void)argc;
-    (void)argv;
+#if defined(__linux__)
+    if (argc == 2 && std::string(argv[1]) == "--procfs-fallback") {
+        if (!force_procfs_descriptor_fallback()) {
+            return 90;
+        }
+        test_private_executable_does_not_inherit_descriptors(argv[0]);
+        test_private_shebang_image_executes_with_private_descriptor();
+        return failures == 0 ? 0 : 1;
+    }
+#endif
+    if (argc >= 4 && std::string(argv[1]) == "--fd-closed") {
+        return descriptor_probe_child(argc, argv);
+    }
+    test_private_executable_does_not_inherit_descriptors(argv[0]);
+#if defined(__linux__)
+    test_private_shebang_image_executes_with_private_descriptor();
+    test_private_exec_under_procfs_fallback(argv[0]);
+#endif
 #endif
     test_creation_and_verification();
     test_invalid_and_wrong_kind_inputs();

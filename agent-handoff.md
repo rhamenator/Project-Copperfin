@@ -1,18 +1,37 @@
 # Agent Handoff
 
-## Last shipped slice — reject symlink-root journal cleanup spellings (PR #7380)
+## Current continuation — 2026-12-06
 
-PR #7380 merged to `main` at `c9a5774db51edf3ae99f3bbd26d18833be3e2eb3` from exact head `d193387150326d45c0144dc7128161b004bde6e0`. The current primary checkout and `origin/main` were synchronized at that merge commit before this bounded follow-up began.
+Latest completed slice: owner-authored, agent-approved #7302 / PR #7382 merged
+at `b6815eeeb6a0e05af4ba282f9a638dc8de9adf4d` from exact head
+`6af3e1edc6c361b3a009ce9b756c6a33266e0460`. Hosted checks passed, Codex
+review was clean on that exact head, both review conversations were resolved,
+and local `main` synchronized to `origin/main`. Focused evidence is under
+`/mnt/build-artifacts/copperfin/evidence/issue-7302-posix-descriptor-isolation/review-fix-20261206/`.
+Do not resume #7302.
 
-## Active slice — reject ordinary DBF fields claiming deletion byte 0 (#6094)
+Active bounded slice: owner-authored, open, `agent-approved` #6094 / PR #7381,
+field offset zero aliasing the DBF deletion marker. The original PR head
+`e0de3017d089a8d0f9f8f72d96a586c343a0893c` had all hosted checks pass, a clean
+exact-head Codex review, and no review threads. GitHub reports it is not
+mergeable because `main` advanced; the dedicated worktree
+`/home/rich/.codex/worktrees/reconcile-dbf-field-6094/Project-Copperfin` is
+merging the PR branch with `origin/main` at
+`b6815eeeb6a0e05af4ba282f9a638dc8de9adf4d`. The only merge conflict is this
+handoff. Resolve it without discarding the current merge history, then make a
+signed+DCO update, push to `fix/dbf-field-structure-6094`, request fresh exact-
+head Codex review, and require fresh hosted checks before merging. The old-head
+review and checks do not qualify the updated head.
 
-Issue #6094 is open, owner-authored, and `agent-approved`. Work is in `/home/rich/.codex/worktrees/dbf-field-structure-6094/Project-Copperfin` on `fix/dbf-field-structure-6094`, based on `origin/main` at `c9a5774db51edf3ae99f3bbd26d18833be3e2eb3`. This is one bounded continuation of the broader field-layout data-corruption issue.
+This slice rejects ordinary fields whose offset aliases byte 0; it does not
+complete #6094. Keep #6094 open for zero-width/out-of-record fields,
+descriptor/record-length consistency, type-mix cases, sidecar preservation,
+and broader mutation-path qualification. Do not broaden this PR or claim the
+parent issue complete.
 
-The bounded implementation adds a shared descriptor-offset helper, rejects zero-offset ordinary fields during full/fields-only parsing, inspection and shared mutation preflight, adds a localized diagnostic, corrects synthetic DBF fixtures to encode offset 1, and adds parser/inspector plus eight mutation-shape regressions that require byte-for-byte DBF preservation. The exact C++ Release gates pass 6/6, locale-ledger and changelog checks pass. Evidence is at `/mnt/build-artifacts/copperfin/evidence/issue-6094-deletion-marker-20261205/`; build is at `/mnt/build-artifacts/copperfin/builds/dbf-field-structure-6094/`.
-
-Next action: publish the signed+DCO branch, open a PR, and obtain clean exact-head adversarial review plus required hosted Linux/macOS/Windows checks. Do not close #6094: zero-width/out-of-record validation, descriptor/record-length consistency, type-mix coverage, sidecar preservation and broader mutation qualification remain.
-
-The detailed historical entries below are retained as prior evidence, not current work-selection instructions. Recheck all live GitHub state before continuing any historical issue or PR.
+The prior recent PR #7380 merge is `c9a5774db51edf3ae99f3bbd26d18833be3e2eb3`.
+The older detailed entries below are historical; verify live issue/PR state
+before treating any as active work.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
