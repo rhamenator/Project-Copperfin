@@ -20,6 +20,7 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <cstring>
 #include <cstdlib>
 #include <cwctype>
 #include <filesystem>
@@ -37,9 +38,14 @@
 #include <windows.h>
 #else
 #include <csignal>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#if defined(__linux__)
+#include <sys/resource.h>
+#endif
 #endif
 
 namespace {
@@ -551,6 +557,59 @@ void test_audit_chain_rejects_fifo_paths_and_binds_read_to_open_file() {
     if (!error) {
         (void)verify_nonregular_path_promptly_rejected(fifo_link, "symlink to FIFO");
     }
+
+    const fs::path socket_path = temp_root / "events.sock";
+    const int socket_descriptor = ::socket(AF_UNIX, SOCK_STREAM, 0);
+    expect(socket_descriptor >= 0, "audit socket fixture should open");
+    if (socket_descriptor >= 0) {
+        sockaddr_un address {};
+        address.sun_family = AF_UNIX;
+        const std::string socket_name = socket_path.string();
+        expect(socket_name.size() < sizeof(address.sun_path), "audit socket path should fit");
+        if (socket_name.size() < sizeof(address.sun_path)) {
+            std::memcpy(address.sun_path, socket_name.c_str(), socket_name.size() + 1U);
+            expect(::bind(socket_descriptor, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0,
+                   "audit socket fixture should bind");
+            (void)verify_nonregular_path_promptly_rejected(socket_path, "direct socket");
+            const fs::path socket_link = temp_root / "events-socket-link.log";
+            fs::create_symlink(socket_path.filename(), socket_link, error);
+            expect(!error, "symlink-to-socket fixture should be created");
+            if (!error) {
+                (void)verify_nonregular_path_promptly_rejected(socket_link, "symlink to socket");
+            }
+        }
+        (void)::close(socket_descriptor);
+    }
+
+#if defined(__linux__)
+    const fs::path large_malformed = temp_root / "large-malformed.log";
+    write_file_bytes(large_malformed, "malformed\n");
+    fs::resize_file(large_malformed, 64U * 1024U * 1024U, error);
+    expect(!error, "large sparse audit fixture should be created");
+    if (!error) {
+        const pid_t child = ::fork();
+        expect(child >= 0, "bounded-memory audit verifier child should start");
+        if (child == 0) {
+            const rlimit memory_limit {128U * 1024U * 1024U, 128U * 1024U * 1024U};
+            if (::setrlimit(RLIMIT_AS, &memory_limit) != 0) {
+                _exit(EXIT_FAILURE);
+            }
+            try {
+                const auto result = copperfin::security::verify_immutable_audit_chain(
+                    large_malformed.string());
+                _exit(!result.ok && !result.error.empty() ? EXIT_SUCCESS : EXIT_FAILURE);
+            } catch (...) {
+                _exit(EXIT_FAILURE);
+            }
+        }
+        if (child > 0) {
+            int status = 0;
+            expect(::waitpid(child, &status, 0) == child && WIFEXITED(status) &&
+                       WEXITSTATUS(status) == EXIT_SUCCESS,
+                   "malformed first line should reject under a bounded memory limit");
+        }
+    }
+#endif
 
     // Atomically pivot one pathname between a regular log and a FIFO while
     // repeatedly exercising the public API. Every successful open must read

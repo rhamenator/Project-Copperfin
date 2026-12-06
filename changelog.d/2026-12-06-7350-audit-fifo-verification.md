@@ -1,1 +1,1 @@
-- 2026-12-06: Audit-chain verification now rejects POSIX FIFO paths promptly while keeping the file-type check and read bound to the same opened object.
+- 2026-12-06: Audit-chain verification rejects POSIX FIFO and socket paths promptly, streams regular logs from the admitted descriptor, and preserves early malformed-line rejection without whole-file buffering.
