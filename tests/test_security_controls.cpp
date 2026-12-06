@@ -36,7 +36,10 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #else
+#include <csignal>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #endif
 
 namespace {
@@ -471,6 +474,162 @@ void test_audit_stream_chain_verification() {
 
     fs::remove_all(temp_root, ignored);
 }
+
+#if !defined(_WIN32)
+bool verify_nonregular_path_promptly_rejected(const std::filesystem::path& path, const std::string& label) {
+    const pid_t child = ::fork();
+    if (child < 0) {
+        expect(false, label + ": watchdog child should start");
+        return false;
+    }
+    if (child == 0) {
+        const auto result = copperfin::security::verify_immutable_audit_chain(path.string());
+        _exit(!result.ok && !result.error.empty() ? EXIT_SUCCESS : EXIT_FAILURE);
+    }
+
+    int status = 0;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (std::chrono::steady_clock::now() < deadline) {
+        const pid_t waited = ::waitpid(child, &status, WNOHANG);
+        if (waited == child) {
+            const bool rejected = WIFEXITED(status) && WEXITSTATUS(status) == EXIT_SUCCESS;
+            expect(rejected, label + ": public verifier should reject promptly");
+            return rejected;
+        }
+        if (waited < 0) {
+            expect(false, label + ": waitpid should succeed");
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    (void)::kill(child, SIGKILL);
+    (void)::waitpid(child, &status, 0);
+    expect(false, label + ": verifier blocked instead of rejecting promptly");
+    return false;
+}
+
+void test_audit_chain_rejects_fifo_paths_and_binds_read_to_open_file() {
+    namespace fs = std::filesystem;
+    const fs::path temp_root = fs::temp_directory_path() /
+        ("copperfin_security_audit_fifo_" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::error_code error;
+    fs::create_directories(temp_root, error);
+    expect(!error, "audit FIFO test directory should be created");
+
+    const fs::path absent = temp_root / "absent.log";
+    const auto absent_result = copperfin::security::verify_immutable_audit_chain(absent.string());
+    expect(absent_result.ok && absent_result.entries == 0U,
+           "missing audit log should preserve the established empty-chain result");
+
+    const fs::path empty = temp_root / "empty.log";
+    write_file_bytes(empty, {});
+    const auto empty_result = copperfin::security::verify_immutable_audit_chain(empty.string());
+    expect(empty_result.ok && empty_result.entries == 0U, "empty regular audit log should verify");
+
+    const fs::path valid = temp_root / "valid.log";
+    const auto appended = copperfin::security::append_immutable_audit_event(
+        valid.string(), "runtime.test", "fifo-regression");
+    expect(appended.ok, "valid audit fixture should be created");
+    const auto valid_result = copperfin::security::verify_immutable_audit_chain(valid.string());
+    expect(valid_result.ok && valid_result.entries == 1U,
+           "valid regular audit log should still verify through the opened descriptor");
+
+    const fs::path malformed = temp_root / "malformed.log";
+    write_file_bytes(malformed, "not|a|valid|audit|chain|line\n");
+    const auto malformed_result = copperfin::security::verify_immutable_audit_chain(malformed.string());
+    expect(!malformed_result.ok && !malformed_result.error.empty(),
+           "malformed regular audit log should remain a structured verification failure");
+
+    const fs::path fifo = temp_root / "events.fifo";
+    expect(::mkfifo(fifo.c_str(), 0600) == 0, "audit FIFO fixture should be created");
+    (void)verify_nonregular_path_promptly_rejected(fifo, "direct FIFO");
+
+    const fs::path fifo_link = temp_root / "events-link.log";
+    fs::create_symlink(fifo.filename(), fifo_link, error);
+    expect(!error, "symlink-to-FIFO fixture should be created");
+    if (!error) {
+        (void)verify_nonregular_path_promptly_rejected(fifo_link, "symlink to FIFO");
+    }
+
+    // Atomically pivot one pathname between a regular log and a FIFO while
+    // repeatedly exercising the public API. Every successful open must read
+    // the one-event regular file; FIFO opens must reject rather than wait.
+    const fs::path regular_target = temp_root / "regular-target.log";
+    const fs::path fifo_target = temp_root / "fifo-target";
+    const fs::path pivot = temp_root / "pivot.log";
+    const fs::path pivot_next = temp_root / "pivot-next.log";
+    write_file_bytes(regular_target, read_file_bytes(valid));
+    expect(::mkfifo(fifo_target.c_str(), 0600) == 0, "race FIFO target should be created");
+    fs::create_symlink(regular_target.filename(), pivot, error);
+    expect(!error, "initial regular pivot symlink should be created");
+    if (!error) {
+        const pid_t child = ::fork();
+        if (child < 0) {
+            expect(false, "race watchdog child should start");
+        } else if (child == 0) {
+            std::atomic<bool> stop{false};
+            std::thread replacer([&] {
+                bool use_fifo = true;
+                while (!stop.load(std::memory_order_relaxed)) {
+                    std::error_code replace_error;
+                    fs::create_symlink(
+                        use_fifo ? fifo_target.filename() : regular_target.filename(),
+                        pivot_next,
+                        replace_error);
+                    if (!replace_error) {
+                        fs::rename(pivot_next, pivot, replace_error);
+                    }
+                    if (replace_error) {
+                        _exit(EXIT_FAILURE);
+                    }
+                    use_fifo = !use_fifo;
+                }
+            });
+            bool okay = true;
+            for (int attempt = 0; attempt < 250; ++attempt) {
+                const auto result = copperfin::security::verify_immutable_audit_chain(pivot.string());
+                if (result.ok && result.entries != 1U) {
+                    okay = false;
+                    break;
+                }
+                if (!result.ok && result.error.empty()) {
+                    okay = false;
+                    break;
+                }
+            }
+            stop.store(true, std::memory_order_relaxed);
+            replacer.join();
+            _exit(okay ? EXIT_SUCCESS : EXIT_FAILURE);
+        } else {
+            int status = 0;
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+            bool finished = false;
+            while (std::chrono::steady_clock::now() < deadline) {
+                const pid_t waited = ::waitpid(child, &status, WNOHANG);
+                if (waited == child) {
+                    finished = true;
+                    break;
+                }
+                if (waited < 0) {
+                    break;
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            if (!finished) {
+                (void)::kill(child, SIGKILL);
+                (void)::waitpid(child, &status, 0);
+            }
+            expect(finished, "path-replacement race should complete within its watchdog bound");
+            expect(finished && WIFEXITED(status) && WEXITSTATUS(status) == EXIT_SUCCESS,
+                   "path-replacement race should read regular descriptors or reject FIFO descriptors");
+        }
+    }
+
+    fs::remove_all(temp_root, error);
+    expect(!error, "audit FIFO test directory should be cleaned up");
+}
+#endif
 
 void test_audit_stream_append_rejects_invalid_existing_tail() {
     namespace fs = std::filesystem;
@@ -2024,6 +2183,9 @@ int main() {
     test_secret_provider_rejects_malformed_env_var_names();
     test_audit_stream_tamper_detection();
     test_audit_stream_chain_verification();
+#if !defined(_WIN32)
+    test_audit_chain_rejects_fifo_paths_and_binds_read_to_open_file();
+#endif
     test_audit_stream_append_rejects_invalid_existing_tail();
     test_audit_stream_localized_malformed_line_diagnostic();
     test_contained_audit_append_rechecks_open_file_identity();

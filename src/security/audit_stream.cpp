@@ -6,6 +6,7 @@
 
 #include "copperfin/platform/path.h"
 #include "../platform/scoped_resource.h"
+#include "../platform/regular_file_reader.h"
 #include "copperfin/security/sha256.h"
 #include "localized_text.h"
 
@@ -1010,12 +1011,33 @@ AuditAppendResult append_bounded_immutable_audit_event_to_contained_file(
 
 AuditChainVerifyResult verify_immutable_audit_chain(const std::string& log_path) {
     const std::filesystem::path native_log_path = copperfin::platform::path_from_utf8_string(log_path);
+#if defined(_WIN32)
     std::ifstream input(native_log_path, std::ios::binary);
     if (!input) {
         return {.ok = true, .error = {}, .entries = 0U};
     }
 
     const AuditTextVerifyResult verified = verify_audit_chain_input(input);
+#else
+    // The shared reader opens nonblocking, verifies the opened object with
+    // fstat, and reads through that same descriptor. A path replacement
+    // cannot redirect verification after the type check.
+    const auto file = copperfin::platform::detail::read_regular_file(native_log_path);
+    if (!file.ok && file.failure == copperfin::platform::detail::RegularFileReadResult::Failure::open_failed) {
+        // Preserve the established absent/unopenable-path result.
+        return {.ok = true, .error = {}, .entries = 0U};
+    }
+    if (!file.ok) {
+        return {
+            .ok = false,
+            .error = security_text("Security.Audit.Error.ReadExistingLogFailed"),
+            .entries = 0U};
+    }
+
+    const std::string text(file.bytes.begin(), file.bytes.end());
+    std::istringstream input(text);
+    const AuditTextVerifyResult verified = verify_audit_chain_input(input);
+#endif
     return {
         .ok = verified.ok,
         .error = verified.error,

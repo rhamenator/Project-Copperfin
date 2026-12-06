@@ -1,0 +1,1 @@
+- 2026-12-06: Audit-chain verification now rejects POSIX FIFO paths promptly while keeping the file-type check and read bound to the same opened object.
