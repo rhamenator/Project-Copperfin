@@ -1029,11 +1029,50 @@ std::optional<PrgValue> evaluate_string_function(
         const std::size_t occurrence = arguments.size() >= 3U
                                            ? saturating_size_argument(value_as_number(arguments[2]), 1U)
                                            : 1U;
-        if (case_insensitive) {
-            needle = uppercase_copy(std::move(needle));
-        }
         if (needle.empty() || occurrence == 0U) {
             return make_number_value(0.0);
+        }
+
+        std::size_t cancellation_poll = 0U;
+        const auto check_cancellation = [&]() {
+#if defined(COPPERFIN_ENABLE_PRG_STRING_FUNCTION_TEST_HOOKS)
+            test_hooks::fire_resource_bound_scan_poll_test_hook();
+#endif
+            if (cancellation_requested && cancellation_requested()) {
+                throw PrgStringFunctionCancellation{};
+            }
+        };
+        const auto poll_cancellation = [&]() {
+            if ((cancellation_poll++ & 1023U) == 0U) {
+                check_cancellation();
+            }
+        };
+
+        if (case_insensitive) {
+            for (char &ch : needle) {
+                poll_cancellation();
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            }
+        }
+
+        // KMP keeps substring matching linear for long repeated-prefix
+        // inputs, while polling lets a host cancel both preprocessing and
+        // matching at bounded intervals.
+        std::vector<std::size_t> needle_prefix;
+        if (needle.size() > 1U) {
+            needle_prefix.assign(needle.size(), 0U);
+            std::size_t matched = 0U;
+            for (std::size_t index = 1U; index < needle.size(); ++index) {
+                poll_cancellation();
+                while (matched > 0U && needle[index] != needle[matched]) {
+                    poll_cancellation();
+                    matched = needle_prefix[matched - 1U];
+                }
+                if (needle[index] == needle[matched]) {
+                    ++matched;
+                }
+                needle_prefix[index] = matched;
+            }
         }
 
         // Keep only the current line while searching. split_text_lines()
@@ -1041,29 +1080,33 @@ std::optional<PrgValue> evaluate_string_function(
         // when it contains many short or empty lines.
         const auto line_contains_needle = [&](const std::size_t begin, const std::size_t end) {
             const std::string_view line(text.data() + begin, end - begin);
-            if (case_insensitive) {
-                return uppercase_copy(std::string(line)).find(needle) != std::string::npos;
+            std::size_t matched = 0U;
+            for (std::size_t index = 0U; index < line.size(); ++index) {
+                poll_cancellation();
+                const char raw = line[index];
+                const char value = case_insensitive
+                    ? static_cast<char>(std::toupper(static_cast<unsigned char>(raw)))
+                    : raw;
+                while (matched > 0U && value != needle[matched]) {
+                    poll_cancellation();
+                    matched = needle_prefix[matched - 1U];
+                }
+                if (value == needle[matched]) {
+                    ++matched;
+                    if (matched == needle.size()) {
+                        return true;
+                    }
+                }
             }
-            return line.find(needle) != std::string_view::npos;
+            return false;
         };
         const auto scan_lines = [&](const auto& visit) {
             std::size_t line_number = 0U;
             std::size_t line_start = 0U;
-            std::size_t cancellation_poll = 0U;
-            const auto check_cancellation = [&]() {
-#if defined(COPPERFIN_ENABLE_PRG_STRING_FUNCTION_TEST_HOOKS)
-                test_hooks::fire_resource_bound_scan_poll_test_hook();
-#endif
-                if (cancellation_requested && cancellation_requested()) {
-                    throw PrgStringFunctionCancellation{};
-                }
-            };
             while (line_start < text.size()) {
                 std::size_t line_end = line_start;
                 while (line_end < text.size() && text[line_end] != '\r' && text[line_end] != '\n') {
-                    if ((cancellation_poll++ & 1023U) == 0U) {
-                        check_cancellation();
-                    }
+                    poll_cancellation();
                     ++line_end;
                 }
                 ++line_number;

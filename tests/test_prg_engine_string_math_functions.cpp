@@ -1790,6 +1790,20 @@ namespace
                    "RETURN\n",
                    100U),
                "#7285: ALINES should observe cancellation while scanning a long frame for a parse token");
+        expect(run_cancelled(
+                   "atcline_match_cancel.prg",
+                   "lineSource = REPLICATE('a',8000000)\n"
+                   "n = ATCLINE('z', lineSource)\n"
+                   "RETURN\n",
+                   7814U),
+               "#7285: ATCLINE should observe cancellation while matching within one long line");
+        expect(run_cancelled(
+                   "atcline_casefold_cancel.prg",
+                   "needle = REPLICATE('a',2000000)\n"
+                   "n = ATCLINE(needle, 'x')\n"
+                   "RETURN\n",
+                   2U),
+               "#7285: ATCLINE should observe cancellation while case-folding a long needle");
         fs::remove_all(temp_root, ignored);
 #endif
     }
