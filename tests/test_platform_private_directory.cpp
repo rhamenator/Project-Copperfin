@@ -9,6 +9,7 @@
 #include <array>
 #include <chrono>
 #include <cerrno>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -22,13 +23,18 @@
 #else
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #if defined(__APPLE__)
 #include <membership.h>
 #include <sys/acl.h>
 #elif defined(__linux__)
+#include <linux/filter.h>
 #include <linux/posix_acl.h>
 #include <linux/posix_acl_xattr.h>
+#include <linux/seccomp.h>
+#include <sys/prctl.h>
+#include <sys/syscall.h>
 #include <sys/xattr.h>
 #endif
 #endif
@@ -367,6 +373,26 @@ void test_private_executable_does_not_inherit_descriptors(
 }
 
 #if defined(__linux__)
+bool force_procfs_descriptor_fallback() noexcept {
+#if defined(SYS_close_range)
+    const sock_filter filter[] = {
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS,
+                 static_cast<unsigned int>(offsetof(struct seccomp_data, nr))),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_close_range, 0U, 1U),
+        BPF_STMT(BPF_RET | BPF_K,
+                 SECCOMP_RET_ERRNO | static_cast<unsigned int>(ENOSYS)),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
+    };
+    const sock_fprog program{
+        .len = static_cast<unsigned short>(std::size(filter)),
+        .filter = const_cast<sock_filter*>(filter)};
+    return ::prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0 &&
+        ::prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program) == 0;
+#else
+    return true;
+#endif
+}
+
 void test_private_shebang_image_executes_with_private_descriptor() {
     TempTree tree;
     const auto private_root = tree.root / "private-script-root";
@@ -407,6 +433,26 @@ void test_private_shebang_image_executes_with_private_descriptor() {
                result.exit_code == 127,
            "private fexecve must clear close-on-exec on its image descriptor for the kernel's shebang interpreter handoff");
     (void)::close(working_directory_descriptor);
+}
+
+void test_private_exec_under_procfs_fallback(const char* executable_path) {
+    const pid_t child = ::fork();
+    if (child == 0) {
+        ::execl(executable_path, executable_path, "--procfs-fallback",
+                static_cast<char*>(nullptr));
+        _exit(90);
+    }
+    if (child < 0) {
+        expect(false, "#7302: fork should create the private-image procfs fallback harness");
+        return;
+    }
+    int status = 0;
+    pid_t waited = -1;
+    do {
+        waited = ::waitpid(child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    expect(waited == child && WIFEXITED(status) && WEXITSTATUS(status) == 0,
+           "#7302: private-image isolation and shebang execution should pass with close_range forced unavailable");
 }
 #endif
 #endif
@@ -856,12 +902,23 @@ int main(const int argc, const char* const* argv) {
     }
     test_writable_mapping_blocks_launch_transition();
 #else
+#if defined(__linux__)
+    if (argc == 2 && std::string(argv[1]) == "--procfs-fallback") {
+        if (!force_procfs_descriptor_fallback()) {
+            return 90;
+        }
+        test_private_executable_does_not_inherit_descriptors(argv[0]);
+        test_private_shebang_image_executes_with_private_descriptor();
+        return failures == 0 ? 0 : 1;
+    }
+#endif
     if (argc >= 4 && std::string(argv[1]) == "--fd-closed") {
         return descriptor_probe_child(argc, argv);
     }
     test_private_executable_does_not_inherit_descriptors(argv[0]);
 #if defined(__linux__)
     test_private_shebang_image_executes_with_private_descriptor();
+    test_private_exec_under_procfs_fallback(argv[0]);
 #endif
 #endif
     test_creation_and_verification();
