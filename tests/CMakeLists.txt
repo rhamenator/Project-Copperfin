@@ -5637,6 +5637,9 @@ endif()
 copperfin_add_test(test_platform_private_directory cf_platform_support
     test_platform_private_directory.cpp
 )
+target_include_directories(test_platform_private_directory PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/platform
+)
 
 copperfin_add_test(test_process_environment_serialization cf_platform_support
     test_process_environment_serialization.cpp

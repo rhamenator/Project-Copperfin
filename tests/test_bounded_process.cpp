@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cerrno>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
@@ -29,7 +30,10 @@
 #include <fcntl.h>
 #include <io.h>
 #else
+#include <fcntl.h>
+#include <sys/resource.h>
 #include <sys/types.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #endif
 
@@ -137,6 +141,37 @@ int run_helper(
     if (arguments[0] == "--exit" && arguments.size() == 2U) {
         return std::stoi(arguments[1]);
     }
+#if !defined(_WIN32)
+    if (arguments[0] == "--fd-closed" && arguments.size() == 3U) {
+        for (std::size_t index = 1U; index < arguments.size(); ++index) {
+            const int descriptor = std::stoi(arguments[index]);
+            errno = 0;
+            if (::fcntl(descriptor, F_GETFD, 0) != -1 || errno != EBADF) {
+                return static_cast<int>(80U + index);
+            }
+        }
+        return 0;
+    }
+    if (arguments[0] == "--closed-stdio-launch" && arguments.size() == 3U) {
+        for (const int descriptor : {STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO}) {
+            if (::close(descriptor) != 0) {
+                return 84;
+            }
+        }
+        const auto launched = copperfin::platform::run_bounded_process({
+            .executable_path = arguments[1],
+            .arguments = {"--exit", "127"},
+            .working_directory = arguments[2],
+            .environment = {},
+            .timeout_ms = 2000U,
+            .poll_interval_ms = 5U,
+            .cancellation_requested = {}});
+        return launched.completed() && launched.started && launched.exit_code == 127 &&
+                launched.process_tree_closed
+            ? 0
+            : 85;
+    }
+#endif
     if (arguments[0] == "--record" && arguments.size() == 3U) {
         const auto explicit_value =
             copperfin::platform::read_environment_variable("COPPERFIN_TEST_VALUE");
@@ -252,6 +287,124 @@ int run_helper(
     return 92;
 }
 
+#if !defined(_WIN32)
+void test_posix_inherited_descriptor_closure(
+    const std::string& executable_path,
+    const std::string& working_directory) {
+    struct rlimit original_limit {};
+    if (::getrlimit(RLIMIT_NOFILE, &original_limit) != 0) {
+        expect(false, "#7302: getrlimit should report the POSIX descriptor limit");
+        return;
+    }
+    const int minimum_descriptor =
+        original_limit.rlim_cur == RLIM_INFINITY || original_limit.rlim_cur > 128U
+        ? 128
+        : original_limit.rlim_cur > 64U
+            ? 64
+            : 3;
+    const int inherited_source = ::open("/dev/null", O_RDONLY);
+    if (inherited_source < 0) {
+        expect(false, "#7302: open should create the inheritable descriptor fixture");
+        return;
+    }
+    const int inherited_descriptor = ::fcntl(
+        inherited_source, F_DUPFD, minimum_descriptor);
+    const int inherited_error = errno;
+    (void)::close(inherited_source);
+    if (inherited_descriptor < 0) {
+        errno = inherited_error;
+        expect(false, "#7302: F_DUPFD should create a high inheritable descriptor");
+        return;
+    }
+    const int cloexec_source = ::open("/dev/null", O_RDONLY);
+    if (cloexec_source < 0) {
+        (void)::close(inherited_descriptor);
+        expect(false, "#7302: open should create the close-on-exec fixture");
+        return;
+    }
+    const int cloexec_descriptor = ::fcntl(
+        cloexec_source, F_DUPFD_CLOEXEC, minimum_descriptor);
+    const int cloexec_error = errno;
+    (void)::close(cloexec_source);
+    if (cloexec_descriptor < 0) {
+        errno = cloexec_error;
+        (void)::close(inherited_descriptor);
+        expect(false, "#7302: F_DUPFD_CLOEXEC should create its control descriptor");
+        return;
+    }
+    const int inherited_flags = ::fcntl(inherited_descriptor, F_GETFD, 0);
+    const int cloexec_flags = ::fcntl(cloexec_descriptor, F_GETFD, 0);
+    if (inherited_flags == -1 || cloexec_flags == -1 ||
+        ::fcntl(inherited_descriptor, F_SETFD, inherited_flags & ~FD_CLOEXEC) == -1 ||
+        ::fcntl(cloexec_descriptor, F_SETFD, cloexec_flags | FD_CLOEXEC) == -1) {
+        (void)::close(inherited_descriptor);
+        (void)::close(cloexec_descriptor);
+        expect(false, "#7302: the descriptor fixture flags should be set explicitly");
+        return;
+    }
+    const int expected_inherited_flags =
+        ::fcntl(inherited_descriptor, F_GETFD, 0);
+    const int expected_cloexec_flags = ::fcntl(cloexec_descriptor, F_GETFD, 0);
+
+    bool lowered_limit = false;
+    struct rlimit restricted_limit = original_limit;
+    if (inherited_descriptor >= 64 && cloexec_descriptor >= 64 &&
+        (original_limit.rlim_cur == RLIM_INFINITY || original_limit.rlim_cur > 64U)) {
+        restricted_limit.rlim_cur = 64U;
+        lowered_limit = ::setrlimit(RLIMIT_NOFILE, &restricted_limit) == 0;
+        expect(lowered_limit,
+               "#7302: the high-descriptor probe should lower its soft limit successfully");
+    } else {
+        std::cerr << "SKIP: #7302 high descriptor beyond lowered RLIMIT_NOFILE is unavailable\n";
+    }
+
+    const auto result = copperfin::platform::run_bounded_process({
+        .executable_path = executable_path,
+        .arguments = {"--fd-closed", std::to_string(inherited_descriptor),
+                      std::to_string(cloexec_descriptor)},
+        .working_directory = working_directory,
+        .environment = {},
+        .timeout_ms = 2000U,
+        .poll_interval_ms = 5U,
+        .cancellation_requested = {}});
+    if (lowered_limit) {
+        expect(::setrlimit(RLIMIT_NOFILE, &original_limit) == 0,
+               "#7302: the original soft descriptor limit should be restored");
+    }
+    expect(result.completed() && result.started && result.exit_code == 0 &&
+               result.process_tree_closed,
+           "#7302: exec must close inheritable and FD_CLOEXEC descriptors, including those above lowered RLIMIT_NOFILE");
+    expect(::fcntl(inherited_descriptor, F_GETFD, 0) == expected_inherited_flags &&
+               ::fcntl(cloexec_descriptor, F_GETFD, 0) == expected_cloexec_flags,
+           "#7302: child descriptor closure must not change parent descriptor flags");
+    (void)::close(inherited_descriptor);
+    (void)::close(cloexec_descriptor);
+}
+
+void test_posix_launch_with_closed_standard_descriptors(
+    const std::string& executable_path,
+    const std::string& working_directory) {
+    const pid_t process = ::fork();
+    if (process == 0) {
+        ::execl(executable_path.c_str(), executable_path.c_str(),
+                "--closed-stdio-launch", executable_path.c_str(),
+                working_directory.c_str(), static_cast<char*>(nullptr));
+        _exit(86);
+    }
+    if (process < 0) {
+        expect(false, "#7302: fork should create the closed-standard-stream harness");
+        return;
+    }
+    int status = 0;
+    pid_t waited = -1;
+    do {
+        waited = ::waitpid(process, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    expect(waited == process && WIFEXITED(status) && WEXITSTATUS(status) == 0,
+           "#7302: bounded launch should work when its caller has stdin, stdout, and stderr closed");
+}
+#endif
+
 int run_tests(const std::filesystem::path& executable) {
     namespace fs = std::filesystem;
     const fs::path root = fs::temp_directory_path() /
@@ -291,6 +444,41 @@ int run_tests(const std::filesystem::path& executable) {
            "#4700: normal completion should close the owned process tree");
     expect(exited.standard_output.empty() && exited.standard_error.empty(),
            "#4700: a silent candidate should capture empty output streams");
+    const auto deliberate_127 = copperfin::platform::run_bounded_process({
+        .executable_path = executable_path,
+        .arguments = {"--exit", "127"},
+        .working_directory = root_path,
+        .environment = {},
+        .timeout_ms = 2000U,
+        .poll_interval_ms = 5U,
+        .cancellation_requested = {}});
+    expect(deliberate_127.completed() && deliberate_127.started &&
+               deliberate_127.exit_code == 127 && deliberate_127.process_tree_closed,
+           "#7302: a successfully exec'd child that deliberately exits 127 must remain distinguishable from exec failure");
+#if !defined(_WIN32)
+    test_posix_inherited_descriptor_closure(executable_path, root_path);
+    test_posix_launch_with_closed_standard_descriptors(executable_path, root_path);
+
+    const fs::path invalid_executable_path = root / "invalid-executable";
+    write_marker(invalid_executable_path, "not an executable image\n");
+    fs::permissions(
+        invalid_executable_path,
+        fs::perms::owner_read | fs::perms::owner_exec,
+        fs::perm_options::replace,
+        error);
+    const auto failed_exec = copperfin::platform::run_bounded_process({
+        .executable_path = copperfin::platform::path_to_utf8_string(invalid_executable_path),
+        .arguments = {},
+        .working_directory = root_path,
+        .environment = {},
+        .timeout_ms = 2000U,
+        .poll_interval_ms = 5U,
+        .cancellation_requested = {}});
+    expect(!error && failed_exec.status == copperfin::platform::BoundedProcessStatus::launch_failed &&
+               !failed_exec.started && failed_exec.native_error == ENOEXEC &&
+               failed_exec.process_tree_closed,
+           "#7302: the launch-error pipe must still report a failed exec after descriptor closure");
+#endif
 
     const auto emitted = copperfin::platform::run_bounded_process({
         .executable_path = executable_path,

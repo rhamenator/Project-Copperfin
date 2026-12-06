@@ -1,0 +1,1 @@
+- 2026-12-05: Prevent POSIX bounded-process launches from inheriting unrelated caller descriptors, preserve private-image launch and error reporting, and add regressions for descriptor isolation and closed standard streams.

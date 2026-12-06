@@ -56,10 +56,10 @@ enum class CurrentProcessElevation {
     const PrivateWindowsBoundedProcessRequest& request) noexcept;
 
 // POSIX counterpart: execs the image's retained descriptor directly
-// (fexecve on Linux; execve("/dev/fd/N", ...) on macOS, which lacks
-// fexecve) instead of a path, reusing the same fork/pipe/thread/waitpid
-// supervision as the plain POSIX run_bounded_process path. Windows callers
-// of this overload fail closed.
+// (fexecve on Linux; a retained, code-signed executable path on macOS,
+// which lacks fexecve) instead of an ambient caller path, reusing the same
+// fork/pipe/thread/waitpid supervision as the plain POSIX run_bounded_process
+// path. Windows callers of this overload fail closed.
 [[nodiscard]] BoundedProcessResult run_bounded_posix_private_executable(
     const PrivateExecutableImage& image,
     const PrivatePosixBoundedProcessRequest& request) noexcept;

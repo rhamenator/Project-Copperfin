@@ -15,7 +15,9 @@
 #include <atomic>
 #include <chrono>
 #include <cerrno>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <limits>
 #include <string>
@@ -36,6 +38,11 @@
 #include <csignal>
 #include <fcntl.h>
 #include <pthread.h>
+#if defined(__APPLE__)
+#include <libproc.h>
+#elif defined(__linux__)
+#include <sys/syscall.h>
+#endif
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -939,6 +946,231 @@ BoundedProcessResult run_windows(
 
 #else
 
+bool set_descriptor_close_on_exec(const int descriptor) noexcept {
+    const int flags = ::fcntl(descriptor, F_GETFD, 0);
+    return flags != -1 &&
+        ((flags & FD_CLOEXEC) != 0 ||
+         ::fcntl(descriptor, F_SETFD, flags | FD_CLOEXEC) != -1);
+}
+
+bool normalize_pipe_descriptors(int descriptors[2]) noexcept {
+    for (int index = 0; index < 2; ++index) {
+        if (descriptors[index] < 0) {
+            errno = EBADF;
+            return false;
+        }
+        if (descriptors[index] < STDERR_FILENO + 1) {
+            const int replacement = ::fcntl(
+                descriptors[index], F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
+            if (replacement == -1) {
+                return false;
+            }
+            (void)::close(descriptors[index]);
+            descriptors[index] = replacement;
+        }
+        if (!set_descriptor_close_on_exec(descriptors[index])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool create_cloexec_posix_pipe(int descriptors[2]) noexcept {
+    descriptors[0] = -1;
+    descriptors[1] = -1;
+#if defined(__linux__) && defined(SYS_pipe2)
+    if (::syscall(SYS_pipe2, descriptors, O_CLOEXEC) != 0) {
+        if (errno != ENOSYS) {
+            return false;
+        }
+        if (::pipe(descriptors) != 0) {
+            return false;
+        }
+    }
+#else
+    if (::pipe(descriptors) != 0) {
+        return false;
+    }
+#endif
+    if (normalize_pipe_descriptors(descriptors)) {
+        return true;
+    }
+    const int pipe_error = errno;
+    if (descriptors[0] >= 0) {
+        (void)::close(descriptors[0]);
+    }
+    if (descriptors[1] >= 0) {
+        (void)::close(descriptors[1]);
+    }
+    descriptors[0] = -1;
+    descriptors[1] = -1;
+    errno = pipe_error;
+    return false;
+}
+
+#if defined(__linux__)
+struct LinuxDirent64 {
+    std::uint64_t inode;
+    std::int64_t offset;
+    unsigned short record_length;
+    unsigned char type;
+    char name[1];
+};
+
+bool mark_posix_descriptors_close_on_exec_from_procfs() noexcept {
+#if !defined(SYS_getdents64)
+    errno = ENOTSUP;
+    return false;
+#else
+    const int directory = ::open(
+        "/proc/self/fd", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (directory == -1) {
+        return false;
+    }
+    std::array<char, 4096U> buffer{};
+    const std::size_t name_offset = offsetof(LinuxDirent64, name);
+    for (;;) {
+        const long bytes = ::syscall(
+            SYS_getdents64, directory, buffer.data(), buffer.size());
+        if (bytes == 0) {
+            (void)::close(directory);
+            return true;
+        }
+        if (bytes < 0) {
+            const int scan_error = errno;
+            (void)::close(directory);
+            errno = scan_error;
+            return false;
+        }
+        std::size_t offset = 0U;
+        const auto available = static_cast<std::size_t>(bytes);
+        while (offset < available) {
+            if (available - offset < name_offset + 1U) {
+                (void)::close(directory);
+                errno = EIO;
+                return false;
+            }
+            unsigned short raw_record_length = 0U;
+            std::memcpy(
+                &raw_record_length,
+                buffer.data() + offset +
+                    offsetof(LinuxDirent64, record_length),
+                sizeof(raw_record_length));
+            const std::size_t record_length = raw_record_length;
+            if (record_length < name_offset + 1U ||
+                record_length > available - offset) {
+                (void)::close(directory);
+                errno = EIO;
+                return false;
+            }
+            const char* const name =
+                buffer.data() + offset + offsetof(LinuxDirent64, name);
+            const char* name_end = name;
+            const char* record_end = buffer.data() + offset + record_length;
+            while (name_end < record_end && *name_end != '\0') {
+                ++name_end;
+            }
+            if (name_end == record_end) {
+                (void)::close(directory);
+                errno = EIO;
+                return false;
+            }
+            if (name[0] >= '0' && name[0] <= '9') {
+                int descriptor = 0;
+                for (const char* digit = name; digit < name_end; ++digit) {
+                    if (*digit < '0' || *digit > '9' ||
+                        descriptor > (std::numeric_limits<int>::max() - (*digit - '0')) / 10) {
+                        (void)::close(directory);
+                        errno = EOVERFLOW;
+                        return false;
+                    }
+                    descriptor = descriptor * 10 + (*digit - '0');
+                }
+                if (descriptor >= STDERR_FILENO + 1 && descriptor != directory &&
+                    !set_descriptor_close_on_exec(descriptor)) {
+                    const int scan_error = errno;
+                    (void)::close(directory);
+                    errno = scan_error;
+                    return false;
+                }
+            }
+            offset += record_length;
+        }
+    }
+#endif
+}
+#endif
+
+bool prepare_posix_exec_descriptor_set(
+    const int launch_error_descriptor,
+    const int private_exec_descriptor) noexcept {
+    static_cast<void>(private_exec_descriptor);
+#if defined(__linux__)
+    static_cast<void>(launch_error_descriptor);
+#if defined(SYS_close_range)
+    constexpr unsigned int close_on_exec = 1U << 2U;
+    if (::syscall(
+            SYS_close_range, static_cast<unsigned int>(STDERR_FILENO + 1),
+            std::numeric_limits<unsigned int>::max(), close_on_exec) == 0) {
+        return true;
+    }
+    if (errno != ENOSYS && errno != EINVAL && errno != EPERM && errno != EACCES) {
+        return false;
+    }
+#endif
+    return mark_posix_descriptors_close_on_exec_from_procfs();
+#elif defined(__APPLE__)
+    constexpr std::size_t descriptor_batch_size = 4096U;
+    std::array<proc_fdinfo, descriptor_batch_size> descriptors{};
+    for (std::size_t pass = 0U; pass < 65536U; ++pass) {
+        const int bytes = ::proc_pidinfo(
+            ::getpid(), PROC_PIDLISTFDS, 0U, descriptors.data(),
+            static_cast<int>(sizeof(descriptors)));
+        if (bytes <= 0 ||
+            static_cast<std::size_t>(bytes) % sizeof(proc_fdinfo) != 0U ||
+            static_cast<std::size_t>(bytes) > sizeof(descriptors)) {
+            if (bytes == 0) {
+                errno = EIO;
+            }
+            return false;
+        }
+        const std::size_t count =
+            static_cast<std::size_t>(bytes) / sizeof(proc_fdinfo);
+        bool closed_any = false;
+        for (std::size_t index = 0U; index < count; ++index) {
+            const int descriptor = descriptors[index].proc_fd;
+            if (descriptor <= STDERR_FILENO) {
+                continue;
+            }
+            if (descriptor == launch_error_descriptor ||
+                descriptor == private_exec_descriptor) {
+                if (!set_descriptor_close_on_exec(descriptor)) {
+                    return false;
+                }
+                continue;
+            }
+            if (::close(descriptor) != 0) {
+                return false;
+            }
+            closed_any = true;
+        }
+        if (static_cast<std::size_t>(bytes) < sizeof(descriptors)) {
+            return true;
+        }
+        if (!closed_any) {
+            errno = EOVERFLOW;
+            return false;
+        }
+    }
+    errno = EOVERFLOW;
+    return false;
+#else
+    static_cast<void>(launch_error_descriptor);
+    errno = ENOTSUP;
+    return false;
+#endif
+}
+
 bool write_child_error(const int descriptor, const int child_error) {
     const auto* bytes = reinterpret_cast<const std::uint8_t*>(&child_error);
     std::size_t written = 0U;
@@ -965,14 +1197,12 @@ void terminate_process_group(const pid_t process_id) {
 }
 
 bool create_posix_capture_pipe(int descriptors[2]) {
-    if (::pipe(descriptors) != 0) {
+    if (!create_cloexec_posix_pipe(descriptors)) {
         return false;
     }
     const int read_flags = ::fcntl(descriptors[0], F_GETFL, 0);
-    const int write_flags = ::fcntl(descriptors[1], F_GETFD, 0);
-    if (read_flags == -1 || write_flags == -1 ||
-        ::fcntl(descriptors[0], F_SETFL, read_flags | O_NONBLOCK) == -1 ||
-        ::fcntl(descriptors[1], F_SETFD, write_flags | FD_CLOEXEC) == -1) {
+    if (read_flags == -1 ||
+        ::fcntl(descriptors[0], F_SETFL, read_flags | O_NONBLOCK) == -1) {
         const int pipe_error = errno;
         (void)::close(descriptors[0]);
         (void)::close(descriptors[1]);
@@ -985,24 +1215,15 @@ bool create_posix_capture_pipe(int descriptors[2]) {
 }
 
 bool create_posix_input_pipe(int descriptors[2]) {
-    if (::pipe(descriptors) != 0) {
+    if (!create_cloexec_posix_pipe(descriptors)) {
         return false;
     }
-    const int read_descriptor_flags = ::fcntl(descriptors[0], F_GETFD, 0);
     const int write_status_flags = ::fcntl(descriptors[1], F_GETFL, 0);
-    const int write_descriptor_flags = ::fcntl(descriptors[1], F_GETFD, 0);
     bool configured =
-        read_descriptor_flags != -1 && write_status_flags != -1 &&
-        write_descriptor_flags != -1 &&
-        ::fcntl(
-            descriptors[0], F_SETFD,
-            read_descriptor_flags | FD_CLOEXEC) != -1 &&
+        write_status_flags != -1 &&
         ::fcntl(
             descriptors[1], F_SETFL,
-            write_status_flags | O_NONBLOCK) != -1 &&
-        ::fcntl(
-            descriptors[1], F_SETFD,
-            write_descriptor_flags | FD_CLOEXEC) != -1;
+            write_status_flags | O_NONBLOCK) != -1;
 #if defined(__APPLE__)
     if (configured) {
         configured = ::fcntl(descriptors[1], F_SETNOSIGPIPE, 1) != -1;
@@ -1156,22 +1377,15 @@ BoundedProcessResult run_posix(
     void* exec_override_context = nullptr,
     void (*launch_committed)(void*) noexcept = nullptr,
     void* launch_committed_context = nullptr,
-    int chdir_descriptor = -1) {
+    int chdir_descriptor = -1,
+    int private_exec_descriptor = -1) {
     BoundedProcessResult result;
     const auto started_at = Clock::now();
     int launch_pipe[2]{-1, -1};
-    if (::pipe(launch_pipe) != 0) {
+    if (!create_cloexec_posix_pipe(launch_pipe)) {
         result.status = BoundedProcessStatus::launch_failed;
         result.error_code = "polyglot.process.launch_pipe_failed";
         result.native_error = errno;
-        return result;
-    }
-    if (::fcntl(launch_pipe[1], F_SETFD, FD_CLOEXEC) == -1) {
-        result.status = BoundedProcessStatus::launch_failed;
-        result.error_code = "polyglot.process.launch_pipe_failed";
-        result.native_error = errno;
-        (void)::close(launch_pipe[0]);
-        (void)::close(launch_pipe[1]);
         return result;
     }
     int stdout_pipe[2]{-1, -1};
@@ -1266,13 +1480,13 @@ BoundedProcessResult run_posix(
         (void)::close(stdout_pipe[0]);
         (void)::close(stderr_pipe[0]);
         (void)::close(stdin_pipe[1]);
-        if (::dup2(stdin_pipe[0], STDIN_FILENO) == -1 ||
-            ::dup2(stdout_pipe[1], STDOUT_FILENO) == -1 ||
-            ::dup2(stderr_pipe[1], STDERR_FILENO) == -1 ||
-            ::setpgid(0, 0) != 0 ||
+        if (::setpgid(0, 0) != 0 ||
             (chdir_descriptor >= 0
                  ? ::fchdir(chdir_descriptor) != 0
-                 : ::chdir(request.working_directory.c_str()) != 0)) {
+                 : ::chdir(request.working_directory.c_str()) != 0) ||
+            ::dup2(stdin_pipe[0], STDIN_FILENO) == -1 ||
+            ::dup2(stdout_pipe[1], STDOUT_FILENO) == -1 ||
+            ::dup2(stderr_pipe[1], STDERR_FILENO) == -1) {
             const int child_error = errno;
             (void)write_child_error(launch_pipe[1], child_error);
             _exit(127);
@@ -1280,6 +1494,12 @@ BoundedProcessResult run_posix(
         (void)::close(stdin_pipe[0]);
         (void)::close(stdout_pipe[1]);
         (void)::close(stderr_pipe[1]);
+        if (!prepare_posix_exec_descriptor_set(
+                launch_pipe[1], private_exec_descriptor)) {
+            const int child_error = errno;
+            (void)write_child_error(launch_pipe[1], child_error);
+            _exit(127);
+        }
         if (exec_override != nullptr) {
             // Delegates the actual exec to the caller-supplied override
             // (posix_private_exec_override() for the private-executable-
@@ -1659,6 +1879,7 @@ BoundedProcessResult run_bounded_posix_private_executable(
 #if !defined(_WIN32)
         const int descriptor = image.posix_descriptor();
         if (descriptor < 0 || !image.valid() ||
+            descriptor < STDERR_FILENO + 1 ||
             request.working_directory_descriptor < 0 ||
             request.arguments.empty() ||
             request.working_directory.empty() ||
@@ -1705,7 +1926,7 @@ BoundedProcessResult run_bounded_posix_private_executable(
             posix_private_exec_override,
             const_cast<void*>(static_cast<const void*>(&image)),
             request.launch_committed, request.launch_committed_context,
-            request.working_directory_descriptor);
+            request.working_directory_descriptor, descriptor);
 #else
         static_cast<void>(image);
         static_cast<void>(request);

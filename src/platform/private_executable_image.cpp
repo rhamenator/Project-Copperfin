@@ -883,7 +883,12 @@ bool PrivateExecutableImage::posix_exec_in_child(
     // forks for other purposes); clearing it here is safe precisely
     // because this forked child never execs or forks anything else
     // before this exact call.
-    (void)::fcntl(impl_->descriptor, F_SETFD, 0);
+    const int descriptor_flags = ::fcntl(impl_->descriptor, F_GETFD, 0);
+    if (descriptor_flags == -1 ||
+        ::fcntl(impl_->descriptor, F_SETFD,
+                descriptor_flags & ~FD_CLOEXEC) == -1) {
+        return false;
+    }
     ::fexecve(impl_->descriptor, argv, environment);
     return false;
 #endif
@@ -1185,10 +1190,17 @@ materialize_private_executable_image_in_verified_parent(
             result.failure = PrivateExecutableImageFailure::verification_failed;
             return result;
         }
+        OwnedDescriptor exec_image_descriptor(::fcntl(
+            readonly_image_descriptor_owner.get(), F_DUPFD_CLOEXEC,
+            STDERR_FILENO + 1));
+        if (exec_image_descriptor.get() < 0) {
+            result.failure = PrivateExecutableImageFailure::verification_failed;
+            return result;
+        }
         // `size` from here on is the file's exact byte count after
         // signing, not bytes.size() -- see Impl's doc comment.
         auto impl = std::make_unique<PrivateExecutableImage::Impl>(
-            readonly_image_descriptor_owner.release(),
+            exec_image_descriptor.release(),
             static_cast<std::size_t>(signed_status.st_size), real_path);
         ::close(image_descriptor.release());
 #else
@@ -1239,8 +1251,15 @@ materialize_private_executable_image_in_verified_parent(
             result.failure = PrivateExecutableImageFailure::verification_failed;
             return result;
         }
+        OwnedDescriptor exec_image_descriptor(::fcntl(
+            readonly_image_descriptor_owner.get(), F_DUPFD_CLOEXEC,
+            STDERR_FILENO + 1));
+        if (exec_image_descriptor.get() < 0) {
+            result.failure = PrivateExecutableImageFailure::verification_failed;
+            return result;
+        }
         auto impl = std::make_unique<PrivateExecutableImage::Impl>(
-            readonly_image_descriptor_owner.release(), bytes.size());
+            exec_image_descriptor.release(), bytes.size());
         ::close(image_descriptor.release());
 #endif
 #endif
