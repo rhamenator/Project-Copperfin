@@ -40,16 +40,22 @@ was still running native CTest when last checked; it is unrelated to this
 branch. The July 23 zombie CI records and their current-head replacement check
 are documented at `/mnt/build-artifacts/copperfin/evidence/stale-july23-ci-20261206/decision.txt`.
 
-NEXT: final diff review, signed+DCO commit, push and open a bounded PR; run the
-exact-head Codex review and hosted checks, resolve conversations, and merge
-only after the required owner safety sign-off is recorded for catastrophic
-`HZ-data-corruption-01`. #6094 remains open because record-length consistency,
-cross-type overlap cases, memo/index sidecar preservation, and broader mutation
-path qualification remain outside this slice. After merge, synchronize main
-and remove only this slice's worktree/build, preserving retained evidence.
-Measured focused test time was 1.42s; contract batch took 281.10s. Latest
-resource snapshot showed available RAM ~52 GiB, swap use 752 KiB, and I/O PSI
-near zero.
+PR #7384 is open from this branch; the implementation commit is
+`0c373deef44f55cf8ffc2d90709b93f4bcd7c099`. The PR is on its exact-head
+hosted checks; the review queue was empty because only the owner account is an
+available GitHub collaborator, so an authorized local Codex adversarial review
+is underway. Recheck both checks and review at the final PR head before merge.
+The hosted Windows Deep Validation run at main `8f7d2a...` is separate.
+
+NEXT: complete exact-head review and green hosted checks; provide the owner the
+exact evidence and obtain the required repository-owner safety sign-off for
+catastrophic `HZ-data-corruption-01` before merging. Keep #6094 open because
+record-length consistency, cross-type overlap cases, memo/index sidecar
+preservation, and broader mutation-path qualification remain. After merge,
+synchronize main and remove only this slice's worktree/build, preserving
+retained evidence. Focused tests passed in 1.42s; contracts took 281.10s.
+Latest resource snapshot: ~52 GiB available RAM, 752 KiB swap use, I/O PSI near
+zero.
 ## Superseded handoff snapshot
 
 The continuation snapshot immediately before this section was stale: it described #7381 as open, though it merged as noted above. Its historical issue and PR details are retained in Git history; verify live GitHub state before reusing any old record.
