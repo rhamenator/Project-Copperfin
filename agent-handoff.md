@@ -14,33 +14,26 @@ cross-type overlap cases, sidecar preservation, and broader mutation-path
 qualification. Requirement `RQ-CF-DBF-FIELD-OVERLAP-001`; hazard
 `HZ-data-corruption-01`.
 
-Current remote PR head before the latest review fixes:
-`44bba09798e739ec4d61b16193932dac89ffcb23`. At that head, the previously
-reported inspector all-violations finding was corrected. Fresh local Codex reviews then found additional issues: targeted REPLACE
-needed to return a localized failure directly after detecting a missing header
-terminator, the malformed-header regression incorrectly required English
-text under inherited locales, and the test could not itself distinguish a
-whole-file fallback that returned the same error. The first two are fixed in
-the working tree. The regression now checks the localized result and byte
-preservation for REPLACE and ZAP; the traceability record explicitly cites
-source inspection showing that the targeted function returns a failed result
-rather than `std::nullopt` before the public wrapper fallback. Focused DBF CTests
-pass 3/3; the null-hardening test passes with `COPPERFIN_LOCALE=es-419` and
-`pt-BR`; the safety traceability contract passes 1/1. Evidence is under
-`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/`, including
-`review-fix-second-focused-ctest.log`, `review-fix-second-es419-ctest.log`,
-`review-fix-second-ptbr-ctest.log`, and
-`review-fix-second-safety-traceability-ctest.log`.
+At exact head `1e04fb77739c6bb0cc1dda4e350d56b0dcb53ff0`, focused DBF tests and
+all nine issue-intake, locale, sign-off, changelog, isolation, and safety
+contracts passed. Local Codex adversarial review found no actionable findings;
+the Copilot review conversation was replied to with exact-head evidence and
+resolved. That head's fresh hosted checks were still running; the DCO check
+had passed. The final follow-up also corrects the test's evidence claim by
+recording source inspection that targeted REPLACE returns a failed
+`DbfWriteResult` before the public wrapper's full-file fallback. Focused,
+locale, and contract logs remain under
+`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/`, particularly
+`review-fix-third-focused-ctest.log`, `review-fix-third-locales-ctest.log`,
+and `review-fix-third-contracts-ctest.log`.
 
-NEXT: rerun applicable issue-intake, sign-off, changelog, locale, isolation,
-and safety-traceability contracts after the documentation edits; commit with
-GPG signature and DCO; push and record the new exact head. Obtain another
-read-only Codex review at that exact head, respond to and resolve both existing
-review conversations only after the fixes are verified, and require fresh
-hosted checks. Reply to and resolve the existing Copilot review conversation
-only after the all-findings correction is verified on the new head. The
-`HZ-data-corruption-01` owner exact-change sign-off remains required before
-merge; do not claim it or merge without it. Keep #6094 open.
+The handoff is being refreshed in a documentation-only commit. After it is
+pushed, derive the exact current PR head from live GitHub, obtain a fresh
+read-only Codex review of that head, and require its hosted checks to pass.
+The repository-owner exact-change safety sign-off for `HZ-data-corruption-01`
+remains required before merge; do not claim it or merge without it. Keep #6094
+open. The July 23 zombie CI records and their current-head replacement check
+are documented at `/mnt/build-artifacts/copperfin/evidence/stale-july23-ci-20261206/decision.txt`.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
