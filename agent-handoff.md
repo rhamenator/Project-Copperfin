@@ -84,12 +84,14 @@ passes. The full
 machine-readable run record are under
 `/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`.
 
-Current next actions: commit the regression and schema-presence fix with DCO
-sign-off, push, update the PR summary and reply to Codex finding
-`4818794895`, then request a fresh exact-head review. Do not resolve that thread
-or merge until the new review and required hosted checks are clean. Current
-remote branch head before this follow-up is
-`fbcc0c36d3cd40eb422200eed59ea246aa57e7ae`.
+The regression and schema-presence fix were committed with GPG signature and
+DCO sign-off as `8bcc70eec4801b8521839a8d8e9d1d3eff3b497f` and pushed to the PR
+branch. The PR summary now describes the mixed-schema regression. Replied to
+Codex finding `4818794895` at `4818849817` with the exact fix and evidence, then
+requested a fresh Codex review through comment `7464936789`. Next action is to
+check CI and review against the latest exact head; keep the finding unresolved
+until the fresh review confirms the correction, and do not merge until every
+required check and review gate is clean.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
