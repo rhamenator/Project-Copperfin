@@ -19,6 +19,49 @@ struct DbfFieldLayoutOverlap {
     std::uint64_t end_byte_exclusive = 0U;
 };
 
+enum class DbfFieldBoundsViolationKind {
+    zero_width,
+    outside_record
+};
+
+struct DbfFieldBoundsViolation {
+    std::size_t field_index = 0U;
+    std::uint64_t first_byte = 0U;
+    std::uint64_t end_byte_exclusive = 0U;
+    DbfFieldBoundsViolationKind kind = DbfFieldBoundsViolationKind::outside_record;
+};
+
+// A DBF descriptor must claim at least one byte and its complete range must
+// fit inside the declared record. Widen before adding so malformed offsets
+// cannot wrap around the descriptor's storage type.
+template <typename FieldDescriptor>
+std::optional<DbfFieldBoundsViolation> find_dbf_field_bounds_violation(
+    const std::vector<FieldDescriptor>& fields,
+    std::uint64_t record_length) {
+    for (std::size_t index = 0U; index < fields.size(); ++index) {
+        const std::uint64_t first_byte = fields[index].offset;
+        const std::uint64_t length = fields[index].length;
+        const std::uint64_t end_byte_exclusive = first_byte + length;
+        if (length == 0U) {
+            return DbfFieldBoundsViolation{
+                .field_index = index,
+                .first_byte = first_byte,
+                .end_byte_exclusive = end_byte_exclusive,
+                .kind = DbfFieldBoundsViolationKind::zero_width
+            };
+        }
+        if (first_byte > record_length || length > record_length - first_byte) {
+            return DbfFieldBoundsViolation{
+                .field_index = index,
+                .first_byte = first_byte,
+                .end_byte_exclusive = end_byte_exclusive,
+                .kind = DbfFieldBoundsViolationKind::outside_record
+            };
+        }
+    }
+    return std::nullopt;
+}
+
 // A descriptor at offset zero claims the record's deletion marker. Keep this
 // check beside the overlap calculation so parsing, inspection, and mutation
 // admission can share the same structural rule.

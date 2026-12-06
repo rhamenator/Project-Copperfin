@@ -2,36 +2,57 @@
 
 ## Current continuation — 2026-12-06
 
-Latest completed slice: owner-authored, agent-approved #7302 / PR #7382 merged
-at `b6815eeeb6a0e05af4ba282f9a638dc8de9adf4d` from exact head
-`6af3e1edc6c361b3a009ce9b756c6a33266e0460`. Hosted checks passed, Codex
-review was clean on that exact head, both review conversations were resolved,
-and local `main` synchronized to `origin/main`. Focused evidence is under
-`/mnt/build-artifacts/copperfin/evidence/issue-7302-posix-descriptor-isolation/review-fix-20261206/`.
-Do not resume #7302.
+Latest merged slice: PR #7381's ordinary DBF overlap/deletion-marker checks
+are on `origin/main` at `8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`.
+The previous handoff incorrectly described #7381 as open and in conflict; that
+state was stale. A correction on #6094 records that the merged slice covered
+offset-5/containment/identical-offset overlaps, deletion-marker aliasing, both
+parsers, and eight mutation shapes, but did not complete its acceptance
+criteria.
 
-Active bounded slice: owner-authored, open, `agent-approved` #6094 / PR #7381,
-field offset zero aliasing the DBF deletion marker. The original PR head
-`e0de3017d089a8d0f9f8f72d96a586c343a0893c` had all hosted checks pass, a clean
-exact-head Codex review, and no review threads. GitHub reports it is not
-mergeable because `main` advanced; the dedicated worktree
-`/home/rich/.codex/worktrees/reconcile-dbf-field-6094/Project-Copperfin` is
-merging the PR branch with `origin/main` at
-`b6815eeeb6a0e05af4ba282f9a638dc8de9adf4d`. The only merge conflict is this
-handoff. Resolve it without discarding the current merge history, then make a
-signed+DCO update, push to `fix/dbf-field-structure-6094`, request fresh exact-
-head Codex review, and require fresh hosted checks before merging. The old-head
-review and checks do not qualify the updated head.
+Active bounded follow-up under owner-authored, open, `agent-approved` #6094:
+reject ordinary DBF fields with zero width or ranges outside the declared
+record, consistently in full/fields-only parsing, inspection, and mutation
+preflight; prove rejected mutations preserve DBF bytes. Do not claim #6094
+complete: record-length consistency, cross-type overlap cases, sidecar
+preservation, and broader mutation-path qualification remain outside this
+slice. Requirement `RQ-CF-DBF-FIELD-OVERLAP-001`; hazard `HZ-data-corruption-01`.
 
-This slice rejects ordinary fields whose offset aliases byte 0; it does not
-complete #6094. Keep #6094 open for zero-width/out-of-record fields,
-descriptor/record-length consistency, type-mix cases, sidecar preservation,
-and broader mutation-path qualification. Do not broaden this PR or claim the
-parent issue complete.
+Dedicated worktree `/home/rich/.codex/worktrees/dbf-field-bounds-6094/Project-Copperfin`
+is on `codex/dbf-field-bounds-6094`, based on `origin/main`
+`8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`. The implementation and
+regressions are present but not committed. Frozen pre-fix failure is retained
+at `/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/baseline-ctest.log`;
+it fails 71 assertions in the new cases. Post-fix Release Ninja build succeeds.
+Focused CTests `test_dbf_null_hardening`, `test_dbf_table`, and `test_vfp_assets`
+pass 3/3; intake, sign-off, changelog, native-isolation, and safety-traceability
+contracts pass 6/6 (the safety traceability contract took 275.46 seconds).
+Locale review, locale catalog install, locale review negative/gate fixtures,
+and changelog contracts pass 6/6. Exact logs are under
+`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/`. An official
+locale-ledger refresh initially caused formatting-only churn; it was reverted
+and the three locale ledgers now contain only the needed per-key hash/status
+updates. Review status is current and existing independent review records are
+preserved. `git diff --check` is clean.
 
-The prior recent PR #7380 merge is `c9a5774db51edf3ae99f3bbd26d18833be3e2eb3`.
-The older detailed entries below are historical; verify live issue/PR state
-before treating any as active work.
+The current-main Windows Deep Validation run `47651885404` at SHA `8f7d2a...`
+was still running native CTest when last checked; it is unrelated to this
+branch. The July 23 zombie CI records and their current-head replacement check
+are documented at `/mnt/build-artifacts/copperfin/evidence/stale-july23-ci-20261206/decision.txt`.
+
+NEXT: final diff review, signed+DCO commit, push and open a bounded PR; run the
+exact-head Codex review and hosted checks, resolve conversations, and merge
+only after the required owner safety sign-off is recorded for catastrophic
+`HZ-data-corruption-01`. #6094 remains open because record-length consistency,
+cross-type overlap cases, memo/index sidecar preservation, and broader mutation
+path qualification remain outside this slice. After merge, synchronize main
+and remove only this slice's worktree/build, preserving retained evidence.
+Measured focused test time was 1.42s; contract batch took 281.10s. Latest
+resource snapshot showed available RAM ~52 GiB, swap use 752 KiB, and I/O PSI
+near zero.
+## Superseded handoff snapshot
+
+The continuation snapshot immediately before this section was stale: it described #7381 as open, though it merged as noted above. Its historical issue and PR details are retained in Git history; verify live GitHub state before reusing any old record.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 

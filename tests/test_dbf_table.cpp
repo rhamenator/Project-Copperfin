@@ -3200,8 +3200,9 @@ void test_dbf_record_width_mismatch_field_sum_is_rejected() {
     const auto append_result = copperfin::vfp::append_blank_record_to_file(table_path.string());
     expect(!append_result.ok,
            "GAP-02: append should reject mismatched record-width/field-layout tables");
-    expect(append_result.error == "Table field layout exceeds the record size.",
-           "GAP-02: mismatch rejection should report the expected layout error");
+    expect(append_result.error.find("NAME") != std::string::npos &&
+               append_result.error.find("1..10") != std::string::npos,
+           "GAP-02: mismatch rejection should identify the out-of-record field and byte range");
 
     fs::remove_all(temp_dir, ignored);
 }
@@ -3221,11 +3222,11 @@ void test_memo_sidecar_version_mismatch_is_diagnosed() {
     const fs::path table_path = temp_dir / "memo_mismatch.scx";
     const fs::path memo_path = temp_dir / "memo_mismatch.sct";
 
-    std::vector<std::uint8_t> table_bytes(97U + 5U + 1U, 0U);
+    std::vector<std::uint8_t> table_bytes(97U + 14U + 1U, 0U);
     table_bytes[0] = 0x30U;
     write_le_u32(table_bytes, 4U, 1U);
     write_le_u16(table_bytes, 8U, 97U);
-    write_le_u16(table_bytes, 10U, 5U);
+    write_le_u16(table_bytes, 10U, 14U);
     write_field_descriptor(table_bytes, 32U, "OBJNAME", 'M', 1U, 4U);
     write_field_descriptor(table_bytes, 64U, "OBJTYPE", 'C', 5U, 1U);
     table_bytes[96U] = 0x0DU;
@@ -3274,11 +3275,11 @@ void test_memo_sidecar_zero_block_size_fails_closed() {
     const fs::path table_path = temp_dir / "memo_zero_block_size.scx";
     const fs::path memo_path = temp_dir / "memo_zero_block_size.sct";
 
-    std::vector<std::uint8_t> table_bytes(97U + 5U + 1U, 0U);
+    std::vector<std::uint8_t> table_bytes(97U + 14U + 1U, 0U);
     table_bytes[0] = 0x30U;
     write_le_u32(table_bytes, 4U, 1U);
     write_le_u16(table_bytes, 8U, 97U);
-    write_le_u16(table_bytes, 10U, 5U);
+    write_le_u16(table_bytes, 10U, 14U);
     write_field_descriptor(table_bytes, 32U, "OBJNAME", 'M', 1U, 4U);
     write_field_descriptor(table_bytes, 64U, "OBJTYPE", 'C', 5U, 1U);
     table_bytes[96U] = 0x0DU;
@@ -3333,6 +3334,8 @@ void test_dbf_table_locale_catalog_parity() {
         "Vfp.DbfTable.Error.EightByteFieldWidthInvalid",
         "Vfp.DbfTable.Error.FieldLengthRequired",
         "Vfp.DbfTable.Error.FieldNameRequired",
+        "Vfp.DbfTable.Error.FieldOutsideRecord",
+        "Vfp.DbfTable.Error.FieldWidthZero",
         "Vfp.DbfTable.Error.FreeTableFieldNameTooLong",
         "Vfp.DbfTable.Error.HeaderLengthExceedsFile",
         "Vfp.DbfTable.Error.IntegerFieldWidthInvalid",

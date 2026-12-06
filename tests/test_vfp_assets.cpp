@@ -3476,6 +3476,7 @@ void test_vfp_locale_catalog_parity() {
         "Vfp.AssetInspector.Validation.DbfFieldCountZero",
         "Vfp.AssetInspector.Validation.DbfFieldLayoutOverflow",
         "Vfp.AssetInspector.Validation.DbfFieldLayoutOverlap",
+        "Vfp.AssetInspector.Validation.DbfFieldWidthZero",
         "Vfp.AssetInspector.Validation.DbfFieldNameBlank",
         "Vfp.AssetInspector.Validation.DbfFieldNameDuplicate",
         "Vfp.AssetInspector.Validation.DbfFieldNameInvalid",

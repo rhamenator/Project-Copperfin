@@ -549,6 +549,24 @@ std::optional<std::string> field_layout_deletion_marker_error(
         {{"fieldName", safe_dbf_field_name(field.name)}});
 }
 
+template <typename FieldDescriptor>
+std::optional<std::string> field_layout_bounds_error(
+    const std::vector<FieldDescriptor>& fields,
+    std::uint64_t record_length) {
+    const auto violation = detail::find_dbf_field_bounds_violation(fields, record_length);
+    if (!violation.has_value()) {
+        return std::nullopt;
+    }
+    const FieldDescriptor& field = fields[violation->field_index];
+    const localization::PlaceholderMap placeholders{
+        {"fieldName", safe_dbf_field_name(field.name)},
+        {"byteRange", dbf_record_byte_range(violation->first_byte, violation->end_byte_exclusive)}};
+    if (violation->kind == detail::DbfFieldBoundsViolationKind::zero_width) {
+        return dbf_table_text("Vfp.DbfTable.Error.FieldWidthZero", placeholders);
+    }
+    return dbf_table_text("Vfp.DbfTable.Error.FieldOutsideRecord", placeholders);
+}
+
 // Keep the hidden bitmap's byte ownership unambiguous anywhere a VFP table
 // crosses a read or write boundary. The parser and raw mutation paths use
 // different descriptor types, so this shared structural check is templated
@@ -989,6 +1007,10 @@ std::optional<std::string> table_mutation_preflight_error(
             bitmap_error.has_value()) {
             return bitmap_error;
         }
+    }
+    if (const auto bounds_error = field_layout_bounds_error(fields, header.record_length);
+        bounds_error.has_value()) {
+        return bounds_error;
     }
     if (const auto layout_error = field_layout_deletion_marker_error(fields);
         layout_error.has_value()) {
@@ -2265,18 +2287,6 @@ FieldDescriptorParseResult parse_dbf_field_descriptor_block(
         field.nullable = layout.descriptor_size == 32U && flags_offset < bytes.size() &&
             flags_offset < field_offset + layout.descriptor_size &&
             (bytes[flags_offset] & dbf_field_flag_nullable) != 0U;
-        const DbfFormatFamily strict_layout_family = header.format_family();
-        const bool is_strict_legacy_family =
-            strict_layout_family == DbfFormatFamily::dbase ||
-            strict_layout_family == DbfFormatFamily::foxbase ||
-            strict_layout_family == DbfFormatFamily::foxpro;
-        if (is_strict_legacy_family &&
-            (field.length == 0U || field.offset == 0U ||
-             field.offset >= header.record_length ||
-             field.length > header.record_length - field.offset)) {
-            result.error = dbf_table_text("Vfp.DbfTable.Error.RecordLayoutExceedsSize");
-            return result;
-        }
         next_physical_field_offset += field.length;
         result.fields.push_back(std::move(field));
         field_offset += layout.descriptor_size;
@@ -2333,6 +2343,11 @@ FieldDescriptorParseResult parse_dbf_field_descriptor_block(
                 return result;
             }
         }
+    }
+    if (const auto bounds_error = field_layout_bounds_error(result.fields, header.record_length);
+        bounds_error.has_value()) {
+        result.error = *bounds_error;
+        return result;
     }
     if (const auto layout_error = field_layout_deletion_marker_error(result.fields);
         layout_error.has_value()) {

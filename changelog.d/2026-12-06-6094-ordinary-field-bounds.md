@@ -1,0 +1,1 @@
+- 2026-12-06: Reject zero-width and out-of-record DBF field descriptors consistently during parsing, inspection, and mutation preflight, preserving table bytes when mutation is refused.

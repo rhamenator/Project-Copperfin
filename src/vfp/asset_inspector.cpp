@@ -330,6 +330,23 @@ std::string read_ascii_name(const std::vector<std::uint8_t>& bytes, std::size_t 
     return value;
 }
 
+std::string safe_inspector_field_name(std::string name) {
+    for (char& character : name) {
+        const unsigned char byte = static_cast<unsigned char>(character);
+        if (byte < 0x20U || byte > 0x7EU) {
+            character = '?';
+        }
+    }
+    return name;
+}
+
+std::string inspector_record_byte_range(std::uint64_t first_byte, std::uint64_t end_byte_exclusive) {
+    if (end_byte_exclusive <= first_byte) {
+        return std::to_string(first_byte) + ".." + std::to_string(first_byte);
+    }
+    return std::to_string(first_byte) + ".." + std::to_string(end_byte_exclusive - 1U);
+}
+
 struct RawFieldDescriptor {
     std::string name;
     char type = '\0';
@@ -795,6 +812,22 @@ void validate_dbf_field_descriptors(
 
     std::uint32_t computed_record_length = 1U;
     const auto deletion_marker_fields = detail::find_dbf_fields_claiming_deletion_marker(fields);
+    if (const auto violation = detail::find_dbf_field_bounds_violation(fields, header.record_length);
+        violation.has_value()) {
+        const RawFieldDescriptor& field = fields[violation->field_index];
+        const bool zero_width = violation->kind == detail::DbfFieldBoundsViolationKind::zero_width;
+        append_validation_issue(
+            result,
+            AssetValidationSeverity::error,
+            zero_width ? "dbf.field_length_invalid" : "dbf.field_layout_overflow",
+            path,
+            asset_inspector_text(
+                zero_width
+                    ? "Vfp.AssetInspector.Validation.DbfFieldWidthZero"
+                    : "Vfp.AssetInspector.Validation.DbfFieldLayoutOverflow",
+                {{"fieldName", safe_inspector_field_name(field.name)},
+                 {"byteRange", inspector_record_byte_range(violation->first_byte, violation->end_byte_exclusive)}}));
+    }
     for (std::size_t field_index = 0U; field_index < fields.size(); ++field_index) {
         const RawFieldDescriptor& field = fields[field_index];
         const std::string trimmed_name = field.name;
@@ -837,16 +870,6 @@ void validate_dbf_field_descriptors(
                 "dbf.field_offset_invalid",
                 path,
                 asset_inspector_text("Vfp.AssetInspector.Validation.DbfFieldOffsetInvalid"));
-        }
-
-        const std::uint32_t field_end = field.offset + static_cast<std::uint32_t>(field.length);
-        if (field_end > header.record_length) {
-            append_validation_issue(
-                result,
-                AssetValidationSeverity::error,
-                "dbf.field_layout_overflow",
-                path,
-                asset_inspector_text("Vfp.AssetInspector.Validation.DbfFieldLayoutOverflow"));
         }
 
         computed_record_length += static_cast<std::uint32_t>(field.length);
