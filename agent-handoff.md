@@ -2,38 +2,27 @@
 
 ## Current continuation — 2026-12-06
 
-Latest merged slice: PR #7381 is on `origin/main` at
-`8f7d2a3640d4991b05fb4cc0abb35acea98f88a1`. Its overlap/deletion-marker
-coverage is partial progress for #6094, not completion.
+Latest merged slice: PR #7386 merged at `a4ed67dfa44b1e2aacde709298345bb2f2884af8`
+after 39 hosted checks and exact-head review passed; issue #7350 closed. Audit-chain
+verification now rejects POSIX nonregular paths promptly and streams admitted
+regular logs from the checked descriptor. PR #7384 previously merged at
+`09ac0bd417165170f2e80d9b8fc745974236b70b`. It adds zero-width and
+out-of-record DBF field rejection; issue #6094 remains open for other cases.
 
-Active bounded slice: owner-authored, open, `agent-approved` #6094. PR #7384
-(`codex/dbf-field-bounds-6094`) adds zero-width and out-of-record checks across
-parsing, inspection, and mutation preflight, with rejected-mutation byte
-preservation. Keep the issue open for descriptor/record-length consistency,
-cross-type overlap cases, sidecar preservation, and broader mutation-path
-qualification. Requirement `RQ-CF-DBF-FIELD-OVERLAP-001`; hazard
-`HZ-data-corruption-01`.
-
-At exact head `1e04fb77739c6bb0cc1dda4e350d56b0dcb53ff0`, focused DBF tests and
-all nine issue-intake, locale, sign-off, changelog, isolation, and safety
-contracts passed. Local Codex adversarial review found no actionable findings;
-the Copilot review conversation was replied to with exact-head evidence and
-resolved. That head's fresh hosted checks were still running; the DCO check
-had passed. The final follow-up also corrects the test's evidence claim by
-recording source inspection that targeted REPLACE returns a failed
-`DbfWriteResult` before the public wrapper's full-file fallback. Focused,
-locale, and contract logs remain under
-`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/`, particularly
-`review-fix-third-focused-ctest.log`, `review-fix-third-locales-ctest.log`,
-and `review-fix-third-contracts-ctest.log`.
-
-The handoff is being refreshed in a documentation-only commit. After it is
-pushed, derive the exact current PR head from live GitHub, obtain a fresh
-read-only Codex review of that head, and require its hosted checks to pass.
-The repository-owner exact-change safety sign-off for `HZ-data-corruption-01`
-remains required before merge; do not claim it or merge without it. Keep #6094
-open. The July 23 zombie CI records and their current-head replacement check
-are documented at `/mnt/build-artifacts/copperfin/evidence/stale-july23-ci-20261206/decision.txt`.
+Active owner-directed policy slice: PR #7385 makes an authenticated repository
+owner's structured comment the complete high-risk bot-work review record when
+all implementation was bot-generated. The owner must personally review the
+exact diff and evidence; this is owner self-review, not independent review.
+Owner-authored code or uncertain bot-only provenance still requires a second
+qualified human. The validator preserves exact issue-body hash binding,
+completed verification, and mixed-schema rejection. The full safety-traceability
+workflow contract passed after the issue-form `_No response_` and mixed-schema
+corrections. Evidence is retained under
+`/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`.
+PR #7385 now includes both merged slices and their distinct traceability rows.
+Recheck the new exact head, hosted checks, and automated review. Its merge remains
+held for the applicable owner safety-review decision; technical review does not
+constitute the owner's personal sign-off.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 

@@ -281,11 +281,15 @@ function(assert_high_independent_review_fixture)
 endfunction()
 
 function(assert_high_owner_bot_work_review_fixture)
+    set(fixture_name safety_traceability_high_owner_bot_review_issues.json)
+    if(ARGC GREATER 0)
+        set(fixture_name "${ARGV0}")
+    endif()
     set(report "${CMAKE_CURRENT_BINARY_DIR}/safety-traceability-high-owner-bot-review-report.json")
     execute_process(
         COMMAND "${POWERSHELL_EXECUTABLE}" -NoLogo -NoProfile -NonInteractive -File
             "${SOURCE_DIR}/scripts/validate-safety-traceability.ps1"
-            -IssueJsonPath "${SOURCE_DIR}/tests/fixtures/safety_traceability_high_owner_bot_review_issues.json"
+            -IssueJsonPath "${SOURCE_DIR}/tests/fixtures/${fixture_name}"
             -ReportPath "${report}"
         RESULT_VARIABLE result
         OUTPUT_VARIABLE standard_output
@@ -309,6 +313,13 @@ function(assert_high_owner_bot_work_review_rejected fixture_name description)
         ERROR_VARIABLE standard_error)
     if(result EQUAL 0)
         message(FATAL_ERROR "Safety validator accepted invalid owner bot-work review: ${description}")
+    endif()
+    if(ARGC GREATER 2)
+        string(FIND "${standard_output}\n${standard_error}" "${ARGV2}" expected_error_index)
+        if(expected_error_index EQUAL -1)
+            message(FATAL_ERROR
+                "Safety validator rejected the invalid owner review for an unexpected reason (${description}):\n${standard_output}\n${standard_error}")
+        endif()
     endif()
     file(REMOVE "${report}")
 endfunction()
@@ -1285,6 +1296,30 @@ function(assert_pending_legacy_high_review_rejected)
     file(REMOVE "${report}")
 endfunction()
 
+function(assert_unanswered_current_section_does_not_hide_legacy_review)
+    set(report "${CMAKE_CURRENT_BINARY_DIR}/safety-traceability-unanswered-current-with-legacy-report.json")
+    execute_process(
+        COMMAND "${POWERSHELL_EXECUTABLE}" -NoLogo -NoProfile -NonInteractive -File
+            "${SOURCE_DIR}/scripts/validate-safety-traceability.ps1"
+            -IssueJsonPath "${SOURCE_DIR}/tests/fixtures/safety_traceability_high_unanswered_current_with_legacy_review_issues.json"
+            -ReportPath "${report}"
+        RESULT_VARIABLE result
+        OUTPUT_VARIABLE standard_output
+        ERROR_VARIABLE standard_error)
+    if(result EQUAL 0)
+        message(FATAL_ERROR
+            "Safety validator accepted mixed current and legacy review schemas when the current issue-form field was unanswered")
+    endif()
+    set(all_output "${standard_output}\n${standard_error}")
+    string(FIND "${all_output}" "Review Evidence and legacy Independent Review Evidence sections are mutually exclusive."
+        mixed_schema_index)
+    if(mixed_schema_index EQUAL -1)
+        message(FATAL_ERROR
+            "Safety validator did not reject the mixed review schemas specifically: ${all_output}")
+    endif()
+    file(REMOVE "${report}")
+endfunction()
+
 function(assert_issue_form_heading_fixture)
     set(report "${CMAKE_CURRENT_BINARY_DIR}/safety-traceability-issue-form-heading-report.json")
     execute_process(
@@ -1612,12 +1647,18 @@ if(POWERSHELL_EXECUTABLE)
     assert_high_self_review_rejected()
     assert_high_independent_review_fixture()
     assert_high_owner_bot_work_review_fixture()
+    assert_high_owner_bot_work_review_fixture(
+        safety_traceability_high_owner_bot_review_issue_form_no_response_issues.json)
     assert_high_owner_bot_work_review_rejected(
         safety_traceability_high_owner_bot_review_with_human_code_issues.json
         "owner-authored implementation is outside the bot-work lane")
     assert_high_owner_bot_work_review_rejected(
         safety_traceability_high_owner_bot_review_bot_account_issues.json
         "sign-off must be personally authored by a human GitHub User account")
+    assert_high_owner_bot_work_review_rejected(
+        safety_traceability_high_owner_bot_review_missing_provenance_issues.json
+        "the authenticated owner comment must state bot-only provenance even when the issue body omits review evidence"
+        "Missing Review Evidence.")
     assert_stale_independent_review_rejected()
     assert_withdrawn_independent_review_rejected()
     assert_edited_withdrawal_precedence()
@@ -1629,6 +1670,7 @@ if(POWERSHELL_EXECUTABLE)
     assert_reference_heading_latest_withdrawal_rejected()
     assert_placeholder_and_negated_review_evidence_rejected()
     assert_pending_legacy_high_review_rejected()
+    assert_unanswered_current_section_does_not_hide_legacy_review()
     assert_issue_form_heading_fixture()
     assert_issue_form_severity_mutation_rejected(
         "```text\\n### Potential Severity If Misused\\n\\nlow\\n```\\n\\n### Potential Severity If Misused\\n\\nhigh"

@@ -153,12 +153,18 @@ Apply these rules whenever a change touches operator-facing or procedure-definin
    owner did not write or edit code, the owner may instead perform and sign a
    structured `repository-owner review of bot-generated work`. This is owner
    self-review, not independent review. The owner must personally review the
-   exact change and evidence, and post the structured sign-off from the
-   authenticated owner account, bound to the exact issue-body SHA-256. If the
-   owner authored or edited implementation code, or bot-only provenance cannot
-   be truthfully attested, the second qualified human reviewer remains
-   required. Automated/adversarial reviews and CI support the review but are
-   not human sign-off. Any later body edit requires renewed sign-off.
+   exact change and evidence, then post one structured sign-off from the
+   authenticated owner account. That comment is the complete review record: it
+   must state the exact bot-only provenance attestation, meaningful
+   qualification and verification evidence, and the SHA-256 of the issue body
+   reviewed. The issue body need not duplicate those review fields; an
+   unanswered optional Review Evidence field rendered as `_No response_` is
+   treated as omitted. Any populated duplicate section must be complete and
+   consistent. Any later body edit requires renewed sign-off. If the owner
+   authored or edited
+   implementation code, or bot-only provenance cannot be truthfully attested,
+   the second qualified human reviewer remains required. Automated/adversarial
+   reviews and CI support the review but are not human sign-off.
 6. Require simulation or walkthrough evidence that validates the expected operator outcome.
 7. Require rollback and field-notification planning for incorrect documentation.
 8. Do not close a safety-relevant documentation issue without investigation-ready evidence auditable by a third party.

@@ -1312,18 +1312,25 @@ foreach ($issue in $issues) {
     $legacyReviewHeadingCount = Get-MarkdownHeadingCount -Body $renderedBody -Heading "Independent Review Evidence"
     $reviewEvidence = Get-MarkdownSection -Body $renderedBody -Heading "Review Evidence"
     $legacyIndependentReviewEvidence = Get-MarkdownSection -Body $renderedBody -Heading "Independent Review Evidence"
+    $currentReviewFieldIsUnanswered = $currentReviewHeadingCount -eq 1 -and
+        $reviewEvidence -match '^\s*_No response_\s*$'
     $hasProceduralDeltaMap = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Procedural Delta Map" -LegacyPattern '(?im)^\s*Procedural\s+Delta\s+Map\s*$'
     $hasMisuseAnalysis = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Misuse Analysis" -LegacyPattern '(?im)^\s*Misuse\s+Analysis\s*$'
     $hasSimulationEvidence = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Simulation/Walkthrough Evidence" -LegacyPattern '(?im)^\s*(?:Simulation\b.*|.*\bWalkthrough\b.*)$'
     $hasRollbackAndNotificationPlan = Test-UniqueRenderedSectionOrLegacyText -Body $renderedBody -Heading "Rollback And Field Notification Plan" -LegacyPattern '(?im)^\s*Rollback\b.*\b(?:field\s+notification|notification\s+plan)\b'
+    # Schema presence is independent from whether its field contains usable
+    # evidence. Keep an unanswered optional issue-form section visible here so
+    # it cannot mask a simultaneously supplied legacy review schema.
     $hasCurrentReviewSchema = $currentReviewHeadingCount -gt 0
     $hasLegacyReviewSchema = $legacyReviewHeadingCount -gt 0
     $hasCurrentReviewEvidence = $currentReviewHeadingCount -eq 1 -and
+        -not $currentReviewFieldIsUnanswered -and
         -not [string]::IsNullOrWhiteSpace($reviewEvidence)
     $hasLegacyIndependentReviewEvidence = $legacyReviewHeadingCount -eq 1 -and
         -not [string]::IsNullOrWhiteSpace($legacyIndependentReviewEvidence)
     $hasMixedReviewSchemas = $hasCurrentReviewSchema -and $hasLegacyReviewSchema
-    $hasReviewEvidence = $hasCurrentReviewSchema -or $hasLegacyReviewSchema
+    $hasReviewEvidence = ($hasCurrentReviewSchema -and
+        -not $currentReviewFieldIsUnanswered) -or $hasLegacyReviewSchema
 
     $currentMode = (Get-EvidenceField -Text $reviewEvidence -Name "mode").ToLowerInvariant()
     $currentReviewer = Get-GitHubLogin -Value (Get-EvidenceField -Text $reviewEvidence -Name "reviewer")
@@ -1335,7 +1342,6 @@ foreach ($issue in $issues) {
     $currentApproved = $currentResult -match '^(?:approved|passed)$'
     $currentSelfReview = $currentMode -eq "maintainer self-review"
     $currentIndependentReview = $currentMode -eq "independent human review"
-    $currentOwnerBotWorkReview = $currentMode -eq "repository-owner review of bot-generated work"
     $currentImplementationProvenance = Get-EvidenceField -Text $reviewEvidence -Name "implementation provenance"
     $requiredOwnerBotProvenance = "all implementation code was bot-generated; repository owner did not write or edit code"
     $hasStructuredCurrentReview = $hasCurrentReviewEvidence -and
@@ -1354,19 +1360,22 @@ foreach ($issue in $issues) {
         $currentIndependentReview -and $currentReviewer -ne $authorLogin
     $hasAuthenticatedCurrentIndependentReview = $hasStructuredCurrentIndependentReview -and
         (Test-AuthenticatedReviewSignOff -Issue $issue -Reviewer $currentReviewer)
-    $hasStructuredCurrentOwnerBotWorkReview = $hasStructuredCurrentReview -and
-        $currentOwnerBotWorkReview -and
-        ($severity -eq "high" -or $severity -eq "catastrophic") -and
-        $authorLogin -eq $trustedRepositoryOwner -and
+    $issueBodyOwnerBotReviewIsConsistent = -not $hasReviewEvidence -or (
+        $hasStructuredCurrentReview -and
+        -not $hasMixedReviewSchemas -and
+        $currentMode -eq "repository-owner review of bot-generated work" -and
         $currentReviewer -eq $trustedRepositoryOwner -and
         $currentVerificationResult -eq "passed" -and
         (Test-MeaningfulReviewEvidence -Value $currentAutomation) -and
         $currentAutomationResult -eq "passed" -and
-        $currentImplementationProvenance -eq $requiredOwnerBotProvenance
-    $hasAuthenticatedCurrentOwnerBotWorkReview = $hasStructuredCurrentOwnerBotWorkReview -and
+        $currentImplementationProvenance -eq $requiredOwnerBotProvenance)
+    $hasAuthenticatedCurrentOwnerBotWorkReview =
+        ($severity -eq "high" -or $severity -eq "catastrophic") -and
+        $authorLogin -eq $trustedRepositoryOwner -and
+        $issueBodyOwnerBotReviewIsConsistent -and
         (Test-AuthenticatedReviewSignOff `
             -Issue $issue `
-            -Reviewer $currentReviewer `
+            -Reviewer $trustedRepositoryOwner `
             -SignOffHeading 'Repository Owner Bot-Work Sign-Off' `
             -RequiredProvenance $requiredOwnerBotProvenance)
     $hasValidCurrentReview = $hasStructuredCurrentSelfReview -or
@@ -1523,7 +1532,7 @@ foreach ($issue in $issues) {
     if (-not $hasMisuseAnalysis) {
         $issueErrors += "Missing Misuse Analysis section."
     }
-    if (-not $hasReviewEvidence) {
+    if (-not $hasReviewEvidence -and -not $hasAuthenticatedCurrentOwnerBotWorkReview) {
         $issueErrors += "Missing Review Evidence."
     } elseif ($hasMixedReviewSchemas) {
         $issueErrors += "Review Evidence and legacy Independent Review Evidence sections are mutually exclusive."
