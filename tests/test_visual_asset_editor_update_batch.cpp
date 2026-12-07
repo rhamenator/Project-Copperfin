@@ -102,14 +102,15 @@ void test_update_visual_object_property_rewrites_properties_memo() {
     const fs::path table_path = temp_dir / "sample.scx";
     const fs::path memo_path = temp_dir / "sample.sct";
 
-    std::vector<std::uint8_t> table_bytes(110U, 0U);
+    // Two four-byte memo pointers and the deletion marker occupy nine bytes.
+    std::vector<std::uint8_t> table_bytes(106U, 0U);
     table_bytes[0] = 0x30U;
     table_bytes[1] = 126U;
     table_bytes[2] = 4U;
     table_bytes[3] = 7U;
     write_le_u32(table_bytes, 4U, 1U);
     write_le_u16(table_bytes, 8U, 97U);
-    write_le_u16(table_bytes, 10U, 13U);
+    write_le_u16(table_bytes, 10U, 9U);
     table_bytes[28] = 0x00U;
     table_bytes[29] = 0x03U;
 
@@ -143,6 +144,10 @@ void test_update_visual_object_property_rewrites_properties_memo() {
         std::ofstream output(memo_path, std::ios::binary);
         output.write(reinterpret_cast<const char*>(memo_bytes.data()), static_cast<std::streamsize>(memo_bytes.size()));
     }
+
+    const auto original_parse = copperfin::vfp::parse_dbf_table_from_file(table_path.string(), 1U);
+    expect(original_parse.ok && original_parse.table.records.size() == 1U,
+           "synthetic SCX/SCT fixture must be structurally readable before editing");
 
     const auto update_result = copperfin::vfp::update_visual_object_property({
         .path = table_path.string(),
@@ -1767,14 +1772,14 @@ void test_update_visual_object_property_round_trips_added_vcx_property() {
     const fs::path table_path = temp_dir / "sample.vcx";
     const fs::path memo_path = temp_dir / "sample.vct";
 
-    std::vector<std::uint8_t> table_bytes(110U, 0U);
+    std::vector<std::uint8_t> table_bytes(106U, 0U);
     table_bytes[0] = 0x30U;
     table_bytes[1] = 126U;
     table_bytes[2] = 4U;
     table_bytes[3] = 7U;
     write_le_u32(table_bytes, 4U, 1U);
     write_le_u16(table_bytes, 8U, 97U);
-    write_le_u16(table_bytes, 10U, 13U);
+    write_le_u16(table_bytes, 10U, 9U);
     table_bytes[28] = 0x00U;
     table_bytes[29] = 0x03U;
 

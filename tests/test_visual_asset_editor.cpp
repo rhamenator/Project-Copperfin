@@ -18,6 +18,7 @@ int main() {
     test_visual_asset_raw_unicode_path_transaction_round_trip();
     test_visual_asset_raw_malformed_layouts_fail_without_writes();
     test_update_visual_object_property_rewrites_properties_memo();
+    test_update_visual_object_property_round_trips_added_vcx_property();
     test_visual_asset_undo_rejects_corrupt_journals_without_mutating_assets();
     test_visual_asset_undo_journal_filenames_are_locale_invariant();
     test_update_visual_object_properties_updates_selected_geometry_fields();
