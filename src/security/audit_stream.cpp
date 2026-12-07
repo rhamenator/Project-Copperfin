@@ -6,6 +6,7 @@
 
 #include "copperfin/platform/path.h"
 #include "../platform/scoped_resource.h"
+#include "../platform/regular_file_reader.h"
 #include "copperfin/security/sha256.h"
 #include "localized_text.h"
 
@@ -20,6 +21,7 @@
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <streambuf>
 #include <system_error>
 #include <vector>
 
@@ -39,6 +41,39 @@
 namespace copperfin::security {
 
 namespace {
+
+#if !defined(_WIN32)
+class DescriptorStreamBuffer final : public std::streambuf {
+public:
+    explicit DescriptorStreamBuffer(const int descriptor) : descriptor_(descriptor) {
+        setg(buffer_, buffer_, buffer_);
+    }
+
+    [[nodiscard]] bool read_failed() const { return read_failed_; }
+
+protected:
+    int_type underflow() override {
+        if (gptr() < egptr()) {
+            return traits_type::to_int_type(*gptr());
+        }
+        ssize_t count;
+        do {
+            count = ::read(descriptor_, buffer_, sizeof(buffer_));
+        } while (count < 0 && errno == EINTR);
+        if (count <= 0) {
+            read_failed_ = count < 0;
+            return traits_type::eof();
+        }
+        setg(buffer_, buffer_, buffer_ + count);
+        return traits_type::to_int_type(*gptr());
+    }
+
+private:
+    int descriptor_;
+    bool read_failed_ = false;
+    char buffer_[8192];
+};
+#endif
 
 constexpr char audit_genesis_hash[] = "GENESIS";
 
@@ -1010,12 +1045,72 @@ AuditAppendResult append_bounded_immutable_audit_event_to_contained_file(
 
 AuditChainVerifyResult verify_immutable_audit_chain(const std::string& log_path) {
     const std::filesystem::path native_log_path = copperfin::platform::path_from_utf8_string(log_path);
+#if defined(_WIN32)
     std::ifstream input(native_log_path, std::ios::binary);
     if (!input) {
         return {.ok = true, .error = {}, .entries = 0U};
     }
 
     const AuditTextVerifyResult verified = verify_audit_chain_input(input);
+#else
+    // Open nonblocking so an unpaired FIFO cannot stall verification. Inspect
+    // and stream from this descriptor, even if the pathname changes later.
+    ScopedFd descriptor;
+    int open_error = 0;
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        descriptor.reset(::open(native_log_path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK));
+        if (descriptor.valid()) {
+            break;
+        }
+        open_error = errno;
+        if (open_error != ENOENT && open_error != EINTR) {
+            break;
+        }
+    }
+    if (!descriptor.valid()) {
+        struct stat path_status {};
+        if (::stat(native_log_path.c_str(), &path_status) == 0) {
+            // A later regular pathname does not prove the failed open targeted
+            // that same object. Only a stable permission failure preserves the
+            // historical empty-chain result for an unopenable regular file.
+            if (S_ISREG(path_status.st_mode) &&
+                (open_error == EACCES || open_error == EPERM)) {
+                return {.ok = true, .error = {}, .entries = 0U};
+            }
+        } else if ((open_error == ENOENT && errno == ENOENT) ||
+                   (open_error == ENOTDIR && errno == ENOTDIR) ||
+                   ((open_error == EACCES || open_error == EPERM) && errno == EACCES)) {
+            return {.ok = true, .error = {}, .entries = 0U};
+        }
+        return {
+            .ok = false,
+            .error = security_text("Security.Audit.Error.ReadExistingLogFailed"),
+            .entries = 0U};
+    }
+    struct stat opened_status {};
+    if (::fstat(descriptor.get(), &opened_status) != 0 || !S_ISREG(opened_status.st_mode)) {
+        return {
+            .ok = false,
+            .error = security_text("Security.Audit.Error.ReadExistingLogFailed"),
+            .entries = 0U};
+    }
+    const int flags = ::fcntl(descriptor.get(), F_GETFL);
+    if (flags < 0 || ::fcntl(descriptor.get(), F_SETFL, flags & ~O_NONBLOCK) != 0) {
+        return {
+            .ok = false,
+            .error = security_text("Security.Audit.Error.ReadExistingLogFailed"),
+            .entries = 0U};
+    }
+    DescriptorStreamBuffer buffer(descriptor.get());
+    std::istream input(&buffer);
+    const AuditTextVerifyResult verified = verify_audit_chain_input(input);
+    if (buffer.read_failed()) {
+        return {
+            .ok = false,
+            .error = security_text("Security.Audit.Error.ReadExistingLogFailed"),
+            .entries = verified.entries};
+    }
+#endif
     return {
         .ok = verified.ok,
         .error = verified.error,
