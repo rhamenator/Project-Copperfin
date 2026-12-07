@@ -2,12 +2,12 @@
 
 ## Current continuation — 2026-12-06
 
-Latest merged slice: PR #7384 merged at `09ac0bd417165170f2e80d9b8fc745974236b70b`.
-It adds zero-width and out-of-record DBF field rejection to the partial #6094
-integrity work. Issue #6094 remains open for descriptor/record-length consistency,
-cross-type overlap, sidecar preservation, and broader mutation qualification.
-Focused and hosted validation passed; retained evidence is under
-`/mnt/build-artifacts/copperfin/dbf-field-bounds-6094-build/`.
+Latest merged slice: PR #7386 merged at `a4ed67dfa44b1e2aacde709298345bb2f2884af8`
+after 39 hosted checks and exact-head review passed; issue #7350 closed. Audit-chain
+verification now rejects POSIX nonregular paths promptly and streams admitted
+regular logs from the checked descriptor. PR #7384 previously merged at
+`09ac0bd417165170f2e80d9b8fc745974236b70b`. It adds zero-width and
+out-of-record DBF field rejection; issue #6094 remains open for other cases.
 
 Active owner-directed policy slice: PR #7385 makes an authenticated repository
 owner's structured comment the complete high-risk bot-work review record when
@@ -19,13 +19,10 @@ completed verification, and mixed-schema rejection. The full safety-traceability
 workflow contract passed after the issue-form `_No response_` and mixed-schema
 corrections. Evidence is retained under
 `/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`.
-PR #7385 is being reconciled with the merged #7384 handoff and traceability row;
-its review conversations and refreshed hosted checks must be cleared before merge.
-
-Parallel audit-security slice: PR #7386 addresses FIFO admission in audit-chain
-verification. Exact-head review found whole-file buffering and nonregular
-socket-path handling regressions. Repair and reverify these before integration;
-its traceability row must be preserved alongside #6094 and #7385.
+PR #7385 now includes both merged slices and their distinct traceability rows.
+Recheck the new exact head, hosted checks, and automated review. Its merge remains
+held for the applicable owner safety-review decision; technical review does not
+constitute the owner's personal sign-off.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 

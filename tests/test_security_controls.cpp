@@ -18,8 +18,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <cctype>
 #include <chrono>
+#include <cstring>
 #include <cstdlib>
 #include <cwctype>
 #include <filesystem>
@@ -36,7 +38,16 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #else
+#include <csignal>
+#include <fcntl.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#if defined(__linux__)
+#include <sys/resource.h>
+#endif
 #endif
 
 namespace {
@@ -471,6 +482,259 @@ void test_audit_stream_chain_verification() {
 
     fs::remove_all(temp_root, ignored);
 }
+
+#if !defined(_WIN32)
+bool verify_nonregular_path_promptly_rejected(const std::filesystem::path& path, const std::string& label) {
+    const pid_t child = ::fork();
+    if (child < 0) {
+        expect(false, label + ": watchdog child should start");
+        return false;
+    }
+    if (child == 0) {
+        const auto result = copperfin::security::verify_immutable_audit_chain(path.string());
+        _exit(!result.ok && !result.error.empty() ? EXIT_SUCCESS : EXIT_FAILURE);
+    }
+
+    int status = 0;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (std::chrono::steady_clock::now() < deadline) {
+        const pid_t waited = ::waitpid(child, &status, WNOHANG);
+        if (waited == child) {
+            const bool rejected = WIFEXITED(status) && WEXITSTATUS(status) == EXIT_SUCCESS;
+            expect(rejected, label + ": public verifier should reject promptly");
+            return rejected;
+        }
+        if (waited < 0) {
+            expect(false, label + ": waitpid should succeed");
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    (void)::kill(child, SIGKILL);
+    (void)::waitpid(child, &status, 0);
+    expect(false, label + ": verifier blocked instead of rejecting promptly");
+    return false;
+}
+
+void test_audit_chain_rejects_fifo_paths_and_binds_read_to_open_file() {
+    namespace fs = std::filesystem;
+    const fs::path temp_root = fs::temp_directory_path() /
+        ("copperfin_security_audit_fifo_" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::error_code error;
+    fs::create_directories(temp_root, error);
+    expect(!error, "audit FIFO test directory should be created");
+
+    const fs::path absent = temp_root / "absent.log";
+    const auto absent_result = copperfin::security::verify_immutable_audit_chain(absent.string());
+    expect(absent_result.ok && absent_result.entries == 0U,
+           "missing audit log should preserve the established empty-chain result");
+
+    const fs::path empty = temp_root / "empty.log";
+    write_file_bytes(empty, {});
+    const auto empty_result = copperfin::security::verify_immutable_audit_chain(empty.string());
+    expect(empty_result.ok && empty_result.entries == 0U, "empty regular audit log should verify");
+
+    const fs::path valid = temp_root / "valid.log";
+    const auto appended = copperfin::security::append_immutable_audit_event(
+        valid.string(), "runtime.test", "fifo-regression");
+    expect(appended.ok, "valid audit fixture should be created");
+    const auto valid_result = copperfin::security::verify_immutable_audit_chain(valid.string());
+    expect(valid_result.ok && valid_result.entries == 1U,
+           "valid regular audit log should still verify through the opened descriptor");
+
+    const fs::path malformed = temp_root / "malformed.log";
+    write_file_bytes(malformed, "not|a|valid|audit|chain|line\n");
+    const auto malformed_result = copperfin::security::verify_immutable_audit_chain(malformed.string());
+    expect(!malformed_result.ok && !malformed_result.error.empty(),
+           "malformed regular audit log should remain a structured verification failure");
+
+    const fs::path unreadable = temp_root / "unreadable.log";
+    write_file_bytes(unreadable, read_file_bytes(valid));
+    expect(::chmod(unreadable.c_str(), 0000) == 0, "unreadable regular audit fixture should be set up");
+    const int readability_probe = ::open(unreadable.c_str(), O_RDONLY | O_CLOEXEC);
+    if (readability_probe < 0 && (errno == EACCES || errno == EPERM)) {
+        const auto unreadable_result = copperfin::security::verify_immutable_audit_chain(
+            unreadable.string());
+        expect(unreadable_result.ok && unreadable_result.entries == 0U,
+               "unopenable regular audit log should preserve the empty-chain result");
+    }
+    if (readability_probe >= 0) {
+        (void)::close(readability_probe);
+    }
+    expect(::chmod(unreadable.c_str(), 0600) == 0,
+           "unreadable regular audit fixture should restore owner access");
+
+    const fs::path fifo = temp_root / "events.fifo";
+    expect(::mkfifo(fifo.c_str(), 0600) == 0, "audit FIFO fixture should be created");
+    (void)verify_nonregular_path_promptly_rejected(fifo, "direct FIFO");
+
+    const fs::path fifo_link = temp_root / "events-link.log";
+    fs::create_symlink(fifo.filename(), fifo_link, error);
+    expect(!error, "symlink-to-FIFO fixture should be created");
+    if (!error) {
+        (void)verify_nonregular_path_promptly_rejected(fifo_link, "symlink to FIFO");
+    }
+
+    // Bind from a child with a short relative name: macOS sun_path can be too
+    // small for a socket path beneath its long system TMPDIR.
+    const pid_t socket_child = ::fork();
+    expect(socket_child >= 0, "audit socket fixture child should start");
+    if (socket_child == 0) {
+        if (::chdir(temp_root.c_str()) != 0) {
+            _exit(EXIT_FAILURE);
+        }
+        const int socket_descriptor = ::socket(AF_UNIX, SOCK_STREAM, 0);
+        if (socket_descriptor < 0) {
+            _exit(EXIT_FAILURE);
+        }
+        sockaddr_un address {};
+        address.sun_family = AF_UNIX;
+        constexpr char socket_name[] = "events.sock";
+        std::memcpy(address.sun_path, socket_name, sizeof(socket_name));
+        if (::bind(socket_descriptor, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0 ||
+            ::symlink(socket_name, "events-socket-link.log") != 0) {
+            _exit(EXIT_FAILURE);
+        }
+        const auto direct = copperfin::security::verify_immutable_audit_chain(socket_name);
+        const auto linked = copperfin::security::verify_immutable_audit_chain(
+            "events-socket-link.log");
+        _exit(!direct.ok && !direct.error.empty() && !linked.ok && !linked.error.empty()
+            ? EXIT_SUCCESS : EXIT_FAILURE);
+    }
+    if (socket_child > 0) {
+        int status = 0;
+        bool finished = false;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (std::chrono::steady_clock::now() < deadline) {
+            const pid_t waited = ::waitpid(socket_child, &status, WNOHANG);
+            if (waited == socket_child) {
+                finished = true;
+                break;
+            }
+            if (waited < 0) {
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        if (!finished) {
+            (void)::kill(socket_child, SIGKILL);
+            (void)::waitpid(socket_child, &status, 0);
+        }
+        expect(finished && WIFEXITED(status) && WEXITSTATUS(status) == EXIT_SUCCESS,
+               "direct and linked socket paths should reject promptly");
+    }
+
+#if defined(__linux__)
+    const fs::path large_malformed = temp_root / "large-malformed.log";
+    write_file_bytes(large_malformed, "malformed\n");
+    fs::resize_file(large_malformed, 64U * 1024U * 1024U, error);
+    expect(!error, "large sparse audit fixture should be created");
+    if (!error) {
+        const pid_t child = ::fork();
+        expect(child >= 0, "bounded-memory audit verifier child should start");
+        if (child == 0) {
+            const rlimit memory_limit {128U * 1024U * 1024U, 128U * 1024U * 1024U};
+            if (::setrlimit(RLIMIT_AS, &memory_limit) != 0) {
+                _exit(EXIT_FAILURE);
+            }
+            try {
+                const auto result = copperfin::security::verify_immutable_audit_chain(
+                    large_malformed.string());
+                _exit(!result.ok && !result.error.empty() ? EXIT_SUCCESS : EXIT_FAILURE);
+            } catch (...) {
+                _exit(EXIT_FAILURE);
+            }
+        }
+        if (child > 0) {
+            int status = 0;
+            expect(::waitpid(child, &status, 0) == child && WIFEXITED(status) &&
+                       WEXITSTATUS(status) == EXIT_SUCCESS,
+                   "malformed first line should reject under a bounded memory limit");
+        }
+    }
+#endif
+
+    // Atomically pivot one pathname between a regular log and a FIFO while
+    // repeatedly exercising the public API. Every successful open must read
+    // the one-event regular file; FIFO opens must reject rather than wait.
+    const fs::path regular_target = temp_root / "regular-target.log";
+    const fs::path fifo_target = temp_root / "fifo-target";
+    const fs::path pivot = temp_root / "pivot.log";
+    const fs::path pivot_next = temp_root / "pivot-next.log";
+    write_file_bytes(regular_target, read_file_bytes(valid));
+    expect(::mkfifo(fifo_target.c_str(), 0600) == 0, "race FIFO target should be created");
+    fs::create_symlink(regular_target.filename(), pivot, error);
+    expect(!error, "initial regular pivot symlink should be created");
+    if (!error) {
+        const pid_t child = ::fork();
+        if (child < 0) {
+            expect(false, "race watchdog child should start");
+        } else if (child == 0) {
+            std::atomic<bool> stop{false};
+            std::thread replacer([&] {
+                bool use_fifo = true;
+                while (!stop.load(std::memory_order_relaxed)) {
+                    std::error_code replace_error;
+                    fs::create_symlink(
+                        use_fifo ? fifo_target.filename() : regular_target.filename(),
+                        pivot_next,
+                        replace_error);
+                    if (!replace_error) {
+                        fs::rename(pivot_next, pivot, replace_error);
+                    }
+                    if (replace_error) {
+                        _exit(4);
+                    }
+                    use_fifo = !use_fifo;
+                }
+            });
+            int outcome = EXIT_SUCCESS;
+            for (int attempt = 0; attempt < 250; ++attempt) {
+                const auto result = copperfin::security::verify_immutable_audit_chain(pivot.string());
+                if (result.ok && result.entries != 1U) {
+                    outcome = 2;
+                    break;
+                }
+                if (!result.ok && result.error.empty()) {
+                    outcome = 3;
+                    break;
+                }
+            }
+            stop.store(true, std::memory_order_relaxed);
+            replacer.join();
+            _exit(outcome);
+        } else {
+            int status = 0;
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+            bool finished = false;
+            while (std::chrono::steady_clock::now() < deadline) {
+                const pid_t waited = ::waitpid(child, &status, WNOHANG);
+                if (waited == child) {
+                    finished = true;
+                    break;
+                }
+                if (waited < 0) {
+                    break;
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            if (!finished) {
+                (void)::kill(child, SIGKILL);
+                (void)::waitpid(child, &status, 0);
+            }
+            expect(finished, "path-replacement race should complete within its watchdog bound");
+            expect(finished && WIFEXITED(status) && WEXITSTATUS(status) == EXIT_SUCCESS,
+                   "path-replacement race should read regular descriptors or reject FIFO descriptors"
+                   " (exit status " + std::to_string(finished && WIFEXITED(status)
+                       ? WEXITSTATUS(status) : -1) + ")");
+        }
+    }
+
+    fs::remove_all(temp_root, error);
+    expect(!error, "audit FIFO test directory should be cleaned up");
+}
+#endif
 
 void test_audit_stream_append_rejects_invalid_existing_tail() {
     namespace fs = std::filesystem;
@@ -2024,6 +2288,9 @@ int main() {
     test_secret_provider_rejects_malformed_env_var_names();
     test_audit_stream_tamper_detection();
     test_audit_stream_chain_verification();
+#if !defined(_WIN32)
+    test_audit_chain_rejects_fifo_paths_and_binds_read_to_open_file();
+#endif
     test_audit_stream_append_rejects_invalid_existing_tail();
     test_audit_stream_localized_malformed_line_diagnostic();
     test_contained_audit_append_rechecks_open_file_identity();
