@@ -3,6 +3,7 @@
 // Additional permission: Copperfin Application, Runtime, and Toolchain Exception 1.0; see LICENSE.
 
 #include "copperfin/localization/localization.h"
+#include "copperfin/vfp/asset_inspector.h"
 #include "copperfin/vfp/dbf_import.h"
 #include "copperfin/vfp/dbf_table.h"
 #include "copperfin/vfp/xbase_relation_inference.h"
@@ -17,6 +18,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <limits>
 #if defined(_WIN32)
@@ -3149,7 +3151,7 @@ void test_dbf_field_descriptor_count_exceeds_header_size_is_rejected() {
     table_bytes[0] = 0x30U;
     write_le_u32(table_bytes, 4U, 0U);
     write_le_u16(table_bytes, 8U, 65U);
-    write_le_u16(table_bytes, 10U, 14U);
+    write_le_u16(table_bytes, 10U, 11U);
     write_field_descriptor(table_bytes, 32U, "NAME", 'C', 1U, 10U);
     write_field_descriptor(table_bytes, 64U, "AGE", 'N', 11U, 3U);
     table_bytes[96U] = 0x0DU;
@@ -3203,6 +3205,98 @@ void test_dbf_record_width_mismatch_field_sum_is_rejected() {
     expect(append_result.error.find("NAME") != std::string::npos &&
                append_result.error.find("1..10") != std::string::npos,
            "GAP-02: mismatch rejection should identify the out-of-record field and byte range");
+
+    // #7387/#232: a too-large declared record used to pass the individual
+    // bounds checks. That leaves unowned bytes in each record and makes the
+    // header disagree with its descriptor-derived width.
+    const fs::path padded_path = temp_dir / "record_width_unowned_padding.dbf";
+    std::vector<std::uint8_t> padded(97U + 6U + 1U, 0U);
+    padded[0] = 0x30U;
+    write_le_u32(padded, 4U, 1U);
+    write_le_u16(padded, 8U, 97U);
+    write_le_u16(padded, 10U, 6U);
+    write_field_descriptor(padded, 32U, "NAME", 'C', 1U, 3U);
+    padded[64U] = 0x0DU;
+    padded[97U] = 0x20U;
+    padded[98U] = 'A';
+    padded[99U] = 'B';
+    padded[100U] = 'C';
+    padded[101U] = 'X';
+    padded[102U] = 'Y';
+    padded.back() = 0x1AU;
+    write_binary_file(padded_path, padded);
+
+    const auto padded_table = copperfin::vfp::parse_dbf_table_from_file(padded_path.string());
+    const auto padded_fields = copperfin::vfp::parse_dbf_fields_from_file(padded_path.string());
+    expect(!padded_table.ok && padded_table.table.records.empty(),
+           "#7387: full parser must reject excess declared record width before publishing rows");
+    expect(!padded_fields.ok && padded_fields.fields.empty(),
+           "#7387: fields-only parser must reject excess declared record width before publishing descriptors");
+    const auto inspection = copperfin::vfp::inspect_asset(padded_path.string());
+    const auto mismatch = std::find_if(
+        inspection.validation_issues.begin(), inspection.validation_issues.end(), [](const auto& issue) {
+            return issue.code == "dbf.record_length_mismatch";
+        });
+    expect(mismatch != inspection.validation_issues.end() &&
+               mismatch->severity == copperfin::vfp::AssetValidationSeverity::error,
+           "#7387: inspector must classify descriptor/header record width disagreement as an error");
+
+    const auto expected_error = copperfin::localization::load_catalogs(
+        copperfin::localization::resolve_catalog_root(), copperfin::localization::select_locale())
+                                    .translate("Vfp.AssetInspector.Validation.DbfRecordLengthMismatch");
+    expect(padded_table.error == expected_error && padded_fields.error == expected_error,
+           "#7387: both parsers must return the same localized structural diagnosis");
+    const std::vector<std::pair<std::string, std::function<copperfin::vfp::DbfWriteResult()>>> mutations = {
+        {"targeted_replace", [&] { return copperfin::vfp::replace_record_field_value(
+            padded_path.string(), 0U, "NAME", "NEW"); }},
+        {"full_replace", [&] { return copperfin::vfp::replace_record_field_value_full_rewrite(
+            padded_path.string(), 0U, "NAME", "NEW"); }},
+        {"targeted_append", [&] { return copperfin::vfp::append_blank_record_to_file(padded_path.string()); }},
+        {"full_append", [&] { return copperfin::vfp::append_blank_record_to_file_full_rewrite(
+            padded_path.string()); }}
+    };
+    for (const auto& [name, mutate] : mutations) {
+        const auto result = mutate();
+        expect(!result.ok && result.error == expected_error,
+               "#7387: " + name + " must return the record-width diagnosis");
+        expect(read_binary_file(padded_path) == padded,
+               "#7387: " + name + " must preserve every DBF byte on rejection");
+    }
+
+    const fs::path valid_path = temp_dir / "record_width_exact.dbf";
+    auto valid = padded;
+    write_le_u16(valid, 10U, 6U);
+    write_field_descriptor(valid, 32U, "NAME", 'C', 1U, 5U);
+    write_binary_file(valid_path, valid);
+    expect(copperfin::vfp::parse_dbf_table_from_file(valid_path.string()).ok,
+           "#7387: exact-width VFP layout must remain readable");
+    expect(copperfin::vfp::replace_record_field_value(valid_path.string(), 0U, "NAME", "NEW").ok,
+           "#7387: exact-width VFP layout must remain writable");
+
+    const fs::path legacy_path = legacy_dbase_fixture_path("dbase_03.dbf");
+    expect(copperfin::vfp::parse_dbf_table_from_file(legacy_path.string(), 1U).ok,
+           "#7387: normalized dBASE III layout must remain readable");
+
+    const fs::path dbase7_source = legacy_dbase_fixture_path("dbase_8c.dbf");
+    const auto dbase7_bytes = read_binary_file(dbase7_source);
+    expect(copperfin::vfp::parse_dbf_table_from_file(dbase7_source.string(), 1U).ok,
+           "#7387: normalized dBASE 7 layout must remain readable");
+    if (!dbase7_bytes.empty()) {
+        auto invalid_dbase7 = dbase7_bytes;
+        write_le_u16(invalid_dbase7, 10U, 116U);  // real fixture declares 115
+        const fs::path invalid_dbase7_path = temp_dir / "dbase7_record_width_mismatch.dbf";
+        write_binary_file(invalid_dbase7_path, invalid_dbase7);
+        expect(!copperfin::vfp::parse_dbf_table_from_file(invalid_dbase7_path.string(), 1U).ok &&
+                   !copperfin::vfp::parse_dbf_fields_from_file(invalid_dbase7_path.string()).ok,
+               "#7387: normalized dBASE 7 parser paths must reject excess declared width");
+        const auto legacy_inspection = copperfin::vfp::inspect_asset(invalid_dbase7_path.string());
+        expect(std::any_of(legacy_inspection.validation_issues.begin(),
+                           legacy_inspection.validation_issues.end(), [](const auto& issue) {
+                               return issue.code == "dbf.record_length_mismatch" &&
+                                   issue.severity == copperfin::vfp::AssetValidationSeverity::error;
+                           }),
+               "#7387: dBASE 7 inspection must report the same structural width error");
+    }
 
     fs::remove_all(temp_dir, ignored);
 }
@@ -3389,11 +3483,11 @@ void test_dbf_field_name_without_null_terminator_is_tolerated() {
 
     const fs::path table_path = temp_dir / "field_name_11.dbf";
 
-    std::vector<std::uint8_t> table_bytes(65U + 12U + 1U, 0U);
+    std::vector<std::uint8_t> table_bytes(65U + 11U + 1U, 0U);
     table_bytes[0] = 0x30U;
     write_le_u32(table_bytes, 4U, 1U);
     write_le_u16(table_bytes, 8U, 65U);
-    write_le_u16(table_bytes, 10U, 12U);
+    write_le_u16(table_bytes, 10U, 11U);
     write_field_descriptor(table_bytes, 32U, "ELEVENCHARS", 'C', 1U, 10U);
     table_bytes[64U] = 0x0DU;
     table_bytes[65U] = 0x20U;

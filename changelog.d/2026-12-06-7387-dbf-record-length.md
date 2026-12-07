@@ -1,0 +1,1 @@
+- 2026-12-06: Reject DBF descriptor and record-length mismatches consistently in parsing, inspection, and mutation preflight, preserving table bytes on rejected writes (#7387, #232).
