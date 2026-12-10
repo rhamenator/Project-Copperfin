@@ -354,48 +354,71 @@ struct RawFieldDescriptor {
     std::uint8_t length = 0;
 };
 
+struct InspectorDbfDescriptorLayout {
+    std::size_t start = 32U;
+    std::size_t size = 32U;
+    std::size_t name_width = 11U;
+    std::size_t type_offset = 11U;
+    std::size_t length_offset = 16U;
+    bool packed_offsets = false;
+};
+
+InspectorDbfDescriptorLayout inspector_dbf_descriptor_layout(const DbfHeader& header) {
+    if (header.version == 0x02U) {
+        return {.start = 8U, .size = 16U, .name_width = 11U,
+                .type_offset = 11U, .length_offset = 12U, .packed_offsets = true};
+    }
+    if (header.format_family() == DbfFormatFamily::dbase && (header.version & 0x07U) == 0x04U) {
+        return {.start = 68U, .size = 48U, .name_width = 32U,
+                .type_offset = 32U, .length_offset = 33U, .packed_offsets = true};
+    }
+    return {.packed_offsets = header.version == 0xFBU ||
+        header.format_family() == DbfFormatFamily::dbase};
+}
+
 std::vector<RawFieldDescriptor> read_raw_field_descriptors(
     const std::vector<std::uint8_t>& table_bytes,
     const DbfHeader& header) {
     std::vector<RawFieldDescriptor> fields;
-    std::size_t descriptor_offset = 32U;
+    const InspectorDbfDescriptorLayout layout = inspector_dbf_descriptor_layout(header);
+    std::size_t descriptor_offset = layout.start;
     std::uint32_t next_physical_field_offset = 1U;
-    const DbfFormatFamily family = header.format_family();
-    const bool uses_packed_offsets = header.version == 0xFBU ||
-        (family == DbfFormatFamily::dbase && (header.version & 0x07U) != 0x04U);
-    while ((descriptor_offset + 32U) <= table_bytes.size() && table_bytes[descriptor_offset] != 0x0DU) {
-        const std::uint8_t field_length = table_bytes[descriptor_offset + 16U];
+    const std::size_t limit = std::min<std::size_t>(header.header_length, table_bytes.size());
+    while ((descriptor_offset + layout.size) <= limit && table_bytes[descriptor_offset] != 0x0DU) {
+        const std::uint8_t field_length = table_bytes[descriptor_offset + layout.length_offset];
         fields.push_back({
-            .name = read_ascii_name(table_bytes, descriptor_offset, 11U),
-            .type = static_cast<char>(table_bytes[descriptor_offset + 11U]),
-            .offset = uses_packed_offsets
+            .name = read_ascii_name(table_bytes, descriptor_offset, layout.name_width),
+            .type = static_cast<char>(table_bytes[descriptor_offset + layout.type_offset]),
+            .offset = layout.packed_offsets
                 ? next_physical_field_offset
                 : read_le_u32(table_bytes, descriptor_offset + 12U),
             .length = field_length
         });
         next_physical_field_offset += field_length;
-        descriptor_offset += 32U;
+        descriptor_offset += layout.size;
     }
     return fields;
 }
 
 std::optional<std::size_t> find_aligned_field_descriptor_terminator(
     const std::vector<std::uint8_t>& table_bytes,
-    std::size_t descriptor_region_end) {
+    std::size_t descriptor_region_end,
+    const DbfHeader& header) {
+    const InspectorDbfDescriptorLayout layout = inspector_dbf_descriptor_layout(header);
     descriptor_region_end = std::min(descriptor_region_end, table_bytes.size());
-    if (descriptor_region_end <= 32U) {
+    if (descriptor_region_end <= layout.start) {
         return std::nullopt;
     }
 
-    std::size_t offset = 32U;
+    std::size_t offset = layout.start;
     while (offset < descriptor_region_end) {
         if (table_bytes[offset] == 0x0DU) {
             return offset;
         }
-        if ((descriptor_region_end - offset) <= 32U) {
+        if ((descriptor_region_end - offset) <= layout.size) {
             break;
         }
-        offset += 32U;
+        offset += layout.size;
     }
     return std::nullopt;
 }
@@ -749,7 +772,8 @@ void validate_dbf_field_descriptors(
     }
 
     const std::size_t descriptor_region_end = static_cast<std::size_t>(std::min<std::uint64_t>(header.header_length, table_bytes.size()));
-    if (descriptor_region_end <= 32U) {
+    const InspectorDbfDescriptorLayout layout = inspector_dbf_descriptor_layout(header);
+    if (descriptor_region_end <= layout.start) {
         append_validation_issue(
             result,
             AssetValidationSeverity::error,
@@ -760,10 +784,10 @@ void validate_dbf_field_descriptors(
     }
 
     const auto aligned_terminator =
-        find_aligned_field_descriptor_terminator(table_bytes, descriptor_region_end);
+        find_aligned_field_descriptor_terminator(table_bytes, descriptor_region_end, header);
     if (!aligned_terminator.has_value()) {
         const auto any_terminator = std::find(
-            table_bytes.begin() + static_cast<std::ptrdiff_t>(32U),
+            table_bytes.begin() + static_cast<std::ptrdiff_t>(layout.start),
             table_bytes.begin() + static_cast<std::ptrdiff_t>(descriptor_region_end),
             static_cast<std::uint8_t>(0x0DU));
         const bool has_misaligned_terminator =
@@ -783,7 +807,9 @@ void validate_dbf_field_descriptors(
     }
     const std::size_t terminator_offset = *aligned_terminator;
 
-    if ((terminator_offset + 1U) != static_cast<std::size_t>(header.header_length)) {
+    if (header.version != 0x02U &&
+        !(header.format_family() == DbfFormatFamily::dbase && (header.version & 0x07U) == 0x04U) &&
+        (terminator_offset + 1U) != static_cast<std::size_t>(header.header_length)) {
         append_validation_issue(
             result,
             AssetValidationSeverity::warning,
@@ -822,7 +848,6 @@ void validate_dbf_field_descriptors(
         return left.name < right.name;
     });
 
-    std::uint32_t computed_record_length = 1U;
     const auto deletion_marker_fields = detail::find_dbf_fields_claiming_deletion_marker(fields);
     for (const auto& violation : detail::find_dbf_field_bounds_violations(fields, header.record_length)) {
         const RawFieldDescriptor& field = fields[violation.field_index];
@@ -883,7 +908,6 @@ void validate_dbf_field_descriptors(
                 asset_inspector_text("Vfp.AssetInspector.Validation.DbfFieldOffsetInvalid"));
         }
 
-        computed_record_length += static_cast<std::uint32_t>(field.length);
     }
 
     if (detail::find_dbf_field_layout_overlap(sorted_fields).has_value()) {
@@ -895,10 +919,10 @@ void validate_dbf_field_descriptors(
             asset_inspector_text("Vfp.AssetInspector.Validation.DbfFieldLayoutOverlap"));
     }
 
-    if (computed_record_length != header.record_length) {
+    if (detail::descriptor_derived_dbf_record_length(fields) != header.record_length) {
         append_validation_issue(
             result,
-            AssetValidationSeverity::warning,
+            AssetValidationSeverity::error,
             "dbf.record_length_mismatch",
             path,
             asset_inspector_text("Vfp.AssetInspector.Validation.DbfRecordLengthMismatch"));
@@ -1024,11 +1048,11 @@ void validate_memo_sidecar(
     }
 
     const std::size_t descriptor_region_end = static_cast<std::size_t>(header.header_length);
-    if (descriptor_region_end <= 32U) {
+    if (descriptor_region_end <= inspector_dbf_descriptor_layout(header).start) {
         return;
     }
     const auto descriptor_terminator_offset =
-        find_aligned_field_descriptor_terminator(table_bytes, descriptor_region_end);
+        find_aligned_field_descriptor_terminator(table_bytes, descriptor_region_end, header);
     if (!descriptor_terminator_offset.has_value()) {
         return;
     }

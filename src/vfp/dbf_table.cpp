@@ -568,6 +568,18 @@ std::optional<std::string> field_layout_bounds_error(
     return dbf_table_text("Vfp.DbfTable.Error.FieldOutsideRecord", placeholders);
 }
 
+template <typename FieldDescriptor>
+std::optional<std::string> field_record_length_error(
+    const std::vector<FieldDescriptor>& fields,
+    std::uint16_t record_length) {
+    if (detail::descriptor_derived_dbf_record_length(fields) == record_length) {
+        return std::nullopt;
+    }
+    // Inspection already owns a localized, payload-free diagnostic for this
+    // exact structural finding. Share it with parsing and mutation admission.
+    return dbf_table_text("Vfp.AssetInspector.Validation.DbfRecordLengthMismatch");
+}
+
 // Keep the hidden bitmap's byte ownership unambiguous anywhere a VFP table
 // crosses a read or write boundary. The parser and raw mutation paths use
 // different descriptor types, so this shared structural check is templated
@@ -1029,6 +1041,10 @@ std::optional<std::string> table_mutation_preflight_error(
     if (const auto layout_error = field_layout_overlap_error(fields);
         layout_error.has_value()) {
         return layout_error;
+    }
+    if (const auto length_error = field_record_length_error(fields, header.record_length);
+        length_error.has_value()) {
+        return length_error;
     }
     if (table_uses_memo_sidecar(header, fields)) {
         const SidecarPathResolution resolution = resolve_memo_sidecar_path(path);
@@ -2376,6 +2392,11 @@ FieldDescriptorParseResult parse_dbf_field_descriptor_block(
         result.error = *layout_error;
         return result;
     }
+    if (const auto length_error = field_record_length_error(result.fields, header.record_length);
+        length_error.has_value()) {
+        result.error = *length_error;
+        return result;
+    }
     result.ok = true;
     return result;
 }
@@ -3435,6 +3456,11 @@ bool load_raw_dbf_mutation_state(
     if (const auto layout_error = field_layout_overlap_error(state.fields);
         layout_error.has_value()) {
         failure = failed_raw_record_mutation(*layout_error, state.header.record_count);
+        return false;
+    }
+    if (const auto length_error = field_record_length_error(state.fields, state.header.record_length);
+        length_error.has_value()) {
+        failure = failed_raw_record_mutation(*length_error, state.header.record_count);
         return false;
     }
 

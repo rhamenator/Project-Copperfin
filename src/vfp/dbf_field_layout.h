@@ -31,6 +31,20 @@ struct DbfFieldBoundsViolation {
     DbfFieldBoundsViolationKind kind = DbfFieldBoundsViolationKind::outside_record;
 };
 
+// Each physical record consists of the deletion marker and the bytes owned
+// by its descriptors. Legacy families normalize their descriptor offsets
+// before calling this helper; VFP descriptors already carry physical offsets.
+// The separate bounds/overlap checks diagnose misplaced ranges.
+template <typename FieldDescriptor>
+std::uint64_t descriptor_derived_dbf_record_length(
+    const std::vector<FieldDescriptor>& fields) {
+    std::uint64_t length = 1U;
+    for (const auto& field : fields) {
+        length += field.length;
+    }
+    return length;
+}
+
 // A DBF descriptor must claim at least one byte and its complete range must
 // fit inside the declared record. Widen before adding so malformed offsets
 // cannot wrap around the descriptor's storage type.

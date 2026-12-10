@@ -9094,6 +9094,20 @@ void test_inspect_asset_reports_dbf_descriptor_validation_findings() {
                legacy_overflow->message.find("1242824707") == std::string::npos,
            "dBASE IV inspector diagnostics must not expose its nonphysical address slot");
 
+    const fs::path dbase7_path = fs::path(COPPERFIN_TEST_SOURCE_DIR) /
+        "tests" / "fixtures" / "legacy-dbase-infused" / "dbase_8c.dbf";
+    const auto dbase7_result = copperfin::vfp::inspect_asset(dbase7_path.string());
+    expect(dbase7_result.ok &&
+               !has_validation_issue(dbase7_result, "dbf.record_length_mismatch", "dbase_8c.dbf"),
+           "#7387: valid dBASE 7 descriptors must not produce a record-width error");
+
+    const fs::path foxbase_path = fs::path(COPPERFIN_TEST_SOURCE_DIR) /
+        "tests" / "fixtures" / "legacy-foxpro-infused" / "dbase_02.dbf";
+    const auto foxbase_result = copperfin::vfp::inspect_asset(foxbase_path.string());
+    expect(foxbase_result.ok &&
+               !has_validation_issue(foxbase_result, "dbf.record_length_mismatch", "dbase_02.dbf"),
+           "#7387: valid FoxBASE 16-byte descriptors must not produce a record-width error");
+
     fs::remove_all(temp_dir, ignored);
 }
 
