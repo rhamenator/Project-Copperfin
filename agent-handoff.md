@@ -1,28 +1,25 @@
 # Agent Handoff
 
-## Current continuation — 2026-12-06
+## Current continuation — 2026-12-10
 
-Latest merged slice: PR #7386 merged at `a4ed67dfa44b1e2aacde709298345bb2f2884af8`
-after 39 hosted checks and exact-head review passed; issue #7350 closed. Audit-chain
-verification now rejects POSIX nonregular paths promptly and streams admitted
-regular logs from the checked descriptor. PR #7384 previously merged at
-`09ac0bd417165170f2e80d9b8fc745974236b70b`. It adds zero-width and
-out-of-record DBF field rejection; issue #6094 remains open for other cases.
+Latest merged slice: PR #7391 at merge commit
+`a44e42e532202319f48ae02003f48fd9538fb8be` closed #7387. Its signed,
+DCO-compliant exact head `d23f353924056fa8b1b8087c51cc56dcfb1714cc`
+passed all 36 hosted checks and completed Codex review without findings or
+unresolved threads. The DBF parser, inspector, and mutation preflight now reject
+record lengths inconsistent with supported descriptor layouts before exposing
+records or writing. Focused parser, inspector, mutation, and visual-editor fixture
+tests passed; the requirement and verification links are
+`RQ-CF-DBF-RECORD-LENGTH-001` and `VR-CF-DBF-RECORD-LENGTH-001` in
+`docs/32-recovered-requirements-traceability.md`.
 
-Active owner-directed policy slice: PR #7385 makes an authenticated repository
-owner's structured comment the complete high-risk bot-work review record when
-all implementation was bot-generated. The owner must personally review the
-exact diff and evidence; this is owner self-review, not independent review.
-Owner-authored code or uncertain bot-only provenance still requires a second
-qualified human. The validator preserves exact issue-body hash binding,
-completed verification, and mixed-schema rejection. The full safety-traceability
-workflow contract passed after the issue-form `_No response_` and mixed-schema
-corrections. Evidence is retained under
-`/mnt/build-artifacts/copperfin/evidence/owner-signoff-comment-evidence-20261206/`.
-PR #7385 now includes both merged slices and their distinct traceability rows.
-Recheck the new exact head, hosted checks, and automated review. Its merge remains
-held for the applicable owner safety-review decision; technical review does not
-constitute the owner's personal sign-off.
+The #6094 umbrella remains open. Its next bounded work is among #7388
+(mixed-type overlap qualification), #7389 (all mutation-entrypoint structural
+preflight), and #7390 (memo/index sidecar preservation). Select the next child
+after checking live dependencies, open PRs, and worktrees; keep each slice
+separate. #232 owns its remaining parser acceptance under #223 and must not
+close solely from #7387. PRs #7384, #7385, and #7386 are also merged; the owner
+sign-off gate that held #7385 has been satisfied.
 
 ## Earlier shipped slice — DBF `_NullFlags` mutation bitmap bounds (#7372)
 
